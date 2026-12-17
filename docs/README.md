@@ -41,7 +41,9 @@ sbo-inventory-app/
 ├── backend/      # Express API (routes → controllers → services), database/schema.sql, seed.sql
 ├── frontend/     # React app (feature-based folders)
 ├── bruno/        # API collection for testing
-├── docs/api/     # API conventions and feature business rules
+├── docs/
+│   ├── api/      # API conventions and feature business rules
+│   └── frontend/ # Frontend guide (stack, design system, structure, rules)
 ├── CONTRIBUTING.md
 └── README.md
 ```
@@ -106,40 +108,17 @@ VITE_ENABLE_AUTH=true
 | `frontend` | `npm run build` | Check the production build before a PR |
 | `backend` | `npm run dev` | Start API with auto reload |
 
-## 6. API
+## 6. Documentation
 
-- Rules and endpoint list: [`docs/api/conventions.md`](docs/api/conventions.md)
-- Feature business rules: [`docs/api/features/`](docs/api/features/)
-- Try the API: open [`bruno/`](bruno/) in the Bruno VS Code extension.
+| Topic | File |
+| :---- | :---- |
+| Git workflow, branches, commits, PR, code conventions | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| API rules and endpoint list | [`docs/api/conventions.md`](docs/api/conventions.md) |
+| Business rules per feature | [`docs/api/features/`](docs/api/features/) |
+| Frontend stack, design system, folders, rules | [`docs/frontend/frontend-guide.md`](docs/frontend/frontend-guide.md) |
+| Try the API | Open [`bruno/`](bruno/) in the Bruno VS Code extension |
 
-## 7. Demo script (local)
+## 7. Working agreement
 
-1. Register and log in.
-2. Add categories and ingredients (one with low quantity).
-3. Open the dashboard: see the low-stock alert.
-4. Record a Stock OUT that drops an item to Low/Out of stock; record a Stock IN to fix it.
-5. Open Stock History and filter by ingredient and date.
-6. Search and filter the inventory; delete and restore an ingredient.
+Workflow, branch and commit rules, PR review, and Definition of Done are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Frontend members also read the [frontend guide](docs/frontend/frontend-guide.md).
 
-## 8. Team
-
-| Member | Role | Area |
-| :---- | :---- | :---- |
-| Nguyễn Thị Thanh Huyền | Leader (PO / Scrum Master), Backend | Planning, review, releases |
-| Nguyễn Vũ Nhật Thảo | Backend | See Jira |
-| Nguyễn Thị Quỳnh Nga | Backend | See Jira |
-| Hứa Thị Ngọc Huyền | Frontend | Dashboard, Categories |
-| Phạm Bảo Hân | Frontend | Inventory |
-| Nguyễn Ngọc Tường Vân | Frontend | Stock history, Auth UI |
-| Văn Thị Hương Duyên | Fullstack | API contract, integration |
-
-Every contribution is traceable through Jira issues (`SBO-<n>`), branches, commits, and PRs.
-
-## 9. Working agreement
-
-Workflow, branch and commit rules, PR review, and Definition of Done are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-## 10. Roadmap
-
-- **Sprint 1 (must have):** auth, inventory CRUD, categories, stock IN/OUT, history, dashboard
-- **Sprint 2 (nice to have):** Excel import/export, periodic reports and restock suggestions, Docker

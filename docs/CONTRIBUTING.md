@@ -4,7 +4,7 @@ Project: **Small Business Owner** – inventory management for a small coffee sh
 
 > **Golden rule:** always include the Jira issue key (e.g. `SBO-12`) in your branch name, commit messages, and PR title. This is how GitHub and Jira link automatically.
 
-Before you code, read: `README.md` (setup), `docs/api/conventions.md` (API rules), and `docs/api/features/<feature>.md` (business rules of your feature).
+Before you code, read: [`README.md`](README.md) (setup), [`docs/api/conventions.md`](docs/api/conventions.md) (API rules), and `docs/api/features/<feature>.md` (business rules of your feature). Frontend members also read [`docs/frontend/frontend-guide.md`](docs/frontend/frontend-guide.md).
 
 ---
 
@@ -36,7 +36,9 @@ sbo-inventory-app/
 ├── backend/      # Node.js + Express + MySQL
 ├── frontend/     # React + Vite + Ant Design
 ├── bruno/        # API collection (.bru). Backend creates and updates, frontend pulls and tests
-├── docs/api/     # conventions.md + features/<feature>.md
+├── docs/
+│   ├── api/      # conventions.md + features/<feature>.md
+│   └── frontend/ # frontend-guide.md
 ├── CONTRIBUTING.md
 └── README.md
 ```
@@ -124,7 +126,7 @@ Status names are lowercase and hyphenated, and must match your board. Your git e
 - **Base branch:** `develop` (only the leader opens `develop` → `main`).
 - Fill in the PR template: description, how to test, screenshots for UI changes.
 - Keep PRs small and focused on one issue. Use **Draft** for unfinished work.
-- Assign a reviewer in the **Reviewers** field and notify them in the team chat.
+- Assign a reviewer in the **Reviewers** field and notify them in the team chat. Frontend PRs should have a frontend teammate as reviewer (see the [frontend guide](docs/frontend/frontend-guide.md) §7).
 - Review the diff yourself before requesting review.
 
 ### Before opening a PR
@@ -185,10 +187,12 @@ Move cards manually, or use smart commits above, unless Jira Automation is confi
 - Flow: `routes` → `controllers` → `services`. SQL and business logic only in `services`.
 - Plain SQL with `mysql2`, always parameterized. No ORM.
 - Throw `AppError` for expected errors; the error middleware formats the response.
-- Follow the response format and status codes in `docs/api/conventions.md`.
+- Follow the response format and status codes in [`docs/api/conventions.md`](docs/api/conventions.md).
 - Schema changes go in `database/schema.sql`, sample data in `database/seed.sql`, in the same PR as the code.
 
 ### Frontend (`frontend/`)
+
+Full rules: [`docs/frontend/frontend-guide.md`](docs/frontend/frontend-guide.md) §7. Key points:
 
 - Feature-based folders: `src/features/<feature>/{pages,components,hooks}`. Each dev owns their feature folder.
 - UI components never call `axios` directly. Use `src/services/*` and hooks.

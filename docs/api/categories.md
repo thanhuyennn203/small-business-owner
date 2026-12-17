@@ -1,6 +1,6 @@
 # Categories – Get list
 
-> Sample following the template in `docs/api/conventions.md` §9. Other category endpoints (create, update, delete) will be added to this file by the feature owner.
+> Sample following the template in [API conventions](../conventions.md) §9. Other category endpoints (create, update, delete) will be added to this file by the feature owner.
 
 - **Owner:** _(name)_
 - **Jira:** SBO-_n_

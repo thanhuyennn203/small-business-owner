@@ -2,7 +2,9 @@
 
 Shared rules for every endpoint in **Small Business Owner**. Feature-specific business rules live in `docs/api/features/<feature>.md`. Read both before starting a feature.
 
-> Changes to this file need a PR into `develop` approved by the leader (see `CONTRIBUTING.md` §9).
+> Changes to this file need a PR into `develop` approved by the leader (see [CONTRIBUTING](../../CONTRIBUTING.md) §9).
+
+**Related docs:** [README](../../README.md) (setup) · [CONTRIBUTING](../../CONTRIBUTING.md) (workflow) · [Frontend guide](../frontend/frontend-guide.md) (how the frontend uses this API)
 
 ---
 
