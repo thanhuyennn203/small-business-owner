@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useState } from 'react';
+import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../../../constants/pagination';
+import { getCategories } from '../../../services/categoryService';
+
+export function useCategories() {
+  const [categories, setCategories] = useState([]);
+  const [meta, setMeta] = useState({
+    page: DEFAULT_PAGE,
+    limit: DEFAULT_LIMIT,
+    total: 0,
+    totalPages: 1,
+  });
+  const [page, setPage] = useState(DEFAULT_PAGE);
+  const [limit, setLimit] = useState(DEFAULT_LIMIT);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    getCategories({ page, limit })
+      .then((result) => {
+        if (isCancelled) return;
+        setCategories(result.data);
+        setMeta(result.meta);
+        setError(null);
+      })
+      .catch((err) => {
+        if (isCancelled) return;
+        setCategories([]);
+        setError(err);
+      })
+      .finally(() => {
+        if (isCancelled) return;
+        setIsLoading(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [page, limit, refreshTick]);
+
+  const handlePageChange = useCallback((nextPage, nextLimit) => {
+    setIsLoading(true);
+    setError(null);
+    setPage(nextPage);
+    setLimit(nextLimit);
+  }, []);
+
+  const refetch = useCallback(() => {
+    setIsLoading(true);
+    setError(null);
+    setRefreshTick((prev) => prev + 1);
+  }, []);
+
+  return {
+    categories,
+    meta,
+    isLoading,
+    error,
+    handlePageChange,
+    refetch,
+  };
+}
