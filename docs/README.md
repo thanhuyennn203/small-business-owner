@@ -31,41 +31,61 @@ Stock status: `Out of Stock` (quantity ≤ 0) · `Low Stock` (quantity ≤ minim
 | :---- | :---- |
 | Frontend | React, Vite, Ant Design, React Router, Axios, Recharts, dayjs |
 | Backend | Node.js, Express, `mysql2` (plain SQL), JWT, bcrypt |
-| Database | MySQL (`coffee_shop_inventory`) |
+| Database | MySQL (`small_business_owner`) |
 | Tools | Jira, GitHub, Bruno, ESLint, Prettier |
 
 ## 4. Repository structure
 
 ```
-sbo-inventory-app/
-├── backend/      # Express API (routes → controllers → services), database/schema.sql, seed.sql
-├── frontend/     # React app (feature-based folders)
-├── bruno/        # API collection for testing
+small-business-owner/
+├── backend/          # Express API (routes → controllers → services)
+│   └── database/     # schema.sql, seed.sql
+├── frontend/         # React app (feature-based folders)
+├── bruno/            # API collection for testing
 ├── docs/
-│   ├── api/      # API conventions and feature business rules
-│   └── frontend/ # Frontend guide (stack, design system, structure, rules)
+│   ├── api/          # API conventions and feature business rules
+│   └── frontend/     # Frontend guide (stack, design system, structure, rules)
+├── package.json      # Scripts to run backend and frontend together
 ├── CONTRIBUTING.md
 └── README.md
 ```
 
-## 5. Run locally
+## 5. First-time setup
 
-**Requirements:** Node.js ≥ 20, npm ≥ 10, MySQL 8 running on `localhost:3306`.
+**Requirements:** Git, Node.js 22.13+ (or 20.19+ on the 20.x line), npm 10+, MySQL 8.0.13+ running on `localhost:3306`.
 
-### 5.1 Database
+Run all commands from the repository root unless stated otherwise.
+
+### 5.1 Clone and install
 
 ```sh
-mysql -u root -p < backend/database/schema.sql
-mysql -u root -p < backend/database/seed.sql
+git clone <repository-url>
+cd small-business-owner
+npm ci
+npm ci --prefix backend
+npm ci --prefix frontend
 ```
 
-### 5.2 Backend (http://localhost:5000)
+### 5.2 Create the database
+
+These commands work in PowerShell, macOS and Linux. Each one asks for your MySQL password.
 
 ```sh
-cd backend
-npm ci
-cp .env.example .env      # then fill in your values
-npm run dev
+mysql -u root -p --default-character-set=utf8mb4 -e "source backend/database/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source backend/database/seed.sql"
+```
+
+- `schema.sql` creates the `small_business_owner` database and its tables. `seed.sql` adds sample data.
+- Run `schema.sql` first. Both files are meant for an empty database.
+- No `mysql` command? In MySQL Workbench, open and run `schema.sql`, then `seed.sql`.
+
+### 5.3 Environment files
+
+Create the two `.env` files from the examples. Never commit them.
+
+```sh
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
 `backend/.env`:
@@ -76,19 +96,10 @@ DB_HOST=localhost
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your_password
-DB_NAME=coffee_shop_inventory
+DB_NAME=small_business_owner
 JWT_SECRET=change_me
 JWT_EXPIRES_IN=1d
 CLIENT_ORIGIN=http://localhost:5173
-```
-
-### 5.3 Frontend (http://localhost:5173)
-
-```sh
-cd frontend
-npm ci
-cp .env.example .env      # Windows PowerShell: Copy-Item .env.example .env
-npm run dev
 ```
 
 `frontend/.env`:
@@ -99,16 +110,65 @@ VITE_USE_MOCK=false       # true = use mock data while the backend is not ready
 VITE_ENABLE_AUTH=true
 ```
 
-### 5.4 Useful scripts
+### 5.4 Start the app
+
+```sh
+npm run dev
+```
+
+- Frontend: http://localhost:5173
+- Backend: http://localhost:5000
+
+To run one side only, use `npm run dev:be` or `npm run dev:fe`.
+
+## 6. After pulling new code
+
+```sh
+git pull
+npm ci
+npm ci --prefix backend
+npm ci --prefix frontend
+npm run dev
+```
+
+- Check both `.env.example` files and add any new variables to your `.env`.
+- If `schema.sql` or `seed.sql` changed, reset the database (below).
+
+### Reset the database
+
+**Warning:** this deletes all data in your local database.
+
+```sh
+mysql -u root -p -e "DROP DATABASE IF EXISTS small_business_owner"
+```
+
+Then run the two commands in [5.2](#52-create-the-database) again.
+
+## 7. Scripts
 
 | Folder | Command | Purpose |
 | :---- | :---- | :---- |
-| `frontend` | `npm run dev` | Start dev server |
+| root | `npm run dev` | Start backend and frontend together |
+| root | `npm run dev:be` / `npm run dev:fe` | Start one side only |
+| root | `npm run install:all` | Install all dependencies with `npm install` |
+| root | `npm start` | Start API without auto reload |
+| root | `npm run build` / `lint` / `format` | Run the frontend script of the same name |
 | `frontend` | `npm run format` / `npm run lint` | Format and lint before commit |
 | `frontend` | `npm run build` | Check the production build before a PR |
 | `backend` | `npm run dev` | Start API with auto reload |
 
-## 6. Documentation
+## 8. Troubleshooting
+
+| Problem | Fix |
+| :---- | :---- |
+| `caching_sha2_password ... RSA public key` | Local development only: add `allowPublicKeyRetrieval: true` to the `mysql2` pool config |
+| `Access denied for user` | Check `DB_USER` and `DB_PASSWORD` in `backend/.env` |
+| `Unknown database` | Run step 5.2 and check `DB_NAME` |
+| `Table already exists` | The database is not empty. Reset it |
+| `mysql` is not recognized | Add MySQL's `bin` folder to PATH, or use Workbench |
+| `npm ci` fails on a lock file | Make sure `package-lock.json` is committed and matches `package.json` |
+
+## 9. Documentation
 
 | Topic | File |
 | :---- | :---- |
@@ -118,7 +178,6 @@ VITE_ENABLE_AUTH=true
 | Frontend stack, design system, folders, rules | [`docs/frontend/frontend-guide.md`](docs/frontend/frontend-guide.md) |
 | Try the API | Open [`bruno/`](bruno/) in the Bruno VS Code extension |
 
-## 7. Working agreement
+## 10. Working agreement
 
 Workflow, branch and commit rules, PR review, and Definition of Done are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Frontend members also read the [frontend guide](docs/frontend/frontend-guide.md).
-

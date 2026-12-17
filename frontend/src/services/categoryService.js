@@ -1,0 +1,40 @@
+import { API_ENDPOINTS } from '../constants/apiEndpoints';
+import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
+import apiClient from './apiClient';
+import { getMockCategories } from './mock/categoriesMock';
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+
+/**
+ * GET /api/categories?page=&limit=
+ *
+ * Expected BE response:
+ * {
+ *   success: true,
+ *   message: "Success",
+ *   data: [{ id, name }],
+ *   meta: { page, limit, total, totalPages }
+ * }
+ */
+export async function getCategories({ page = DEFAULT_PAGE, limit = DEFAULT_LIMIT } = {}) {
+  const payload = USE_MOCK
+    ? await getMockCategories({ page, limit })
+    : await apiClient.get(API_ENDPOINTS.CATEGORIES, {
+        params: { page, limit },
+      });
+
+  const items = Array.isArray(payload?.data) ? payload.data : payload?.data?.items || [];
+  const total = payload?.meta?.total ?? items.length;
+
+  return {
+    success: true,
+    message: payload?.message || 'Success',
+    data: items,
+    meta: payload?.meta ?? {
+      page,
+      limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
+}
