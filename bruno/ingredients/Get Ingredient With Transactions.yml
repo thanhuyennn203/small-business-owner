@@ -1,0 +1,83 @@
+info:
+  name: Get Ingredient With Transactions
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://localhost:5000/api/ingredients/1/transactions
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is successful", function () {
+            const body = res.getBody();
+
+            expect(body.success).to.equal(true);
+            expect(body.message).to.equal("Success");
+        });
+
+        test("Correct ingredient is returned", function () {
+            const ingredient = res.getBody().data.ingredient;
+
+            expect(ingredient.id).to.equal(1);
+            expect(ingredient.name).to.equal("Coffee Beans");
+            expect(ingredient.quantity).to.equal(10);
+        });
+
+        test("Transactions have correct structure", function () {
+            const transactions = res.getBody().data.transactions;
+
+            expect(transactions).to.be.an("array");
+            expect(transactions.length).to.equal(2);
+
+            for (const item of transactions) {
+                expect(item.id).to.be.a("number");
+                expect(item.ingredient_id).to.equal(1);
+                expect(item.user_id).to.be.a("number");
+                expect(item.user_name).to.be.a("string");
+                expect(item.type).to.be.oneOf(["IN", "OUT"]);
+                expect(item.quantity).to.be.a("number");
+                expect(item.quantity).to.be.greaterThan(0);
+                expect(item.created_at).to.be.a("string");
+            }
+        });
+
+        test("Transactions are sorted newest first", function () {
+            const transactions = res.getBody().data.transactions;
+
+            expect(
+                new Date(transactions[0].created_at).getTime()
+            ).to.be.at.least(
+                new Date(transactions[1].created_at).getTime()
+            );
+        });
+
+        test("Transaction quantities match current stock", function () {
+            const data = res.getBody().data;
+
+            let stock = 0;
+
+            for (const item of data.transactions) {
+                if (item.type === "IN") {
+                    stock += item.quantity;
+                } else if (item.type === "OUT") {
+                    stock -= item.quantity;
+                }
+            }
+
+            expect(stock).to.equal(data.ingredient.quantity);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,41 @@
+info:
+  name: Create Ingredient - Unauthorized
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: http://localhost:5000/api/ingredients
+  body:
+    type: json
+    data: |-
+      {
+          "name": "Chocolate Powder",
+          "category_id": 3,
+          "quantity": 10,
+          "unit": "kg",
+          "minimum_stock": 2
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Unauthorized request returns 401", function () {
+            expect(res.getStatus()).to.equal(401);
+        });
+
+        test("Unauthorized response is correct", function () {
+            const body = res.getBody();
+
+            expect(body.success).to.equal(false);
+            expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

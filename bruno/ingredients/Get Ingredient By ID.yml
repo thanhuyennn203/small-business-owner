@@ -1,0 +1,50 @@
+info:
+  name: Get Ingredient By ID
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://localhost:5000/api/ingredients/1
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("Response is successful", function () {
+            const body = res.getBody();
+
+            expect(body.success).to.equal(true);
+            expect(body.message).to.equal("Success");
+        });
+
+        test("Data is an object", function () {
+            expect(res.getBody().data).to.be.an("object");
+        });
+
+        test("Correct ingredient is returned", function () {
+            const data = res.getBody().data;
+
+            expect(data.id).to.equal(1);
+            expect(data.name).to.equal("Coffee Beans");
+            expect(data.category_name).to.equal("Coffee");
+            expect(data.quantity).to.be.a("number");
+            expect(data.minimum_stock).to.be.a("number");
+            expect(data.is_deleted).to.equal(false);
+        });
+
+        test("Response has no pagination metadata", function () {
+            expect(res.getBody()).not.to.have.property("meta");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
