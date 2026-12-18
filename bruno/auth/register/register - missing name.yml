@@ -1,0 +1,36 @@
+info:
+  name: register - missing name
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/register"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "missing@gmail.com",
+        "password": "12345678"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 and errors contain name", function () {
+          expect(res.getStatus()).to.equal(400);
+
+          const fields = (body.errors || []).map(e => e.field);
+          expect(fields).to.include("name");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,39 @@
+info:
+  name: register - staff
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/register"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Duplicate",
+        "email": "owner@gmail.com",
+        "password": "12345678"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("409 and error points to email", function () {
+          expect(res.getStatus()).to.equal(409);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Email already exists");
+
+          const fields = (body.errors || []).map(e => e.field);
+          expect(fields).to.include("email");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
