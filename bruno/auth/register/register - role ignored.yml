@@ -1,0 +1,36 @@
+info:
+  name: register - role ignored
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/register"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Staff Two",
+        "email": "staff2@gmail.com",
+        "password": "12345678",
+        "role": "owner"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 and role is staff", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.data.role).to.equal("staff");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
