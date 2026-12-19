@@ -13,3 +13,13 @@ export const register = async (req, res, next) => {
     next(error);
   }
 };
+
+
+export const login = async (req, res, next) => {
+  try {
+    const result = await authService.login(req.body);
+    success(res, { message: "Login successful", data: result });
+  } catch (error) {
+    next(error);
+  }
+};
