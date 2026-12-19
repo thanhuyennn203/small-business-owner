@@ -84,6 +84,7 @@ function checkUniqueName(name, ignoredId) {
   }
 }
 
+//Create Category
 export async function createMockCategory({ name, description }) {
   await new Promise((resolve) => setTimeout(resolve, 350));
   checkUniqueName(name);
@@ -101,6 +102,7 @@ export async function createMockCategory({ name, description }) {
   return { success: true, message: 'Success', data: category };
 }
 
+//Update Category
 export async function updateMockCategory(id, { name, description }) {
   await new Promise((resolve) => setTimeout(resolve, 350));
   checkUniqueName(name, id);
@@ -112,4 +114,23 @@ export async function updateMockCategory(id, { name, description }) {
   MOCK_CATEGORIES[index] = { ...MOCK_CATEGORIES[index], name, description };
 
   return { success: true, message: 'Success', data: MOCK_CATEGORIES[index] };
+}
+
+//Delete Category
+export async function deleteMockCategory(id) {
+  await new Promise((resolve) => setTimeout(resolve, 350));
+
+  const index = MOCK_CATEGORIES.findIndex((category) => category.id === id);
+  if (index === -1) {
+    throw new ApiError({ status: 404, message: 'Category not found' });
+  }
+  if (MOCK_CATEGORIES[index].ingredient_count > 0) {
+    throw new ApiError({
+      status: 409,
+      message: 'Cannot delete category because it still contains ingredients',
+    });
+  }
+  MOCK_CATEGORIES.splice(index, 1);
+
+  return { success: true, message: 'Category deleted', data: null };
 }

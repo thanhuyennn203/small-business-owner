@@ -7,11 +7,12 @@ import { PageHeader } from '../../../components/layout/PageHeader';
 import { CategoryTable } from '../components/CategoryTable';
 import { DeleteGuideCard } from '../components/DeleteGuideCard';
 import { useCategories } from '../hooks/useCategories';
+import { deleteCategory } from '../../../services/categoryService';
 import { useState } from 'react';
 import { CategoryFormModal } from '../components/CategoryFormModal';
 
 export function CategoriesPage() {
-  const { message } = App.useApp();
+  const { message, modal  } = App.useApp();
   const { categories, meta, isLoading, error, handlePageChange, refetch } = useCategories();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -30,6 +31,31 @@ export function CategoriesPage() {
     handleCloseForm();
     refetch();
   };
+  
+  //Delete
+  const handleDelete = (category) => {
+  modal.confirm({
+    title: `Delete "${category.name}"?`,
+    content: 'This cannot be undone.',
+    okText: 'Delete',
+    okButtonProps: { danger: true },
+    onOk: async () => {
+      try {
+        await deleteCategory(category.id);
+        message.success('Category deleted');
+        const isLastOnPage = categories.length === 1 && meta.page > 1;
+        if (isLastOnPage) {
+          handlePageChange(meta.page - 1, meta.limit);
+        } else {
+          refetch();
+        }
+      } catch (deleteError) {
+        message.error(deleteError.message);
+      }
+    },
+  });
+};
+
   // Temporary: replaced when the form, delete dialog and detail page are ready
   const handleComingSoon = () => message.info('This feature is coming soon');
 
@@ -60,7 +86,7 @@ export function CategoriesPage() {
         onPageChange={handlePageChange}
         onView={handleComingSoon}
         onEdit={handleEdit}
-        onDelete={handleComingSoon}
+        onDelete={handleDelete}
       />
     );
   };
