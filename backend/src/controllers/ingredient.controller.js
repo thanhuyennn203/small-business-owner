@@ -26,7 +26,7 @@ export const getIngredientById = async (req, res, next) => {
 };
 export const createIngredient = async (req, res, next) => {
   try {
-    const ingredient = await ingredientService.create(req.body);
+    const ingredient = await ingredientService.create(req.body, req.user.id,);
 
     return success(res, {
       statusCode: 201,
