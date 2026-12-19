@@ -115,12 +115,6 @@
   color: var(--color-bg-card);
 }
 
-.buttonSecondary:hover {
-  border-color: var(--color-taupe);
-  background: var(--color-cream);
-  color: var(--color-primary);
-}
-
 .button:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;
