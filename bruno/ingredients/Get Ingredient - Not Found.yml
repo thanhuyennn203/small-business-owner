@@ -1,0 +1,31 @@
+info:
+  name: Get Ingredient - Not Found
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://localhost:5000/api/ingredients/999999
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 404", function () {
+            expect(res.getStatus()).to.equal(404);
+        });
+
+        test("Not found response is correct", function () {
+            const body = res.getBody();
+
+            expect(body.success).to.equal(false);
+            expect(body.message).to.equal("Ingredient not found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

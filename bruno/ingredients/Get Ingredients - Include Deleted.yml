@@ -1,0 +1,46 @@
+info:
+  name: Get Ingredients - Include Deleted
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://localhost:5000/api/ingredients?include_deleted=true
+  params:
+    - name: include_deleted
+      value: "true"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status code is 200", function () {
+            expect(res.getStatus()).to.equal(200);
+        });
+
+        test("All ingredients are returned", function () {
+            const body = res.getBody();
+
+            expect(body.meta.total).to.equal(7);
+            expect(body.data.length).to.equal(7);
+        });
+
+        test("Deleted ingredient is included", function () {
+            const data = res.getBody().data;
+
+            const deletedItem = data.find(
+                item => item.name === "Caramel Syrup"
+            );
+
+            expect(deletedItem).to.exist;
+            expect(deletedItem.is_deleted).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
