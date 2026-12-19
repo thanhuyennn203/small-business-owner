@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../../../constants/pagination';
+import { DEFAULT_PAGE } from '../../../constants/pagination';
 import { getCategories } from '../../../services/categoryService';
+
+const CATEGORY_PAGE_SIZE = 5;
 
 export function useCategories() {
   const [categories, setCategories] = useState([]);
   const [meta, setMeta] = useState({
     page: DEFAULT_PAGE,
-    limit: DEFAULT_LIMIT,
+    limit: CATEGORY_PAGE_SIZE,
     total: 0,
     totalPages: 1,
   });
   const [page, setPage] = useState(DEFAULT_PAGE);
-  const [limit, setLimit] = useState(DEFAULT_LIMIT);
+  const [limit, setLimit] = useState(CATEGORY_PAGE_SIZE);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);

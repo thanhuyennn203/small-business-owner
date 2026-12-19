@@ -1,33 +1,44 @@
-import { Empty, Table, Tag } from 'antd';
+import { PictureOutlined } from '@ant-design/icons';
+import { Avatar, Empty, Space, Table, Tag } from 'antd';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
+import { formatDate } from '../../../utils/formatDate';
+
+const COLUMNS = [
+  {
+    title: 'Category name',
+    dataIndex: 'name',
+    key: 'name',
+    render: (name, category) => (
+      <Space>
+        <Avatar
+          shape="square"
+          src={category.image || undefined}
+          icon={<PictureOutlined />}
+          style={{ backgroundColor: 'var(--color-cream)', color: 'var(--color-primary)' }}
+        />
+        <strong>{name}</strong>
+      </Space>
+    ),
+  },
+  {
+    title: 'Ingredients in use',
+    dataIndex: 'ingredient_count',
+    key: 'ingredient_count',
+    render: (count) => <Tag>{count ?? 0} items</Tag>,
+  },
+  {
+    title: 'Created',
+    dataIndex: 'created_at',
+    key: 'created_at',
+    render: formatDate,
+  },
+];
 
 export function CategoryTable({ categories, meta, isLoading, onPageChange }) {
-  const columns = [
-    {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 90,
-      render: (id) => <Tag color="default">#{id}</Tag>,
-    },
-    {
-      title: 'Category Name',
-      dataIndex: 'name',
-      key: 'name',
-      render: (name) => <strong>{name}</strong>,
-    },
-    {
-      title: 'Description',
-      dataIndex: 'description',
-      key: 'description',
-      render: (description) => <strong>{description}</strong>,
-    },
-  ];
-
   return (
     <Table
       rowKey="id"
-      columns={columns}
+      columns={COLUMNS}
       dataSource={categories}
       loading={isLoading}
       locale={{
