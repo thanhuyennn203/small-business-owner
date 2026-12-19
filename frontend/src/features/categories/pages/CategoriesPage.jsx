@@ -1,16 +1,19 @@
-import { ReloadOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Space, Tag } from 'antd';
+import { PlusOutlined } from '@ant-design/icons';
+import { App, Button, Card, Col, Row, Space } from 'antd';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { CategoryTable } from '../components/CategoryTable';
+import { DeleteGuideCard } from '../components/DeleteGuideCard';
 import { useCategories } from '../hooks/useCategories';
 
-const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK === 'true';
-
 export function CategoriesPage() {
+  const { message } = App.useApp();
   const { categories, meta, isLoading, error, handlePageChange, refetch } = useCategories();
+
+  // Temporary: replaced when the form, delete dialog and detail page are ready
+  const handleComingSoon = () => message.info('This feature is coming soon');
 
   const renderContent = () => {
     if (error) {
@@ -23,7 +26,11 @@ export function CategoriesPage() {
 
     if (!isLoading && meta.total === 0) {
       return (
-        <EmptyState description="No categories found" actionText="Reload" onAction={refetch} />
+        <EmptyState
+          description="No categories found"
+          actionText="Add Category"
+          onAction={handleComingSoon}
+        />
       );
     }
 
@@ -33,44 +40,33 @@ export function CategoriesPage() {
         meta={meta}
         isLoading={isLoading}
         onPageChange={handlePageChange}
+        onView={handleComingSoon}
+        onEdit={handleComingSoon}
+        onDelete={handleComingSoon}
       />
     );
   };
 
   return (
-    <div style={{ maxWidth: 1040, margin: '0 auto' }}>
-      <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-        <PageHeader
-          title="Categories"
-          description="Manage ingredient categories — Sample GET /api/categories implementation"
-          actions={
-            <>
-              <Tag color={IS_MOCK_MODE ? 'gold' : 'green'}>
-                {IS_MOCK_MODE ? 'Mock Mode' : 'Live API Mode'}
-              </Tag>
-              <Button
-                type="primary"
-                icon={<ReloadOutlined />}
-                onClick={refetch}
-                loading={isLoading}
-              >
-                Refresh
-              </Button>
-            </>
-          }
-        />
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      <PageHeader
+        title="Categories"
+        description="Group ingredients so they are easier to filter and report on."
+        actions={
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleComingSoon}>
+            Add Category
+          </Button>
+        }
+      />
 
-        {IS_MOCK_MODE && (
-          <Alert
-            type="info"
-            showIcon
-            title="Currently displaying mock categories matching dbdiagram.io"
-            description="Set VITE_USE_MOCK=false in frontend/.env to connect directly to GET /api/categories on the Express backend."
-          />
-        )}
-
-        <Card>{renderContent()}</Card>
-      </Space>
-    </div>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xl={17}>
+          <Card>{renderContent()}</Card>
+        </Col>
+        <Col xs={24} xl={7}>
+          <DeleteGuideCard />
+        </Col>
+      </Row>
+    </Space>
   );
 }
