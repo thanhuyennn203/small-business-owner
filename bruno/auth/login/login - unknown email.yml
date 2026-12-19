@@ -1,0 +1,38 @@
+info:
+  name: login - unknown email
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "abc@example.com",
+        "password": "secret123"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("401 same message as wrong password", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Invalid email or password");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
