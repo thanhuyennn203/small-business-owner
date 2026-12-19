@@ -2,6 +2,7 @@ import { App } from 'antd';
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../../constants/routes';
+import { useAuth } from '../../../hooks/useAuth';
 import { register } from '../../../services/authService';
 
 const ALLOWED_FORM_FIELDS = new Set(['name', 'email', 'password']);
@@ -9,6 +10,7 @@ const ALLOWED_FORM_FIELDS = new Set(['name', 'email', 'password']);
 export function useRegister(form) {
   const { message } = App.useApp();
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
 
@@ -28,6 +30,7 @@ export function useRegister(form) {
           password: values.password,
         });
 
+        logout();
         message.success(result.message || 'Registered successfully. Please log in.');
         navigate(ROUTES.LOGIN, {
           replace: true,
@@ -52,7 +55,7 @@ export function useRegister(form) {
         setIsSubmitting(false);
       }
     },
-    [form, message, navigate]
+    [form, logout, message, navigate]
   );
 
   return {
