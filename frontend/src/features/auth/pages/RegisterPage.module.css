@@ -1,0 +1,94 @@
+.heading {
+  margin-bottom: 20px;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-coffee);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.errorAlert {
+  margin-bottom: 16px;
+}
+
+.form :global(.ant-form-item) {
+  margin-bottom: 16px;
+}
+
+.form :global(.ant-form-item-label > label) {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-default);
+}
+
+.requiredMark {
+  color: var(--color-accent);
+  margin-left: 2px;
+}
+
+.input {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.passwordGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.passwordHint {
+  margin: -6px 0 18px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.submitButton {
+  height: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.footer {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.footerLink {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footerLink:hover {
+  color: var(--color-accent);
+}
+
+.footerLink:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (max-width: 480px) {
+  .passwordGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
