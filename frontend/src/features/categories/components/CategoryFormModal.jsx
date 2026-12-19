@@ -1,11 +1,12 @@
 import { App, Form, Input, Modal } from 'antd';
 import { useState } from 'react';
-import { createCategory } from '../../../services/categoryService';
+import { createCategory, updateCategory } from '../../../services/categoryService';
 
 const NAME_MAX_LENGTH = 100;
 const DESCRIPTION_MAX_LENGTH = 255;
 
-export function CategoryFormModal({ isOpen, onClose, onSuccess }) {
+export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
+  const isEditing = Boolean(category);
   const { message } = App.useApp();
   const [form] = Form.useForm();
   const [isSaving, setIsSaving] = useState(false);
@@ -13,11 +14,16 @@ export function CategoryFormModal({ isOpen, onClose, onSuccess }) {
   const handleSubmit = async (values) => {
     setIsSaving(true);
     try {
-      await createCategory({
+      const payload = {
         name: values.name.trim(),
         description: values.description?.trim() || null,
-      });
-      message.success('Category added');
+      };
+      if (isEditing) {
+        await updateCategory(category.id, payload);
+      } else {
+        await createCategory(payload);
+      }
+      message.success(isEditing ? 'Category updated' : 'Category added');
       onSuccess();
     } catch (error) {
       const nameError = error.errors?.find(({ field }) => field === 'name');
@@ -33,15 +39,21 @@ export function CategoryFormModal({ isOpen, onClose, onSuccess }) {
 
   return (
     <Modal
-      title="Add Category"
+      title={isEditing ? 'Edit Category' : 'Add Category'}
       open={isOpen}
-      okText="Add Category"
+      okText={isEditing ? 'Save changes' : 'Add Category'}
       confirmLoading={isSaving}
       onOk={form.submit}
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" preserve={false} onFinish={handleSubmit}>
+      <Form
+        form={form}
+        layout="vertical"
+        preserve={false}
+        initialValues={{ name: category?.name, description: category?.description }}
+        onFinish={handleSubmit}
+      >
         <Form.Item
           name="name"
           label="Category name"

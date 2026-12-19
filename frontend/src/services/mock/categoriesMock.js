@@ -71,11 +71,9 @@ export async function getMockCategories({ page = 1, limit = 10 } = {}) {
   };
 }
 
-export async function createMockCategory({ name, description }) {
-  await new Promise((resolve) => setTimeout(resolve, 350));
-
+function checkUniqueName(name, ignoredId) {
   const isDuplicate = MOCK_CATEGORIES.some(
-    (category) => category.name.toLowerCase() === name.toLowerCase()
+    (category) => category.id !== ignoredId && category.name.toLowerCase() === name.toLowerCase()
   );
   if (isDuplicate) {
     throw new ApiError({
@@ -84,6 +82,11 @@ export async function createMockCategory({ name, description }) {
       errors: [{ field: 'name', message: 'Category name already exists' }],
     });
   }
+}
+
+export async function createMockCategory({ name, description }) {
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  checkUniqueName(name);
 
   const category = {
     id: Math.max(0, ...MOCK_CATEGORIES.map(({ id }) => id)) + 1,
@@ -96,4 +99,17 @@ export async function createMockCategory({ name, description }) {
   MOCK_CATEGORIES.push(category);
 
   return { success: true, message: 'Success', data: category };
+}
+
+export async function updateMockCategory(id, { name, description }) {
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  checkUniqueName(name, id);
+
+  const index = MOCK_CATEGORIES.findIndex((category) => category.id === id);
+  if (index === -1) {
+    throw new ApiError({ status: 404, message: 'Category not found' });
+  }
+  MOCK_CATEGORIES[index] = { ...MOCK_CATEGORIES[index], name, description };
+
+  return { success: true, message: 'Success', data: MOCK_CATEGORIES[index] };
 }

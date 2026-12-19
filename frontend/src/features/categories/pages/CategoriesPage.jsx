@@ -15,8 +15,16 @@ export function CategoriesPage() {
   const { categories, meta, isLoading, error, handlePageChange, refetch } = useCategories();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
 
-  const handleOpenForm = () => setIsFormOpen(true);
+  const handleAdd = () => {
+    setEditingCategory(null);
+    setIsFormOpen(true);
+  };
+  const handleEdit = (category) => {
+    setEditingCategory(category);
+    setIsFormOpen(true);
+  };
   const handleCloseForm = () => setIsFormOpen(false);
   const handleFormSuccess = () => {
     handleCloseForm();
@@ -39,7 +47,7 @@ export function CategoriesPage() {
         <EmptyState
           description="No categories found"
           actionText="Add Category"
-          onAction={handleOpenForm}
+          onAction={handleAdd}
         />
       );
     }
@@ -51,7 +59,7 @@ export function CategoriesPage() {
         isLoading={isLoading}
         onPageChange={handlePageChange}
         onView={handleComingSoon}
-        onEdit={handleComingSoon}
+        onEdit={handleEdit}
         onDelete={handleComingSoon}
       />
     );
@@ -63,7 +71,7 @@ export function CategoriesPage() {
         title="Categories"
         description="Group ingredients so they are easier to filter and report on."
         actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenForm}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
             Add Category
           </Button>
         }
@@ -80,6 +88,7 @@ export function CategoriesPage() {
 
       <CategoryFormModal
         isOpen={isFormOpen}
+        category={editingCategory}
         onClose={handleCloseForm}
         onSuccess={handleFormSuccess}
       />

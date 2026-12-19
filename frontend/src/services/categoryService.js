@@ -1,7 +1,7 @@
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
 import apiClient from './apiClient';
-import { createMockCategory, getMockCategories } from './mock/categoriesMock';
+import { createMockCategory, getMockCategories, updateMockCategory } from './mock/categoriesMock';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
@@ -41,4 +41,11 @@ export async function getCategories({ page = DEFAULT_PAGE, limit = DEFAULT_LIMIT
 /** POST /api/categories */
 export async function createCategory(payload) {
   return USE_MOCK ? createMockCategory(payload) : apiClient.post(API_ENDPOINTS.CATEGORIES, payload);
+}
+
+/** PUT /api/categories/:id */
+export async function updateCategory(id, payload) {
+  return USE_MOCK
+    ? updateMockCategory(id, payload)
+    : apiClient.put(`${API_ENDPOINTS.CATEGORIES}/${id}`, payload);
 }
