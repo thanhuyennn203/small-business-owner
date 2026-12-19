@@ -1,3 +1,5 @@
+import { ApiError } from '../apiClient';
+
 const MOCK_CATEGORIES = [
  {
     id: 1,
@@ -67,4 +69,31 @@ export async function getMockCategories({ page = 1, limit = 10 } = {}) {
       totalPages: Math.max(1, Math.ceil(total / limit)),
     },
   };
+}
+
+export async function createMockCategory({ name, description }) {
+  await new Promise((resolve) => setTimeout(resolve, 350));
+
+  const isDuplicate = MOCK_CATEGORIES.some(
+    (category) => category.name.toLowerCase() === name.toLowerCase()
+  );
+  if (isDuplicate) {
+    throw new ApiError({
+      status: 409,
+      message: 'Category name already exists',
+      errors: [{ field: 'name', message: 'Category name already exists' }],
+    });
+  }
+
+  const category = {
+    id: Math.max(0, ...MOCK_CATEGORIES.map(({ id }) => id)) + 1,
+    name,
+    description,
+    image: null,
+    ingredient_count: 0,
+    created_at: new Date().toISOString(),
+  };
+  MOCK_CATEGORIES.push(category);
+
+  return { success: true, message: 'Success', data: category };
 }

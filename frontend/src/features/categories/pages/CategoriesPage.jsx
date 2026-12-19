@@ -7,11 +7,21 @@ import { PageHeader } from '../../../components/layout/PageHeader';
 import { CategoryTable } from '../components/CategoryTable';
 import { DeleteGuideCard } from '../components/DeleteGuideCard';
 import { useCategories } from '../hooks/useCategories';
+import { useState } from 'react';
+import { CategoryFormModal } from '../components/CategoryFormModal';
 
 export function CategoriesPage() {
   const { message } = App.useApp();
   const { categories, meta, isLoading, error, handlePageChange, refetch } = useCategories();
 
+  const [isFormOpen, setIsFormOpen] = useState(false);
+
+  const handleOpenForm = () => setIsFormOpen(true);
+  const handleCloseForm = () => setIsFormOpen(false);
+  const handleFormSuccess = () => {
+    handleCloseForm();
+    refetch();
+  };
   // Temporary: replaced when the form, delete dialog and detail page are ready
   const handleComingSoon = () => message.info('This feature is coming soon');
 
@@ -29,7 +39,7 @@ export function CategoriesPage() {
         <EmptyState
           description="No categories found"
           actionText="Add Category"
-          onAction={handleComingSoon}
+          onAction={handleOpenForm}
         />
       );
     }
@@ -53,7 +63,7 @@ export function CategoriesPage() {
         title="Categories"
         description="Group ingredients so they are easier to filter and report on."
         actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleComingSoon}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenForm}>
             Add Category
           </Button>
         }
@@ -67,6 +77,12 @@ export function CategoriesPage() {
           <DeleteGuideCard />
         </Col>
       </Row>
+
+      <CategoryFormModal
+        isOpen={isFormOpen}
+        onClose={handleCloseForm}
+        onSuccess={handleFormSuccess}
+      />
     </Space>
   );
 }
