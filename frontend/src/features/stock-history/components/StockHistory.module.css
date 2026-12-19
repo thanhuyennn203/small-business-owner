@@ -1,0 +1,51 @@
+/* Transaction type tag (Figma: Stock History "Type" column) */
+.typeTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.typeIn {
+  background: var(--color-status-in-bg);
+  color: var(--color-status-in-text);
+}
+
+.typeOut {
+  background: var(--color-status-out-bg);
+  color: var(--color-status-out-text);
+}
+
+.typeCount {
+  background: var(--color-status-low-bg);
+  color: var(--color-status-low-text);
+}
+
+.positive {
+  color: var(--color-status-in-text);
+  font-weight: 500;
+}
+
+.negative {
+  color: var(--color-status-out-text);
+  font-weight: 500;
+}
+
+.muted {
+  color: var(--color-text-secondary);
+}
+
+.strong {
+  color: var(--color-text-default);
+  font-weight: 500;
+}
+
+.avatar {
+  background: var(--color-cream);
+  color: var(--color-coffee);
+  font-size: 11px;
+  font-weight: 500;
+}

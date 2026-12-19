@@ -1,0 +1,93 @@
+/* Layout of the "Update stock" modal (Figma screens 12–14) */
+.description {
+  margin: 0 0 16px;
+  color: var(--color-text-secondary);
+}
+
+.itemsTable {
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2.2fr 1fr 1.1fr 1.2fr 1fr 1fr 36px;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--color-row-divider);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.headerRow {
+  composes: row;
+  align-items: center;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  background: var(--color-table-head);
+  border-bottom: 1px solid var(--color-border-default);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.required {
+  margin-left: 4px;
+  color: var(--color-accent);
+}
+
+/* Read-only cells line up with the 40px inputs */
+.cellText {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--color-text-secondary);
+}
+
+.newStock {
+  composes: cellText;
+  color: var(--color-text-default);
+  font-weight: 700;
+}
+
+.fieldError {
+  margin-top: 4px;
+  color: var(--color-accent);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.emptyRows {
+  padding: 20px;
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.addButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.noteLabel {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-text-default);
+  font-weight: 500;
+}
+
+.noteHint {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}

@@ -1,4 +1,4 @@
-import { AppstoreOutlined, CoffeeOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, CoffeeOutlined, HistoryOutlined } from '@ant-design/icons';
 import { Layout, Menu, Typography } from 'antd';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
@@ -8,6 +8,11 @@ const MENU_ITEMS = [
     key: ROUTES.CATEGORIES,
     icon: <AppstoreOutlined />,
     label: 'Categories',
+  },
+  {
+    key: ROUTES.HISTORY,
+    icon: <HistoryOutlined />,
+    label: 'Stock History',
   },
 ];
 
