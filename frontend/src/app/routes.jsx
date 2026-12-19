@@ -3,14 +3,12 @@ import { MainLayout } from '../components/layout/MainLayout';
 import { ROUTES } from '../constants/routes';
 import { NavigationPlaceholderPage } from '../features/navigation/pages/NavigationPlaceholderPage';
 import { NotFoundPage } from '../features/not-found/pages/NotFoundPage';
+import { CategoriesPage } from '../features/categories/pages/CategoriesPage';
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
-      <Route path={ROUTES.LOGIN} element ={<Navigate to = {ROUTES.LOGIN} />} />
-      <Route path={ROUTES.REGISTER} element ={<Navigate to = {ROUTES.REGISTER} />} />
-
       <Route element={<MainLayout />}>
         <Route
           path={ROUTES.DASHBOARD}
@@ -30,7 +28,7 @@ export function AppRoutes() {
             />
           }
         />
-        <Route path={ROUTES.CATEGORIES} element={<NavigationPlaceholderPage title="Categories" description="Manage your product categories." />} />
+        <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
         <Route
           path={ROUTES.HISTORY}
           element={

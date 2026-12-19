@@ -2,6 +2,7 @@ import { Avatar, Breadcrumb, Layout, Typography } from 'antd';
 import { UserOutlined } from '@ant-design/icons';
 import { Link, useLocation } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
+import styles from './TopNavigation.module.css';
 
 const PAGE_TITLES = {
   [ROUTES.DASHBOARD]: 'Dashboard',
@@ -21,19 +22,20 @@ export function TopNavigation() {
   }).format(new Date());
 
   return (
-    <Layout.Header className="top-navigation">
+    <Layout.Header className={styles['top-navigation']}>
       <Breadcrumb
         items={[
           { title: <Link to={ROUTES.DASHBOARD}>Home</Link> },
           { title },
         ]}
       />
-      <div className="top-navigation__tools">
-        <Typography.Text className="top-navigation__date" type="secondary">
+      <div className={styles['tools']}>
+        <Typography.Text className={styles['date']} type="secondary">
           {date}
         </Typography.Text>
-        <button className="top-navigation__profile" type="button" aria-label="User profile">
-          <Avatar className="top-navigation__avatar" size={30} icon={<UserOutlined />} />
+        <button className={styles['profile']} type="button" aria-label="User profile">
+          {/* TODO(Auth) */}
+          <Avatar className={styles['avatar']} size={30} icon={<UserOutlined />} />
         </button>
       </div>
     </Layout.Header>
