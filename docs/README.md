@@ -10,17 +10,17 @@ A web app that helps a small coffee shop owner track ingredient stock, get resto
 | :---- | :---- |
 | Stock is tracked by hand | Inventory list with search, filter, and full CRUD |
 | Ingredients often run out | Dashboard alerts for low and out-of-stock items |
-| No usage history | Stock IN/OUT log with filters by ingredient, type, and date |
+| No usage history | Stock IN/OUT/COUNT log with filters by ingredient, type, reason, and date |
 
-**Main journey:** log in → see the dashboard alerts → record stock IN/OUT → check history → restock.
+**Main journey:** log in → see the dashboard alerts → record stock IN/OUT and the daily COUNT → check history → restock.
 
 ## 2. Features
 
 - **Auth:** register, login (JWT)
 - **Inventory:** ingredient CRUD, search, filter by category/status, soft delete and restore
 - **Categories:** CRUD (cannot delete a category that still has ingredients)
-- **Stock IN/OUT:** every change is logged in one DB transaction
-- **Stock history:** filter by ingredient, type, date range
+- **Stock IN/OUT/COUNT:** every change is logged in one DB transaction with its reason and the quantity before and after; COUNT records the real stock counted at closing time
+- **Stock history:** filter by ingredient, type, reason, date range
 - **Dashboard:** KPI cards, restock alerts, recent activity, charts
 
 Stock status: `Out of Stock` (quantity ≤ 0) · `Low Stock` (quantity ≤ minimum stock) · `In Stock`.
@@ -39,7 +39,7 @@ Stock status: `Out of Stock` (quantity ≤ 0) · `Low Stock` (quantity ≤ minim
 ```
 small-business-owner/
 ├── backend/          # Express API (routes → controllers → services)
-│   └── database/     # schema.sql, seed.sql
+│   └── db/           # schema.sql, seed.sql
 ├── frontend/         # React app (feature-based folders)
 ├── bruno/            # API collection for testing
 ├── docs/
@@ -71,8 +71,8 @@ npm ci --prefix frontend
 These commands work in PowerShell, macOS and Linux. Each one asks for your MySQL password.
 
 ```sh
-mysql -u root -p --default-character-set=utf8mb4 -e "source backend/database/schema.sql"
-mysql -u root -p --default-character-set=utf8mb4 -e "source backend/database/seed.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source backend/db/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source backend/db/seed.sql"
 ```
 
 - `schema.sql` creates the `small_business_owner` database and its tables. `seed.sql` adds sample data.
@@ -173,11 +173,11 @@ Then run the two commands in [5.2](#52-create-the-database) again.
 | Topic | File |
 | :---- | :---- |
 | Git workflow, branches, commits, PR, code conventions | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
-| API rules and endpoint list | [`docs/api/conventions.md`](docs/api/conventions.md) |
-| Business rules per feature | [`docs/api/features/`](docs/api/features/) |
-| Frontend stack, design system, folders, rules | [`docs/frontend/frontend-guide.md`](docs/frontend/frontend-guide.md) |
-| Try the API | Open [`bruno/`](bruno/) in the Bruno VS Code extension |
+| API rules and endpoint list | [`docs/api/conventions.md`](api/conventions.md) |
+| Business rules per feature | [`docs/api/features/`](api/features/) |
+| Frontend stack, design system, folders, rules | [`docs/frontend/frontend-guide.md`](frontend/frontend-guide.md) |
+| Try the API | Open [`bruno/`](../bruno/) in the Bruno VS Code extension |
 
 ## 10. Working agreement
 
-Workflow, branch and commit rules, PR review, and Definition of Done are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Frontend members also read the [frontend guide](docs/frontend/frontend-guide.md).
+Workflow, branch and commit rules, PR review, and Definition of Done are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Frontend members also read the [frontend guide](frontend/frontend-guide.md).

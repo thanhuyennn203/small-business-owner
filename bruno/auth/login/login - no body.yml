@@ -1,0 +1,31 @@
+info:
+  name: login - no body
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/auth/login"
+  headers:
+    - name: Content-Type
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 with errors[]", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.errors).to.be.an("array").that.is.not.empty;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,15 +1,8 @@
-import { AppstoreOutlined, CoffeeOutlined } from '@ant-design/icons';
 import { Layout, Menu, Typography } from 'antd';
+import { CoffeeOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ROUTES } from '../../constants/routes';
-
-const MENU_ITEMS = [
-  {
-    key: ROUTES.CATEGORIES,
-    icon: <AppstoreOutlined />,
-    label: 'Categories',
-  },
-];
+import { MENU_ITEMS } from '../../constants/menuItems.jsx';
+import styles from './Sidebar.module.css';
 
 export function Sidebar() {
   const navigate = useNavigate();
@@ -17,53 +10,31 @@ export function Sidebar() {
 
   return (
     <Layout.Sider
+      className={styles['app-sidebar']}
       width={230}
       theme="light"
       breakpoint="lg"
-      collapsedWidth="0"
-      style={{ borderRight: '1px solid var(--color-cream)' }}
+      collapsedWidth={0}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '20px 18px',
-          borderBottom: '1px solid var(--color-cream)',
-        }}
-      >
-        <div
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 8,
-            backgroundColor: 'var(--color-primary)',
-            color: 'var(--color-bg-card)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 18,
-            flexShrink: 0,
-          }}
-        >
+      <div className={styles['sidebar-brand']}>
+        <div className={styles['sidebar-brandIcon']} aria-hidden="true">
           <CoffeeOutlined />
         </div>
-        <div>
-          <Typography.Title level={5} style={{ margin: 0, lineHeight: 1.2 }}>
-            Boba Tea&amp;Coffee
-          </Typography.Title>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Inventory System
-          </Typography.Text>
+        <div className={styles['sidebar-brandCopy']}>
+          <Typography.Text strong>Boba Tea&amp;Coffee</Typography.Text>
+          <Typography.Text type="secondary">Inventory Management</Typography.Text>
         </div>
       </div>
 
+      <Typography.Text className={styles['sidebar-sectionLabel']} type="secondary">
+        Main Menu
+      </Typography.Text>
       <Menu
+        className={styles['sidebar-menu']}
         mode="inline"
         selectedKeys={[pathname]}
         items={MENU_ITEMS}
         onClick={({ key }) => navigate(key)}
-        style={{ borderInlineEnd: 0, padding: '8px 6px' }}
       />
     </Layout.Sider>
   );

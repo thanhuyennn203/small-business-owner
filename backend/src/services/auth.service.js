@@ -1,9 +1,13 @@
 import bcrypt from "bcrypt";
 import pool from "../config/db.js";
 import AppError from "../utils/AppError.js";
+import { signToken } from "../utils/jwt.js";
 
 const SALT_ROUNDS = 10;
 const LOCK_NAME = "create_account";
+// Dummy hash used when the email doesn't exist to prevent timing attacks
+const DUMMY_HASH =
+  "$2b$10$CwTycUXWue0Thq9StjUM0uJ8.nLq6y4h5mOa1o0V1rZ6u1m1u1u1u";
 
 export const register = async ({ name, email, password }) => {
   // Hash the password before acquiring a connection to minimize lock duration
@@ -67,4 +71,28 @@ export const register = async ({ name, email, password }) => {
       conn.release();
     }
   }
+};
+
+export const login = async ({ email, password }) => {
+  const [rows] = await pool.query(
+    "SELECT id, name, email, password, role FROM users WHERE email = ?",
+    [email],
+  );
+
+  const user = rows[0];
+  const isMatch = await bcrypt.compare(
+    password,
+    user ? user.password : DUMMY_HASH,
+  );
+
+  if (!user || !isMatch) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  const token = signToken({ id: user.id, role: user.role });
+
+  return {
+    token,
+    user: { id: user.id, name: user.name, email: user.email },
+  };
 };
