@@ -39,7 +39,7 @@ Stock status: `Out of Stock` (quantity ≤ 0) · `Low Stock` (quantity ≤ minim
 ```
 small-business-owner/
 ├── backend/          # Express API (routes → controllers → services)
-│   └── database/     # schema.sql, seed.sql
+│   └── db/           # schema.sql, seed.sql
 ├── frontend/         # React app (feature-based folders)
 ├── bruno/            # API collection for testing
 ├── docs/
@@ -71,8 +71,8 @@ npm ci --prefix frontend
 These commands work in PowerShell, macOS and Linux. Each one asks for your MySQL password.
 
 ```sh
-mysql -u root -p --default-character-set=utf8mb4 -e "source backend/database/schema.sql"
-mysql -u root -p --default-character-set=utf8mb4 -e "source backend/database/seed.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source backend/db/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source backend/db/seed.sql"
 ```
 
 - `schema.sql` creates the `small_business_owner` database and its tables. `seed.sql` adds sample data.
@@ -173,11 +173,11 @@ Then run the two commands in [5.2](#52-create-the-database) again.
 | Topic | File |
 | :---- | :---- |
 | Git workflow, branches, commits, PR, code conventions | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
-| API rules and endpoint list | [`docs/api/conventions.md`](docs/api/conventions.md) |
-| Business rules per feature | [`docs/api/features/`](docs/api/features/) |
-| Frontend stack, design system, folders, rules | [`docs/frontend/frontend-guide.md`](docs/frontend/frontend-guide.md) |
-| Try the API | Open [`bruno/`](bruno/) in the Bruno VS Code extension |
+| API rules and endpoint list | [`docs/api/conventions.md`](api/conventions.md) |
+| Business rules per feature | [`docs/api/features/`](api/features/) |
+| Frontend stack, design system, folders, rules | [`docs/frontend/frontend-guide.md`](frontend/frontend-guide.md) |
+| Try the API | Open [`bruno/`](../bruno/) in the Bruno VS Code extension |
 
 ## 10. Working agreement
 
-Workflow, branch and commit rules, PR review, and Definition of Done are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Frontend members also read the [frontend guide](docs/frontend/frontend-guide.md).
+Workflow, branch and commit rules, PR review, and Definition of Done are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Frontend members also read the [frontend guide](frontend/frontend-guide.md).

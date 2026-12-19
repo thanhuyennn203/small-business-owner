@@ -8,7 +8,7 @@ CREATE TABLE `users` (
   `name` varchar(100) NOT NULL COMMENT 'Display name, e.g. Sarah',
   `email` varchar(255) UNIQUE NOT NULL COMMENT 'Login identifier. Must be unique (no duplicate registration)',
   `password` varchar(255) NOT NULL COMMENT 'bcrypt hash. NEVER store the plain-text password',
-  `role` varchar(20) NOT NULL DEFAULT 'owner' COMMENT 'Allowed values: owner | staff. Only "owner" is used in v1; "staff" is reserved for future role management',
+  `role` varchar(20) NOT NULL DEFAULT 'owner' COMMENT 'Allowed values: owner | staff. First registered user receives "owner"; subsequent users receive "staff". FE v1 does not gate screens or actions by role',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'Account creation time'
 );
 

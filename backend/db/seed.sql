@@ -1,14 +1,14 @@
 -- Sample data for Small Business Owner. Run schema.sql first. For an empty database only.
--- Demo login: linh@example.com / minh@example.com / an@example.com, password: Password123
+-- Demo login: linh@example.com (owner) / minh@example.com (staff) / an@example.com (staff), password: Password123
 -- Stock history is consistent: for each ingredient, quantity_after of a row = quantity_before of the next row,
 -- and ingredients.quantity = quantity_after of its latest row. Dates are 2026-12-01 to 2026-12-18.
 
 USE `small_business_owner`;
 
-INSERT INTO `users` (`id`, `name`, `email`, `password`, `created_at`) VALUES
-  (1, 'Linh Tran', 'linh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', '2026-12-01 07:00:00'),
-  (2, 'Minh Nguyen', 'minh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', '2026-12-01 07:00:00'),
-  (3, 'An Le', 'an@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', '2026-12-01 07:00:00');
+INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `created_at`) VALUES
+  (1, 'Linh Tran', 'linh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'owner', '2026-12-01 07:00:00'),
+  (2, 'Minh Nguyen', 'minh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'staff', '2026-12-01 07:00:00'),
+  (3, 'An Le', 'an@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'staff', '2026-12-01 07:00:00');
 
 INSERT INTO `categories` (`id`, `name`, `description`) VALUES
   (1, 'Coffee', 'Beans and ground coffee'),

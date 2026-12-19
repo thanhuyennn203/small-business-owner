@@ -2,9 +2,9 @@
 
 Shared rules for every endpoint in **Small Business Owner**. Feature-specific business rules live in `docs/api/features/<feature>.md`. Read both before starting a feature.
 
-> Changes to this file need a PR into `develop` approved by the leader (see [CONTRIBUTING](../../CONTRIBUTING.md) §9).
+> Changes to this file need a PR into `develop` approved by the leader (see [CONTRIBUTING](../CONTRIBUTING.md) §9).
 
-**Related docs:** [README](../../README.md) (setup) · [CONTRIBUTING](../../CONTRIBUTING.md) (workflow) · [Frontend guide](../frontend/frontend-guide.md) (how the frontend uses this API)
+**Related docs:** [README](../README.md) (setup) · [CONTRIBUTING](../CONTRIBUTING.md) (workflow) · [Frontend guide](../frontend/frontend-guide.md) (how the frontend uses this API)
 
 ---
 
@@ -106,8 +106,8 @@ Every response uses this shape.
 | | `POST /api/auth/login` | `{ email, password }` | Returns `{ token, user: { id, name, email } }` |
 | | `GET /api/auth/me` | — | Current user |
 | Categories | `GET /api/categories` | — | Includes `ingredient_count` |
-| | `POST /api/categories` | `{ name }` | `409` if name exists |
-| | `PUT /api/categories/:id` | `{ name }` | |
+| | `POST /api/categories` | `{ name, description? }` | `409` if name exists |
+| | `PUT /api/categories/:id` | `{ name, description? }` | |
 | | `DELETE /api/categories/:id` | — | `409` if still used |
 | Ingredients | `GET /api/ingredients` | `search, category_id, status, include_deleted, page, limit` | Returns `category_name` |
 | | `GET /api/ingredients/:id` | — | |
