@@ -1,45 +1,119 @@
+-- Sample data for Small Business Owner. Run schema.sql first. For an empty database only.
+-- Demo login: linh@example.com / minh@example.com / an@example.com, password: Password123
+-- Stock history is consistent: for each ingredient, quantity_after of a row = quantity_before of the next row,
+-- and ingredients.quantity = quantity_after of its latest row. Dates are 2026-12-01 to 2026-12-18.
+
 USE `small_business_owner`;
 
-SET NAMES utf8mb4;
+INSERT INTO `users` (`id`, `name`, `email`, `password`, `created_at`) VALUES
+  (1, 'Linh Tran', 'linh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', '2026-12-01 07:00:00'),
+  (2, 'Minh Nguyen', 'minh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', '2026-12-01 07:00:00'),
+  (3, 'An Le', 'an@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', '2026-12-01 07:00:00');
 
--- Disable foreign key checks for INSERT
-SET FOREIGN_KEY_CHECKS = 0;
+INSERT INTO `categories` (`id`, `name`, `description`) VALUES
+  (1, 'Coffee', 'Beans and ground coffee'),
+  (2, 'Tea & Powder', 'Tea leaves and drink powders'),
+  (3, 'Dairy', 'Milk and cream'),
+  (4, 'Syrup & Sauce', 'Flavored syrups and sauces'),
+  (5, 'Toppings', 'Pearls, jelly and other toppings'),
+  (6, 'Packaging', 'Cups, straws and napkins');
 
-INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `created_at`)
-VALUES
-  (1, 'Sarah', 'sarah@example.com', '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'owner', '2026-01-01T08:00:00');
-INSERT INTO `categories` (`id`, `name`, `description`, `image`)
-VALUES
-  (1, 'Coffee', 'Whole beans and ground coffee used for espresso and brewed drinks', NULL),
-  (2, 'Dairy', 'Fresh milk, cream and other dairy products', NULL),
-  (3, 'Tea & Powder', 'Tea leaves and flavored powders such as matcha and cocoa', NULL),
-  (4, 'Syrup & Sweeteners', 'Flavored syrups, sugar and other sweeteners', NULL),
-  (5, 'Packaging', 'Cups, lids, straws and other take-away supplies', NULL);
-INSERT INTO `ingredients` (`id`, `name`, `category_id`, `quantity`, `unit`, `minimum_stock`, `image`, `is_deleted`, `created_at`, `updated_at`)
-VALUES
-  (1, 'Coffee Beans', 1, 10, 'kg', 3, NULL, FALSE, '2026-01-02T09:00:00', '2026-01-06T17:00:00'),
-  (2, 'Fresh Milk', 2, 5, 'liters', 10, NULL, FALSE, '2026-01-02T09:05:00', '2026-01-06T17:10:00'),
-  (3, 'Matcha Powder', 3, 2, 'kg', 3, NULL, FALSE, '2026-01-02T09:10:00', '2026-01-06T17:20:00'),
-  (4, 'Vanilla Syrup', 4, 5, 'bottles', 2, NULL, FALSE, '2026-01-02T09:15:00', '2026-01-05T16:00:00'),
-  (5, 'Sugar', 4, 20, 'kg', 5, NULL, FALSE, '2026-01-02T09:20:00', '2026-01-05T16:30:00'),
-  (6, 'Paper Cups', 5, 800, 'pcs', 200, NULL, FALSE, '2026-01-02T09:25:00', '2026-01-06T17:30:00'),
-  (7, 'Caramel Syrup', 4, 0, 'bottles', 2, NULL, TRUE, '2026-01-02T09:30:00', '2026-01-07T10:00:00');
-INSERT INTO `stock_transactions` (`id`, `ingredient_id`, `user_id`, `type`, `quantity`, `note`, `image`, `created_at`)
-VALUES
-  (1, 1, 1, 'IN', 15, 'Delivery from Supplier A', NULL, '2026-01-03T08:30:00'),
-  (2, 1, 1, 'OUT', 5, 'Used during the week', NULL, '2026-01-06T17:00:00'),
-  (3, 2, 1, 'IN', 20, 'Delivery from Dairy Farm', NULL, '2026-01-03T08:35:00'),
-  (4, 2, 1, 'OUT', 15, 'Used during the week', NULL, '2026-01-06T17:10:00'),
-  (5, 3, 1, 'IN', 5, 'Delivery from Supplier B', NULL, '2026-01-03T08:40:00'),
-  (6, 3, 1, 'OUT', 3, 'Used during the week', NULL, '2026-01-06T17:20:00'),
-  (7, 4, 1, 'IN', 6, 'Delivery from Supplier B', NULL, '2026-01-03T08:45:00'),
-  (8, 4, 1, 'OUT', 1, 'Bottle broken', NULL, '2026-01-05T16:00:00'),
-  (9, 5, 1, 'IN', 25, 'Delivery from Supplier A', NULL, '2026-01-03T08:50:00'),
-  (10, 5, 1, 'OUT', 5, 'Used during the week', NULL, '2026-01-05T16:30:00'),
-  (11, 6, 1, 'IN', 1000, 'Bulk order of cups', NULL, '2026-01-03T08:55:00'),
-  (12, 6, 1, 'OUT', 200, 'Used during the week', NULL, '2026-01-06T17:30:00'),
-  (13, 7, 1, 'IN', 4, 'Delivery from Supplier B', NULL, '2026-01-03T09:00:00'),
-  (14, 7, 1, 'OUT', 4, 'Discontinued, removed from menu', NULL, '2026-01-07T10:00:00');
+INSERT INTO `ingredients` (`id`, `name`, `category_id`, `quantity`, `unit`, `minimum_stock`, `is_deleted`, `created_at`, `updated_at`) VALUES
+  (1, 'Arabica Coffee Beans', 1, 22.5, 'kg', 5, FALSE, '2026-12-01 08:30:00', '2026-12-18 21:30:00'),
+  (2, 'Robusta Coffee Beans', 1, 3, 'kg', 5, FALSE, '2026-12-01 08:35:00', '2026-12-18 21:30:00'),
+  (3, 'Black Tea Leaves', 2, 1.8, 'kg', 2, FALSE, '2026-12-01 08:40:00', '2026-12-16 14:00:00'),
+  (4, 'Matcha Powder', 2, 0, 'kg', 1, FALSE, '2026-12-02 09:00:00', '2026-12-15 18:00:00'),
+  (5, 'Milk Tea Powder', 2, 10.5, 'kg', 3, FALSE, '2026-12-02 09:05:00', '2026-12-15 18:00:00'),
+  (6, 'Fresh Milk', 3, 13.5, 'liters', 10, FALSE, '2026-12-02 08:00:00', '2026-12-18 21:30:00'),
+  (7, 'Condensed Milk', 3, 3, 'cans', 6, FALSE, '2026-12-02 09:10:00', '2026-12-17 18:00:00'),
+  (8, 'Whipping Cream', 3, 4.5, 'liters', 3, FALSE, '2026-12-03 08:30:00', '2026-12-18 21:30:00'),
+  (9, 'Brown Sugar Syrup', 4, 9, 'bottles', 4, FALSE, '2026-12-03 08:40:00', '2026-12-16 18:00:00'),
+  (10, 'Caramel Sauce', 4, 2, 'bottles', 3, FALSE, '2026-12-03 08:45:00', '2026-12-15 14:00:00'),
+  (11, 'Hazelnut Syrup', 4, 0, 'bottles', 2, TRUE, '2026-12-01 08:50:00', '2026-12-10 18:00:00'),
+  (12, 'Tapioca Pearls', 5, 9, 'kg', 4, FALSE, '2026-12-02 09:20:00', '2026-12-16 18:00:00'),
+  (13, 'Coconut Jelly', 5, 2.5, 'kg', 2, FALSE, '2026-12-04 09:00:00', '2026-12-13 18:00:00'),
+  (14, 'Plastic Cups 500ml', 6, 1290, 'pcs', 200, FALSE, '2026-12-01 09:00:00', '2026-12-18 21:30:00'),
+  (15, 'Straws', 6, 0, 'pcs', 300, FALSE, '2026-12-01 09:10:00', '2026-12-15 18:00:00'),
+  (16, 'Paper Napkins', 6, 5, 'packs', 10, FALSE, '2026-12-01 09:20:00', '2026-12-16 18:00:00');
 
--- Re-enable foreign key checks
-SET FOREIGN_KEY_CHECKS = 1;
+INSERT INTO `stock_transactions` (`id`, `ingredient_id`, `user_id`, `type`, `quantity`, `quantity_before`, `quantity_after`, `reason`, `note`, `created_at`) VALUES
+  (1, 1, 1, 'IN', 20, 0, 20, 'purchase', 'Delivery from Supplier A', '2026-12-01 08:30:00'),
+  (2, 2, 1, 'IN', 10, 0, 10, 'purchase', 'Delivery from Supplier A', '2026-12-01 08:35:00'),
+  (3, 3, 1, 'IN', 6, 0, 6, 'purchase', 'Delivery from Supplier B', '2026-12-01 08:40:00'),
+  (4, 11, 1, 'IN', 4, 0, 4, 'purchase', 'Delivery from Supplier B', '2026-12-01 08:50:00'),
+  (5, 14, 1, 'IN', 2000, 0, 2000, 'purchase', 'Delivery from Supplier B', '2026-12-01 09:00:00'),
+  (6, 15, 1, 'IN', 1500, 0, 1500, 'purchase', 'Delivery from Supplier B', '2026-12-01 09:10:00'),
+  (7, 16, 1, 'IN', 40, 0, 40, 'purchase', 'Delivery from Supplier B', '2026-12-01 09:20:00'),
+  (8, 6, 1, 'IN', 40, 0, 40, 'purchase', 'Delivery from Supplier A', '2026-12-02 08:00:00'),
+  (9, 4, 1, 'IN', 3, 0, 3, 'purchase', 'Delivery from Supplier B', '2026-12-02 09:00:00'),
+  (10, 5, 1, 'IN', 12, 0, 12, 'purchase', 'Delivery from Supplier B', '2026-12-02 09:05:00'),
+  (11, 7, 1, 'IN', 24, 0, 24, 'purchase', 'Delivery from Supplier A', '2026-12-02 09:10:00'),
+  (12, 12, 1, 'IN', 15, 0, 15, 'purchase', 'Delivery from Supplier A', '2026-12-02 09:20:00'),
+  (13, 8, 1, 'IN', 10, 0, 10, 'purchase', 'Delivery from Supplier A', '2026-12-03 08:30:00'),
+  (14, 9, 1, 'IN', 12, 0, 12, 'purchase', 'Delivery from Supplier B', '2026-12-03 08:40:00'),
+  (15, 10, 1, 'IN', 6, 0, 6, 'purchase', 'Delivery from Supplier B', '2026-12-03 08:45:00'),
+  (16, 6, 2, 'OUT', 8, 40, 32, 'usage', NULL, '2026-12-03 18:00:00'),
+  (17, 13, 1, 'IN', 5, 0, 5, 'purchase', 'Delivery from Supplier A', '2026-12-04 09:00:00'),
+  (18, 1, 2, 'OUT', 3, 20, 17, 'usage', NULL, '2026-12-04 18:00:00'),
+  (19, 12, 3, 'OUT', 3, 15, 12, 'usage', NULL, '2026-12-04 18:00:00'),
+  (20, 14, 2, 'OUT', 300, 2000, 1700, 'usage', NULL, '2026-12-04 18:00:00'),
+  (21, 16, 2, 'OUT', 8, 40, 32, 'usage', NULL, '2026-12-04 18:00:00'),
+  (22, 2, 2, 'OUT', 3, 10, 7, 'usage', NULL, '2026-12-05 18:00:00'),
+  (23, 3, 3, 'OUT', 1.5, 6, 4.5, 'usage', NULL, '2026-12-05 18:00:00'),
+  (24, 6, 3, 'OUT', 10, 32, 22, 'usage', NULL, '2026-12-05 18:00:00'),
+  (25, 7, 2, 'OUT', 6, 24, 18, 'usage', NULL, '2026-12-05 18:00:00'),
+  (26, 11, 2, 'OUT', 2, 4, 2, 'usage', NULL, '2026-12-05 18:00:00'),
+  (27, 15, 3, 'OUT', 400, 1500, 1100, 'usage', NULL, '2026-12-05 18:00:00'),
+  (28, 6, 1, 'IN', 30, 22, 52, 'purchase', 'Delivery from Supplier A', '2026-12-06 08:00:00'),
+  (29, 4, 2, 'OUT', 0.8, 3, 2.2, 'usage', NULL, '2026-12-06 18:00:00'),
+  (30, 5, 3, 'OUT', 3, 12, 9, 'usage', NULL, '2026-12-06 18:00:00'),
+  (31, 8, 2, 'OUT', 2, 10, 8, 'usage', NULL, '2026-12-07 18:00:00'),
+  (32, 9, 3, 'OUT', 3, 12, 9, 'usage', NULL, '2026-12-07 18:00:00'),
+  (33, 12, 2, 'OUT', 4, 12, 8, 'usage', NULL, '2026-12-07 18:00:00'),
+  (34, 6, 2, 'OUT', 12, 52, 40, 'usage', NULL, '2026-12-08 18:00:00'),
+  (35, 10, 2, 'OUT', 2, 6, 4, 'usage', NULL, '2026-12-08 18:00:00'),
+  (36, 13, 2, 'OUT', 1.5, 5, 3.5, 'usage', NULL, '2026-12-08 18:00:00'),
+  (37, 14, 3, 'OUT', 450, 1700, 1250, 'usage', NULL, '2026-12-08 18:00:00'),
+  (38, 16, 3, 'OUT', 10, 32, 22, 'usage', NULL, '2026-12-08 18:00:00'),
+  (39, 1, 3, 'OUT', 4, 17, 13, 'usage', NULL, '2026-12-08 18:10:00'),
+  (40, 12, 1, 'IN', 10, 8, 18, 'purchase', 'Delivery from Supplier A', '2026-12-09 09:00:00'),
+  (41, 2, 3, 'OUT', 2.5, 7, 4.5, 'usage', NULL, '2026-12-09 18:00:00'),
+  (42, 3, 2, 'OUT', 1, 4.5, 3.5, 'usage', NULL, '2026-12-09 18:00:00'),
+  (43, 5, 2, 'OUT', 2.5, 9, 6.5, 'usage', NULL, '2026-12-09 18:00:00'),
+  (44, 7, 3, 'OUT', 5, 18, 13, 'usage', NULL, '2026-12-09 18:00:00'),
+  (45, 1, 1, 'IN', 15, 13, 28, 'purchase', 'Delivery from Supplier A', '2026-12-10 09:00:00'),
+  (46, 4, 3, 'OUT', 0.7, 2.2, 1.5, 'usage', NULL, '2026-12-10 18:00:00'),
+  (47, 9, 2, 'OUT', 2, 9, 7, 'usage', NULL, '2026-12-10 18:00:00'),
+  (48, 11, 1, 'OUT', 2, 2, 0, 'other', 'Discontinued flavor, used up', '2026-12-10 18:00:00'),
+  (49, 15, 2, 'OUT', 600, 1100, 500, 'usage', NULL, '2026-12-10 18:00:00'),
+  (50, 5, 1, 'IN', 8, 6.5, 14.5, 'purchase', 'Delivery from Supplier B', '2026-12-11 09:00:00'),
+  (51, 6, 3, 'OUT', 9, 40, 31, 'usage', NULL, '2026-12-11 18:00:00'),
+  (52, 9, 1, 'IN', 6, 7, 13, 'purchase', 'Delivery from Supplier B', '2026-12-12 09:00:00'),
+  (53, 8, 3, 'OUT', 3, 8, 5, 'usage', NULL, '2026-12-12 18:00:00'),
+  (54, 10, 3, 'OUT', 1, 4, 3, 'usage', NULL, '2026-12-12 18:00:00'),
+  (55, 12, 3, 'OUT', 5, 18, 13, 'usage', NULL, '2026-12-12 18:00:00'),
+  (56, 14, 2, 'OUT', 520, 1250, 730, 'usage', NULL, '2026-12-12 18:00:00'),
+  (57, 16, 2, 'OUT', 9, 22, 13, 'usage', NULL, '2026-12-12 18:00:00'),
+  (58, 14, 1, 'IN', 1000, 730, 1730, 'other', 'Extra pack from supplier promotion', '2026-12-13 09:00:00'),
+  (59, 2, 2, 'OUT', 1.5, 4.5, 3, 'usage', NULL, '2026-12-13 18:00:00'),
+  (60, 3, 3, 'OUT', 1.2, 3.5, 2.3, 'usage', NULL, '2026-12-13 18:00:00'),
+  (61, 7, 2, 'OUT', 6, 13, 7, 'usage', NULL, '2026-12-13 18:00:00'),
+  (62, 13, 3, 'OUT', 1, 3.5, 2.5, 'usage', NULL, '2026-12-13 18:00:00'),
+  (63, 6, 2, 'OUT', 11, 31, 20, 'usage', NULL, '2026-12-14 18:00:00'),
+  (64, 1, 2, 'OUT', 5, 28, 23, 'usage', NULL, '2026-12-14 18:05:00'),
+  (65, 10, 2, 'OUT', 1, 3, 2, 'spoiled', 'Bottle damaged', '2026-12-15 14:00:00'),
+  (66, 4, 2, 'OUT', 1.5, 1.5, 0, 'usage', NULL, '2026-12-15 18:00:00'),
+  (67, 5, 3, 'OUT', 4, 14.5, 10.5, 'usage', NULL, '2026-12-15 18:00:00'),
+  (68, 15, 3, 'OUT', 500, 500, 0, 'usage', NULL, '2026-12-15 18:00:00'),
+  (69, 3, 2, 'OUT', 0.5, 2.3, 1.8, 'spoiled', 'Damp, thrown away', '2026-12-16 14:00:00'),
+  (70, 6, 1, 'OUT', 6, 20, 14, 'spoiled', 'Past expiry date', '2026-12-16 14:00:00'),
+  (71, 9, 3, 'OUT', 4, 13, 9, 'usage', NULL, '2026-12-16 18:00:00'),
+  (72, 12, 2, 'OUT', 4, 13, 9, 'usage', NULL, '2026-12-16 18:00:00'),
+  (73, 14, 3, 'OUT', 400, 1730, 1330, 'usage', NULL, '2026-12-16 18:00:00'),
+  (74, 16, 3, 'OUT', 8, 13, 5, 'usage', NULL, '2026-12-16 18:00:00'),
+  (75, 7, 3, 'OUT', 4, 7, 3, 'usage', NULL, '2026-12-17 18:00:00'),
+  (76, 1, 1, 'COUNT', 22.5, 23, 22.5, 'daily_count', NULL, '2026-12-18 21:30:00'),
+  (77, 2, 1, 'COUNT', 3, 3, 3, 'daily_count', NULL, '2026-12-18 21:30:00'),
+  (78, 6, 1, 'COUNT', 13.5, 14, 13.5, 'daily_count', NULL, '2026-12-18 21:30:00'),
+  (79, 8, 1, 'COUNT', 4.5, 5, 4.5, 'correction', 'Recount after a miscount', '2026-12-18 21:30:00'),
+  (80, 14, 1, 'COUNT', 1290, 1330, 1290, 'daily_count', 'Some cups damaged', '2026-12-18 21:30:00');

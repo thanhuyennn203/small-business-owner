@@ -10,17 +10,17 @@ A web app that helps a small coffee shop owner track ingredient stock, get resto
 | :---- | :---- |
 | Stock is tracked by hand | Inventory list with search, filter, and full CRUD |
 | Ingredients often run out | Dashboard alerts for low and out-of-stock items |
-| No usage history | Stock IN/OUT log with filters by ingredient, type, and date |
+| No usage history | Stock IN/OUT/COUNT log with filters by ingredient, type, reason, and date |
 
-**Main journey:** log in → see the dashboard alerts → record stock IN/OUT → check history → restock.
+**Main journey:** log in → see the dashboard alerts → record stock IN/OUT and the daily COUNT → check history → restock.
 
 ## 2. Features
 
 - **Auth:** register, login (JWT)
 - **Inventory:** ingredient CRUD, search, filter by category/status, soft delete and restore
 - **Categories:** CRUD (cannot delete a category that still has ingredients)
-- **Stock IN/OUT:** every change is logged in one DB transaction
-- **Stock history:** filter by ingredient, type, date range
+- **Stock IN/OUT/COUNT:** every change is logged in one DB transaction with its reason and the quantity before and after; COUNT records the real stock counted at closing time
+- **Stock history:** filter by ingredient, type, reason, date range
 - **Dashboard:** KPI cards, restock alerts, recent activity, charts
 
 Stock status: `Out of Stock` (quantity ≤ 0) · `Low Stock` (quantity ≤ minimum stock) · `In Stock`.

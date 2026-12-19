@@ -70,9 +70,9 @@ Every response uses this shape.
 
 - Query params: `page` (default `1`), `limit` (default `10`, max `100`).
 - Search: `search=<keyword>`, case-insensitive, matches `name`.
-- Filters use the column name: `category_id`, `ingredient_id`, `type`, `status`.
+- Filters use the column name: `category_id`, `ingredient_id`, `type`, `reason`, `status`.
 - Date range: `from` and `to`, format `YYYY-MM-DD`, both inclusive.
-- Sort: newest first by default. No custom sort in v1.
+- Sort: newest first (`created_at` desc) by default. Optional `sort` and `order` (`asc` or `desc`) are only supported where a feature doc lists the allowed `sort` values (v1: `GET /api/stock-transactions`). Backend whitelists the sort columns. An unknown value returns `400`.
 - An empty result is `200` with `data: []`, never `404`.
 
 ## 5. Stock status (FE and BE use the same rule)
@@ -90,8 +90,12 @@ Every response uses this shape.
 - `ingredients` use **soft delete** (`is_deleted`). Lists hide deleted rows unless `include_deleted=true`.
 - `quantity` is **never** edited through `PUT /api/ingredients/:id`. Change it only with a stock transaction, so the history stays correct.
 - `stock_transactions` are append-only: no update, no delete.
-- `stock_transactions.quantity` is always `> 0`. The direction comes from `type` (`IN` or `OUT`).
-- A stock transaction runs in **one DB transaction**: lock the ingredient row, check stock, update `ingredients.quantity`, insert the log. Roll back on any error.
+- `stock_transactions.type` is `IN`, `OUT` or `COUNT`.
+- For `IN` and `OUT`, `quantity` is always `> 0` and the direction comes from `type`. For `COUNT`, `quantity` is the counted amount (`>= 0`), not the change.
+- `quantity_before` and `quantity_after` are set by the server. The client never sends them. `difference = quantity_after - quantity_before` is calculated, not stored.
+- `reason` is a fixed code and `note` is free text. Allowed reasons per type are in the feature doc.
+- A stock transaction runs in **one DB transaction**: lock the ingredient row, check stock, update `ingredients.quantity`, insert the log with `quantity_before` and `quantity_after`. Roll back on any error. A request can hold many items (max 100); all items run in one DB transaction, all or nothing.
+- Business rules of stock `IN`, `OUT` and `COUNT`: [`features/stock-transactions.md`](features/stock-transactions.md).
 - `categories` cannot be deleted while ingredients still use them (`409`).
 
 ## 7. Endpoints
@@ -107,12 +111,13 @@ Every response uses this shape.
 | | `DELETE /api/categories/:id` | — | `409` if still used |
 | Ingredients | `GET /api/ingredients` | `search, category_id, status, include_deleted, page, limit` | Returns `category_name` |
 | | `GET /api/ingredients/:id` | — | |
-| | `POST /api/ingredients` | `{ name, category_id, quantity, unit, minimum_stock }` | If `quantity > 0`, also log an initial `IN` |
+| | `POST /api/ingredients` | `{ name, category_id, quantity, unit, minimum_stock }` | If `quantity > 0`, also log an initial `IN` with `reason` `purchase` |
 | | `PUT /api/ingredients/:id` | `{ name, category_id, unit, minimum_stock }` | No `quantity` |
 | | `DELETE /api/ingredients/:id` | — | Soft delete |
 | | `PATCH /api/ingredients/:id/restore` | — | Restore |
-| Stock | `GET /api/stock-transactions` | `ingredient_id, type, from, to, page, limit` | Returns `ingredient_name`, `unit`, `user_name` |
-| | `POST /api/stock-transactions` | `{ ingredient_id, type, quantity, note }` | `type`: `IN` or `OUT`; `400` if `OUT` is more than stock |
+| Stock | `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | Returns `ingredient_name`, `unit`, `user_name`, `reason`, `quantity_before`, `quantity_after`, `difference` |
+| | `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note }] }` | `type`: `IN` or `OUT` only; many items per request; `400` if any `OUT` is more than stock |
+| | `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }` | Daily count; many items per request; one `COUNT` row per item; all or nothing |
 | Dashboard | `GET /api/dashboard/summary` | — | KPI cards, low/out-of-stock list, recent activities, chart data |
 
 ## 8. Backend implementation rules
