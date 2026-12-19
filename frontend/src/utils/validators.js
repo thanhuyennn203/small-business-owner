@@ -68,3 +68,30 @@ export function createConfirmPasswordRules(passwordFieldName = 'password') {
     }),
   ];
 }
+
+export const loginEmailValidationRules = [
+  {
+    validator: (_, value) => {
+      const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+      if (!normalized) {
+        return Promise.reject(new Error('Email is required'));
+      }
+      if (normalized.length > MAX_EMAIL_LENGTH || !EMAIL_REGEX.test(normalized)) {
+        return Promise.reject(new Error('Email is invalid'));
+      }
+      return Promise.resolve();
+    },
+  },
+];
+
+export const loginPasswordValidationRules = [
+  {
+    validator: (_, value) => {
+      const password = typeof value === 'string' ? value : '';
+      if (!password) {
+        return Promise.reject(new Error('Password is required'));
+      }
+      return Promise.resolve();
+    },
+  },
+];
