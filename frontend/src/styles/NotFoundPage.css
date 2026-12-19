@@ -1,0 +1,135 @@
+.not-found {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  background: #ededed;
+}
+
+.not-found__panel {
+  width: 100%;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e3ddd5;
+  background: #f5ede3;
+  box-shadow: 0 2px 8px rgb(58 42 39 / 10%);
+}
+
+.not-found__content {
+  width: min(100% - 32px, 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transform: translateY(-1px);
+}
+
+.not-found__illustration {
+  display: block;
+  width: 112px;
+  height: 112px;
+  overflow: visible;
+}
+
+.not-found__cup-shadow {
+  fill: #eadfd1;
+}
+
+.not-found__steam {
+  fill: none;
+  stroke: #a78a7f;
+  stroke-linecap: round;
+  stroke-width: 3.5;
+}
+
+.not-found__cup-handle {
+  fill: none;
+  stroke: #80645d;
+  stroke-linecap: round;
+  stroke-width: 3.5;
+}
+
+.not-found__cup {
+  fill: #fffdfa;
+  stroke: #80645d;
+  stroke-linejoin: round;
+  stroke-width: 3.5;
+}
+
+.not-found__question {
+  fill: #a32217;
+  font-family: var(--font-primary);
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.not-found__code {
+  margin: 7px 0 12px;
+  color: #992217;
+  font-size: 54px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.not-found__headline {
+  margin: 0;
+  color: #735751;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.not-found__description {
+  margin: 15px 0 17px;
+  color: #80645d;
+  line-height: 1.5;
+}
+
+.not-found__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.not-found__button {
+  min-height: 35px;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.not-found__button--primary {
+  background: #9b2117;
+  color: #fff;
+  font-weight: 700;
+}
+
+.not-found__button--primary:hover {
+  background: #811a12;
+  color: #fff;
+}
+
+.not-found__button--secondary {
+  border-color: #e3d5c7;
+  background: #fff;
+  color: #8c1c13;
+}
+
+.not-found__button--secondary:hover {
+  border-color: #c8a99a;
+  background: #fffaf4;
+  color: #8c1c13;
+}
+
+.not-found__button:focus-visible {
+  outline: 3px solid #bf4342;
+  outline-offset: 3px;
+}
