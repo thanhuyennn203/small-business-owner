@@ -1,7 +1,12 @@
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
 import apiClient from './apiClient';
-import { createMockCategory, deleteMockCategory, getMockCategories, updateMockCategory } from './mock/categoriesMock';
+import {
+  createMockCategory,
+  deleteMockCategory,
+  getMockCategories,
+  updateMockCategory,
+} from './mock/categoriesMock';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 

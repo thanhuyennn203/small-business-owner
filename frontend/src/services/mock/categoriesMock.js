@@ -1,7 +1,7 @@
 import { ApiError } from '../apiClient';
 
 const MOCK_CATEGORIES = [
- {
+  {
     id: 1,
     name: 'Coffee',
     description: 'Whole beans and ground coffee used for espresso and brewed drinks',

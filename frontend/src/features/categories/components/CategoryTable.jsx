@@ -1,4 +1,4 @@
-import {DeleteOutlined, EditOutlined, EyeOutlined, PictureOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, EyeOutlined, PictureOutlined } from '@ant-design/icons';
 import { Avatar, Button, Empty, Space, Table, Tag } from 'antd';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import { formatDate } from '../../../utils/formatDate';
@@ -34,8 +34,15 @@ const COLUMNS = [
   },
 ];
 
-export function CategoryTable({categories,meta,isLoading,onPageChange,onView,onEdit,onDelete,}) {
-  
+export function CategoryTable({
+  categories,
+  meta,
+  isLoading,
+  onPageChange,
+  onView,
+  onEdit,
+  onDelete,
+}) {
   const actionColumn = {
     title: 'Actions',
     key: 'actions',
