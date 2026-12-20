@@ -1,12 +1,9 @@
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Form, Input, InputNumber, Modal, Select, Typography } from 'antd';
+import { UNIT_OPTIONS } from '../../../constants/units';
 import styles from './AddIngredientsModal.module.css';
 
 const NAME_MAX_LENGTH = 150;
-const UNIT_OPTIONS = ['kg', 'liters', 'cans', 'bottles', 'pcs', 'packs'].map((unit) => ({
-  value: unit,
-  label: unit,
-}));
 
 function isBlankIngredientRow(form, index) {
   const row = form.getFieldValue(['ingredients', index]) || {};
@@ -25,7 +22,8 @@ export function AddIngredientsModal({
   categories,
   error,
 }) {
-  const ingredientCount = Form.useWatch('ingredients', form)?.length ?? 1;
+  const ingredientRows = Form.useWatch('ingredients', form) ?? [];
+  const ingredientCount = ingredientRows.filter((row) => row?.name?.trim()).length;
   const categoryOptions = categories.map((category) => ({
     value: category.id,
     label: category.name,
@@ -49,16 +47,17 @@ export function AddIngredientsModal({
           form="add-ingredients-form"
           loading={isSubmitting}
         >
-          Add {ingredientCount} {ingredientCount === 1 ? 'ingredient' : 'ingredients'}
+          {ingredientCount > 0
+            ? `Add ${ingredientCount} ${ingredientCount === 1 ? 'ingredient' : 'ingredients'}`
+            : 'Add ingredients'}
         </Button>,
       ]}
     >
       <Typography.Paragraph type="secondary" className={styles.instructions}>
-        Add one or many at once. To paste from Excel, copy the columns in this order and paste into
-        the first Name cell.
+        Add one or many at once.
       </Typography.Paragraph>
 
-      {error && <Alert className={styles.error} type="error" showIcon message={error} />}
+      {error && <Alert className={styles.error} type="error" showIcon title={error} role="alert" />}
 
       <Form
         id="add-ingredients-form"
@@ -176,7 +175,9 @@ export function AddIngredientsModal({
                           },
                         ]}
                       >
-                        <Input
+                        <InputNumber
+                          min={0}
+                          step={1}
                           placeholder="0"
                           className={styles.amount}
                           aria-label={`Ingredient ${index + 1} quantity`}
@@ -189,7 +190,9 @@ export function AddIngredientsModal({
                           {
                             validator: (_, value) => {
                               if (isBlankIngredientRow(form, field.name)) return Promise.resolve();
-                              return value ? Promise.resolve() : Promise.reject(new Error('Choose a unit.'));
+                              return value
+                                ? Promise.resolve()
+                                : Promise.reject(new Error('Choose a unit.'));
                             },
                           },
                         ]}

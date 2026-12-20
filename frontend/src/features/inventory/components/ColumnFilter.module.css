@@ -12,10 +12,6 @@
   color: var(--color-text-secondary);
 }
 
-.filterTrigger:hover {
-  color: var(--color-primary) !important;
-}
-
 .dropdownOption {
   display: flex;
   align-items: center;
@@ -35,7 +31,6 @@
   overscroll-behavior: contain;
 }
 
-.selectedMenuItem,
-.selectedOption {
-  color: var(--color-primary) !important;
+.dropdown :global(.ant-dropdown-menu-item).selectedMenuItem .dropdownOption {
+  color: var(--color-primary);
 }

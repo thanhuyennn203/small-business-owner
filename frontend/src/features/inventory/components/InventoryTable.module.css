@@ -39,6 +39,23 @@
   font-weight: 400;
 }
 
+.ingredientCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.ingredientName {
+  color: var(--color-text-default);
+  font-weight: 500;
+}
+
+.ingredientCode {
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
 .statusTag {
   margin-inline-end: 0;
   border: 0;
@@ -48,18 +65,18 @@
 }
 
 .statusOutOfStock {
-  color: var(--color-error-text);
-  background: #fbe9e8;
+  color: var(--color-error);
+  background: var(--color-status-out-bg);
 }
 
 .statusLowStock {
-  color: #9a5a00;
-  background: #fff2dc;
+  color: var(--color-status-low-text);
+  background: var(--color-status-low-bg);
 }
 
 .statusInStock {
-  color: #356b42;
-  background: #e8f3e9;
+  color: var(--color-status-in-text);
+  background: var(--color-status-in-bg);
 }
 
 .paginationRow {

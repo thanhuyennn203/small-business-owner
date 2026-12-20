@@ -1,4 +1,9 @@
-import { ReloadOutlined } from '@ant-design/icons';
+import {
+  CheckCircleFilled,
+  CloseCircleFilled,
+  ExclamationCircleFilled,
+  ReloadOutlined,
+} from '@ant-design/icons';
 import { Button, Table, Tag, Typography } from 'antd';
 import { STOCK_STATUS, STOCK_STATUS_OPTIONS } from '../../../constants/stockStatus';
 import { formatInventoryDate, formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
@@ -10,6 +15,12 @@ const statusClassNames = {
   [STOCK_STATUS.OUT_OF_STOCK]: styles.statusOutOfStock,
   [STOCK_STATUS.LOW_STOCK]: styles.statusLowStock,
   [STOCK_STATUS.IN_STOCK]: styles.statusInStock,
+};
+
+const statusIcons = {
+  [STOCK_STATUS.OUT_OF_STOCK]: <CloseCircleFilled aria-hidden="true" />,
+  [STOCK_STATUS.LOW_STOCK]: <ExclamationCircleFilled aria-hidden="true" />,
+  [STOCK_STATUS.IN_STOCK]: <CheckCircleFilled aria-hidden="true" />,
 };
 
 export function InventoryTable({
@@ -41,23 +52,23 @@ export function InventoryTable({
   const columns = [
     {
       title: (
-        <ColumnFilter
-          label="Ingredient"
-          allLabel="All ingredients"
-          options={ingredientOptions}
-        />
+        <ColumnFilter label="Ingredient" allLabel="All ingredients" options={ingredientOptions} />
       ),
       dataIndex: 'name',
       key: 'name',
+      render: (_, item) => (
+        <div className={styles.ingredientCell}>
+          <Typography.Text className={styles.ingredientName}>{item.name}</Typography.Text>
+          {item.code && (
+            <Typography.Text className={styles.ingredientCode} type="secondary">
+              {item.code}
+            </Typography.Text>
+          )}
+        </div>
+      ),
     },
     {
-      title: (
-        <ColumnFilter
-          label="Category"
-          allLabel="All categories"
-          options={categoryOptions}
-        />
-      ),
+      title: <ColumnFilter label="Category" allLabel="All categories" options={categoryOptions} />,
       dataIndex: 'category_name',
       key: 'category',
     },
@@ -76,18 +87,15 @@ export function InventoryTable({
       render: (_, item) => `${formatQuantity(item.minimum_stock)} ${item.unit}`,
     },
     {
-      title: (
-        <ColumnFilter
-          label="Status"
-          allLabel="All stock levels"
-          options={statusOptions}
-        />
-      ),
+      title: <ColumnFilter label="Status" allLabel="All stock levels" options={statusOptions} />,
       key: 'status',
       render: (_, item) => {
         const stockStatus = getStockStatus(item.quantity, item.minimum_stock);
         return (
-          <Tag className={`${styles.statusTag} ${statusClassNames[stockStatus.key]}`}>
+          <Tag
+            className={`${styles.statusTag} ${statusClassNames[stockStatus.key]}`}
+            icon={statusIcons[stockStatus.key]}
+          >
             {stockStatus.label}
           </Tag>
         );
@@ -125,6 +133,7 @@ export function InventoryTable({
   return (
     <div className={styles.tableRegion}>
       <Table
+        size="middle"
         className={styles.table}
         rowKey="id"
         columns={columns}

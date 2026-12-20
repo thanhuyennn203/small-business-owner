@@ -40,15 +40,17 @@ export function InventoryPage() {
   };
 
   const handleAddIngredient = async (values) => {
-    const rows = values.ingredients
-      .filter((row) => row?.name?.trim())
-      .map((row) => ({
-        name: row.name.trim(),
-        category_id: row.category_id,
-        quantity: Number(row.quantity),
-        unit: row.unit.trim(),
-        minimum_stock: row.minimum_stock ?? 0,
-      }));
+    const populatedRows = values.ingredients
+      .map((row, sourceIndex) => ({ row, sourceIndex }))
+      .filter(({ row }) => row?.name?.trim());
+    const sourceIndexes = populatedRows.map(({ sourceIndex }) => sourceIndex);
+    const rows = populatedRows.map(({ row }) => ({
+      name: row.name.trim(),
+      category_id: row.category_id,
+      quantity: Number(row.quantity),
+      unit: row.unit.trim(),
+      minimum_stock: row.minimum_stock ?? 0,
+    }));
     if (rows.length === 0) {
       setSubmitError('Enter at least one ingredient before saving.');
       return;
@@ -82,9 +84,11 @@ export function InventoryPage() {
         const match = /^ingredients\.(\d+)\.(name|category_id|quantity|unit|minimum_stock)$/.exec(
           item.field || ''
         );
-        return match
-          ? [{ name: ['ingredients', Number(match[1]), match[2]], errors: [item.message] }]
-          : [];
+        if (!match) return [];
+        const sourceIndex = sourceIndexes[Number(match[1])];
+        return sourceIndex === undefined
+          ? []
+          : [{ name: ['ingredients', sourceIndex, match[2]], errors: [item.message] }];
       });
       if (fieldErrors.length) {
         form.setFields(fieldErrors);
@@ -160,12 +164,15 @@ export function InventoryPage() {
                 className={styles.categoryAlert}
                 type="warning"
                 showIcon
-                message="Categories could not be loaded"
+                title="Categories could not be loaded"
                 description={categoryError.message}
               />
             )}
             {renderTable()}
           </div>
+        )}
+        {selectedTab === 'deleted' && (
+          <EmptyState description="Deleted ingredients will be available soon." />
         )}
       </Card>
 

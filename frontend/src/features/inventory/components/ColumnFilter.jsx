@@ -1,5 +1,5 @@
-import { CheckOutlined, DownOutlined } from "@ant-design/icons";
-import { Button, Dropdown } from "antd";
+import { CheckOutlined, DownOutlined } from '@ant-design/icons';
+import { Button, Dropdown } from 'antd';
 import styles from './ColumnFilter.module.css';
 
 export function ColumnFilter({ label, allLabel, options }) {
@@ -36,10 +36,9 @@ export function ColumnFilter({ label, allLabel, options }) {
   );
 }
 
-
 function DropdownOptionLabel({ label, isSelected }) {
   return (
-    <span className={`${styles.dropdownOption} ${isSelected ? styles.selectedOption : ''}`}>
+    <span className={styles.dropdownOption}>
       <span>{label}</span>
       {isSelected && <CheckOutlined className={styles.dropdownCheck} />}
     </span>
