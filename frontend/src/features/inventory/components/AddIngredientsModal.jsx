@@ -1,0 +1,263 @@
+import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Form, Input, InputNumber, Modal, Select, Typography } from 'antd';
+import { UNIT_OPTIONS } from '../../../constants/units';
+import styles from './AddIngredientsModal.module.css';
+
+const NAME_MAX_LENGTH = 150;
+
+function isBlankIngredientRow(form, index) {
+  const row = form.getFieldValue(['ingredients', index]) || {};
+  return ['name', 'category_id', 'quantity', 'unit'].every((key) => {
+    const value = row[key];
+    return value === undefined || value === null || String(value).trim() === '';
+  });
+}
+
+export function AddIngredientsModal({
+  open,
+  onCancel,
+  onFinish,
+  isSubmitting,
+  form,
+  categories,
+  error,
+}) {
+  const ingredientRows = Form.useWatch('ingredients', form) ?? [];
+  const ingredientCount = ingredientRows.filter((row) => row?.name?.trim()).length;
+  const categoryOptions = categories.map((category) => ({
+    value: category.id,
+    label: category.name,
+  }));
+
+  return (
+    <Modal
+      className={styles.modal}
+      title="Add ingredients"
+      open={open}
+      onCancel={onCancel}
+      width="min(64rem, calc(100vw - 2rem))"
+      footer={[
+        <Button key="cancel" onClick={onCancel} disabled={isSubmitting}>
+          Cancel
+        </Button>,
+        <Button
+          key="submit"
+          type="primary"
+          htmlType="submit"
+          form="add-ingredients-form"
+          loading={isSubmitting}
+        >
+          {ingredientCount > 0
+            ? `Add ${ingredientCount} ${ingredientCount === 1 ? 'ingredient' : 'ingredients'}`
+            : 'Add ingredients'}
+        </Button>,
+      ]}
+    >
+      <Typography.Paragraph type="secondary" className={styles.instructions}>
+        Add one or many at once.
+      </Typography.Paragraph>
+
+      {error && <Alert className={styles.error} type="error" showIcon title={error} role="alert" />}
+
+      <Form
+        id="add-ingredients-form"
+        form={form}
+        layout="vertical"
+        onFinish={onFinish}
+        requiredMark={false}
+      >
+        <Form.List name="ingredients">
+          {(fields, { add, remove }) => (
+            <>
+              <div className={styles.rowsViewport}>
+                <div className={styles.rowsGrid}>
+                  <div className={styles.headerRow}>
+                    <span className={styles.rowHeader}>#</span>
+                    <span className={styles.rowHeader}>
+                      Name <span>*</span>
+                    </span>
+                    <span className={styles.rowHeader}>
+                      Category <span>*</span>
+                    </span>
+                    <span className={styles.rowHeader}>
+                      Quantity <span>*</span>
+                    </span>
+                    <span className={styles.rowHeader}>
+                      Unit <span>*</span>
+                    </span>
+                    <span className={styles.rowHeader}>
+                      Min.stock <span>*</span>
+                    </span>
+                    <span className={styles.rowHeader} aria-hidden="true" />
+                  </div>
+
+                  {fields.map((field, index) => (
+                    <div className={styles.dataRow} key={field.key}>
+                      <span className={styles.rowNumber}>{index + 1}</span>
+                      <Form.Item
+                        className={styles.cell}
+                        name={[field.name, 'name']}
+                        rules={[
+                          {
+                            validator: (_, value) => {
+                              if (isBlankIngredientRow(form, field.name)) return Promise.resolve();
+                              return value?.trim()
+                                ? Promise.resolve()
+                                : Promise.reject(new Error('Enter a name.'));
+                            },
+                          },
+                          {
+                            max: NAME_MAX_LENGTH,
+                            message: `Use ${NAME_MAX_LENGTH} characters or fewer.`,
+                          },
+                        ]}
+                      >
+                        <Input
+                          maxLength={NAME_MAX_LENGTH}
+                          placeholder="e.g. Jasmine rice"
+                          aria-label={`Ingredient ${index + 1} name`}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        className={styles.cell}
+                        name={[field.name, 'category_id']}
+                        rules={[
+                          {
+                            validator: (_, value) => {
+                              if (isBlankIngredientRow(form, field.name)) return Promise.resolve();
+                              return value !== undefined && value !== null && value !== ''
+                                ? Promise.resolve()
+                                : Promise.reject(new Error('Choose a category.'));
+                            },
+                          },
+                        ]}
+                      >
+                        <Select
+                          showSearch
+                          optionFilterProp="label"
+                          options={categoryOptions}
+                          placeholder="Select category"
+                          aria-label={`Ingredient ${index + 1} category`}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        className={styles.cell}
+                        name={[field.name, 'quantity']}
+                        rules={[
+                          {
+                            validator: (_, value) => {
+                              if (isBlankIngredientRow(form, field.name)) {
+                                return Promise.resolve();
+                              }
+                              if (
+                                value === undefined ||
+                                value === null ||
+                                String(value).trim() === ''
+                              ) {
+                                return Promise.reject(new Error('Enter quantity.'));
+                              }
+                              const quantity = Number(value);
+                              const hasAtMostTwoDecimals =
+                                Math.abs(quantity * 100 - Math.round(quantity * 100)) < 1e-8;
+                              if (
+                                !Number.isFinite(quantity) ||
+                                quantity < 0 ||
+                                !hasAtMostTwoDecimals
+                              ) {
+                                return Promise.reject(
+                                  new Error(
+                                    'Quantity must be 0 or greater, with at most 2 decimals.'
+                                  )
+                                );
+                              }
+                              return Promise.resolve();
+                            },
+                          },
+                        ]}
+                      >
+                        <InputNumber
+                          min={0}
+                          step={1}
+                          placeholder="0"
+                          className={styles.amount}
+                          aria-label={`Ingredient ${index + 1} quantity`}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        className={styles.cell}
+                        name={[field.name, 'unit']}
+                        rules={[
+                          {
+                            validator: (_, value) => {
+                              if (isBlankIngredientRow(form, field.name)) return Promise.resolve();
+                              return value
+                                ? Promise.resolve()
+                                : Promise.reject(new Error('Choose a unit.'));
+                            },
+                          },
+                        ]}
+                      >
+                        <Select
+                          options={UNIT_OPTIONS}
+                          aria-label={`Ingredient ${index + 1} unit`}
+                        />
+                      </Form.Item>
+                      <Form.Item
+                        className={styles.cell}
+                        name={[field.name, 'minimum_stock']}
+                        rules={[
+                          {
+                            validator: (_, value) =>
+                              isBlankIngredientRow(form, field.name)
+                                ? Promise.resolve()
+                                : value === undefined || value === null
+                                  ? Promise.reject(new Error('Enter minimum stock.'))
+                                  : !Number.isFinite(Number(value)) || Number(value) < 0
+                                    ? Promise.reject(
+                                        new Error('Minimum stock must be zero or more.')
+                                      )
+                                    : Math.abs(value * 100 - Math.round(value * 100)) < 1e-8
+                                      ? Promise.resolve()
+                                      : Promise.reject(
+                                          new Error('Minimum stock must use at most 2 decimals.')
+                                        ),
+                          },
+                        ]}
+                      >
+                        <InputNumber
+                          min={0}
+                          step={1}
+                          placeholder="0"
+                          className={styles.amount}
+                          aria-label={`Ingredient ${index + 1} minimum stock`}
+                        />
+                      </Form.Item>
+                      <Button
+                        aria-label={`Remove ingredient ${index + 1}`}
+                        icon={<CloseOutlined />}
+                        type="text"
+                        danger
+                        disabled={fields.length === 1}
+                        onClick={() => remove(field.name)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className={styles.footer}>
+                <Button
+                  variant="dashed"
+                  icon={<PlusOutlined />}
+                  onClick={() => add({ minimum_stock: 0 })}
+                >
+                  Add row
+                </Button>
+              </div>
+            </>
+          )}
+        </Form.List>
+      </Form>
+    </Modal>
+  );
+}

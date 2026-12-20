@@ -7,6 +7,7 @@ import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { CategoriesPage } from '../features/categories/pages/CategoriesPage';
+import { InventoryPage } from '../features/inventory/pages/InventoryPage';
 import { NavigationPlaceholderPage } from '../features/navigation/pages/NavigationPlaceholderPage';
 import { NotFoundPage } from '../features/not-found/pages/NotFoundPage';
 import { useAuth } from '../hooks/useAuth';
@@ -78,15 +79,7 @@ export function AppRoutes() {
               />
             }
           />
-          <Route
-            path={ROUTES.INVENTORY}
-            element={
-              <NavigationPlaceholderPage
-                title="Inventory"
-                description="Inventory data will be connected when the ingredients API is ready."
-              />
-            }
-          />
+          <Route path={ROUTES.INVENTORY} element={<InventoryPage />} />
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
           <Route
             path={ROUTES.HISTORY}
