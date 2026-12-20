@@ -1,13 +1,16 @@
 import { Layout } from 'antd';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
+import { TopNavigation } from './TopNavigation';
+import styles from './MainLayout.module.css';
 
 export function MainLayout() {
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout className={styles['app-shell']}>
       <Sidebar />
-      <Layout>
-        <Layout.Content style={{ padding: '28px 32px' }}>
+      <Layout className={styles['app-main']}>
+        <TopNavigation />
+        <Layout.Content className={styles['app-content']}>
           <Outlet />
         </Layout.Content>
       </Layout>

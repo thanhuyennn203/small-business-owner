@@ -5,7 +5,16 @@
   --color-taupe: #a78a7f;
   --color-coffee: #735751;
   --color-bg-page: #faf6f0;
+  --color-surface-page: #f4ece2;
+  --color-surface-accent: #f1e3d3;
   --color-bg-card: #ffffff;
+  --color-text-default: #3a2a27;
+  --color-text-secondary: #7a5f57;
+  --color-border: #eadfd2;
+  --color-border-field: #dccbbb;
+  --color-error-text: #a3302f;
+  --color-shadow: rgb(58 42 39 / 10%);
+  --shadow-card: 0 4px 12px rgb(115 87 82 / 12%);
   --font-primary: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Tokens from the Figma file (Boba Tea&Coffee — SBO) */

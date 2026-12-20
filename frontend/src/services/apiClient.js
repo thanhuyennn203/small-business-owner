@@ -1,6 +1,24 @@
 import axios from 'axios';
+import { API_ENDPOINTS } from '../constants/apiEndpoints';
+import { ROUTES } from '../constants/routes';
+import { IS_AUTH_ENABLED } from '../utils/authConfig';
+import { clearAuthSession, getStoredToken } from '../utils/authStorage';
 
-const ACCESS_TOKEN_KEY = 'sbo_access_token';
+const PUBLIC_AUTH_PATHS = [API_ENDPOINTS.AUTH_LOGIN, API_ENDPOINTS.AUTH_REGISTER];
+
+let unauthorizedHandler = null;
+
+function isPublicAuthRequest(url) {
+  if (typeof url !== 'string') {
+    return false;
+  }
+  const pathname = url.split('?')[0];
+  return PUBLIC_AUTH_PATHS.some((path) => pathname === path || pathname.endsWith(path));
+}
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = typeof handler === 'function' ? handler : null;
+}
 
 /**
  * Unified API error matching BE error contract:
@@ -23,9 +41,9 @@ const apiClient = axios.create({
   },
 });
 
-// Attach JWT Bearer token automatically when Auth is enabled
+// Attach JWT Bearer token from localStorage or sessionStorage when available
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
+  const token = getStoredToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -48,13 +66,22 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response) {
       const { status, data } = error.response;
-      return Promise.reject(
-        new ApiError({
-          status,
-          message: data?.message || error.message || 'Request failed',
-          errors: data?.errors ?? [],
-        })
-      );
+      const apiError = new ApiError({
+        status,
+        message: data?.message || error.message || 'Request failed',
+        errors: data?.errors ?? [],
+      });
+
+      if (status === 401 && IS_AUTH_ENABLED && !isPublicAuthRequest(error.config?.url)) {
+        clearAuthSession();
+        if (unauthorizedHandler) {
+          unauthorizedHandler(apiError);
+        } else if (window.location.pathname !== ROUTES.LOGIN) {
+          window.location.replace(ROUTES.LOGIN);
+        }
+      }
+
+      return Promise.reject(apiError);
     }
 
     return Promise.reject(

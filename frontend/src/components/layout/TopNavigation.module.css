@@ -1,0 +1,100 @@
+.top-navigation {
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.top-navigation :global(.ant-breadcrumb a),
+.top-navigation :global(.ant-breadcrumb-link) {
+  color: var(--color-coffee);
+}
+
+.top-navigation :global(.ant-breadcrumb-separator) {
+  color: var(--color-taupe);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+.profile {
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.profile:hover .avatar {
+  border-color: var(--color-primary);
+}
+
+.profile:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.avatar {
+  color: var(--color-primary);
+  background: var(--color-surface-accent);
+  border: 1px solid var(--color-border-field);
+  transition: border-color 0.2s ease;
+}
+
+.profile-menu {
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.profile-menu :global(.ant-dropdown-menu-item-group-title) {
+  padding: 8px 12px 10px;
+}
+
+.profile-menu :global(.ant-dropdown-menu-item-group-list) {
+  display: none;
+}
+
+.profile-menu :global(.ant-dropdown-menu-item-divider) {
+  margin: 4px 0;
+  background-color: var(--color-border);
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-default);
+}
+
+.user-email {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  word-break: break-word;
+}
+
+.menu-item {
+  height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+}

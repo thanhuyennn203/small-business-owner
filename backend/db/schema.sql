@@ -8,7 +8,7 @@ CREATE TABLE `users` (
   `name` varchar(100) NOT NULL COMMENT 'Display name, e.g. Sarah',
   `email` varchar(255) UNIQUE NOT NULL COMMENT 'Login identifier. Must be unique (no duplicate registration)',
   `password` varchar(255) NOT NULL COMMENT 'bcrypt hash. NEVER store the plain-text password',
-  `role` varchar(20) NOT NULL DEFAULT 'owner' COMMENT 'Allowed values: owner | staff. Only "owner" is used in v1; "staff" is reserved for future role management',
+  `role` varchar(20) NOT NULL DEFAULT 'owner' COMMENT 'Allowed values: owner | staff. First registered user receives "owner"; subsequent users receive "staff". FE v1 does not gate screens or actions by role',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'Account creation time'
 );
 
@@ -29,16 +29,19 @@ CREATE TABLE `ingredients` (
   `image` varchar(255) COMMENT 'Optional path/URL of the ingredient image, e.g. /uploads/ingredients/coffee-beans.jpg',
   `is_deleted` boolean NOT NULL DEFAULT false COMMENT 'Soft delete flag. false = active, true = deleted (hidden from the app but the row and its history are kept). Set back to false to restore',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'When the ingredient was added',
-  `updated_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'Last time the ingredient was modified (auto-update on change)'
+  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Last time the ingredient was modified (auto-update on change)'
 );
 
 CREATE TABLE `stock_transactions` (
   `id` int PRIMARY KEY AUTO_INCREMENT COMMENT 'Unique transaction ID',
   `ingredient_id` int NOT NULL COMMENT 'FK to ingredients.id. One transaction affects exactly ONE ingredient',
   `user_id` int NOT NULL COMMENT 'FK to users.id. Who performed the action',
-  `type` varchar(3) NOT NULL COMMENT 'Allowed values: IN | OUT. IN = receive stock (adds to quantity). OUT = use/spoilage (subtracts from quantity)',
-  `quantity` decimal(10,2) NOT NULL COMMENT 'Amount changed. Always POSITIVE; "type" decides whether to add or subtract',
-  `note` varchar(255) COMMENT 'Optional reason, e.g. "Delivery from Supplier A", "Spoiled", "Daily usage"',
+  `type` varchar(5) NOT NULL COMMENT 'Allowed values: IN | OUT | COUNT. IN = receive stock (adds to quantity). OUT = use/spoilage (subtracts from quantity). COUNT = real stock counted at closing time (sets quantity to the counted amount)',
+  `quantity` decimal(10,2) NOT NULL COMMENT 'IN/OUT: amount changed, always POSITIVE; "type" decides whether to add or subtract. COUNT: the counted amount (>= 0), not the change',
+  `quantity_before` decimal(10,2) NOT NULL COMMENT 'Ingredient stock just BEFORE this transaction. Set by the server, never by the client',
+  `quantity_after` decimal(10,2) NOT NULL COMMENT 'Ingredient stock just AFTER this transaction. Set by the server. Equals ingredients.quantity for the latest row of an ingredient',
+  `reason` varchar(30) NOT NULL COMMENT 'Fixed reason code. IN: purchase | other. OUT: usage | spoiled | other. COUNT: daily_count | correction',
+  `note` varchar(255) COMMENT 'Optional free-text detail, e.g. "Delivery from Supplier A", "Bottle damaged". Required when reason = other. The reason code itself is in the reason column',
   `image` varchar(255) COMMENT 'Optional path/URL of a proof image, e.g. delivery receipt or photo of spoiled goods: /uploads/transactions/receipt-001.jpg',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'When the change happened'
 );
@@ -59,7 +62,7 @@ ALTER TABLE `categories` COMMENT = 'Groups ingredients. Used for the category fi
 
 ALTER TABLE `ingredients` COMMENT = 'Master list of ingredients together with their current stock level. Source for Dashboard, Search, Filter and Low Stock Alert. Rows are never physically deleted (see is_deleted).';
 
-ALTER TABLE `stock_transactions` COMMENT = 'Stock history (audit log). Each row is one IN or OUT event for one ingredient. Feeds Stock History page and Recent Stock Activities on Dashboard.';
+ALTER TABLE `stock_transactions` COMMENT = 'Stock history (audit log). Each row is one IN, OUT or COUNT event for one ingredient. Feeds Stock History page and Recent Stock Activities on Dashboard.';
 
 ALTER TABLE `ingredients` ADD FOREIGN KEY (`category_id`) REFERENCES `categories` (`id`) ON DELETE RESTRICT;
 
