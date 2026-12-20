@@ -1,0 +1,78 @@
+.tableRegion {
+  min-width: 0;
+}
+
+.table :global(.ant-table) {
+  color: var(--color-text-default);
+}
+
+.table :global(.ant-table-thead > tr > th) {
+  background: var(--color-surface-accent);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.actionsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.actionsHeader :global(.ant-btn) {
+  color: inherit;
+}
+
+.table :global(.ant-table-tbody > tr > td) {
+  border-bottom-color: var(--color-border);
+}
+
+.quantity {
+  color: var(--color-text-default);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.quantity span {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.statusTag {
+  margin-inline-end: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  padding-inline: 0.375rem;
+  font-weight: 700;
+}
+
+.statusOutOfStock {
+  color: var(--color-error-text);
+  background: #fbe9e8;
+}
+
+.statusLowStock {
+  color: #9a5a00;
+  background: #fff2dc;
+}
+
+.statusInStock {
+  color: #356b42;
+  background: #e8f3e9;
+}
+
+.paginationRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+@media (max-width: 42rem) {
+  .paginationRow {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -3,4 +3,6 @@ export const API_ENDPOINTS = {
   AUTH_REGISTER: '/auth/register',
   AUTH_LOGIN: '/auth/login',
   CATEGORIES: '/categories',
+  INGREDIENTS: '/ingredients',
+  STOCK_TRANSACTIONS: '/stock-transactions',
 };
