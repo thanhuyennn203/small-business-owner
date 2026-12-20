@@ -1,0 +1,36 @@
+.columnHeading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  white-space: nowrap;
+}
+
+.filterTrigger {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  color: var(--color-text-secondary);
+}
+
+.dropdownOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-width: 8rem;
+}
+
+.dropdownCheck {
+  color: var(--color-primary);
+}
+
+.dropdown :global(.ant-dropdown-menu) {
+  max-height: min(18rem, calc(100vh - 6rem));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dropdown :global(.ant-dropdown-menu-item).selectedMenuItem .dropdownOption {
+  color: var(--color-primary);
+}

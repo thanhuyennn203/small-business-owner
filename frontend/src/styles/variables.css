@@ -5,6 +5,22 @@
   --color-taupe: #a78a7f;
   --color-coffee: #735751;
   --color-bg-page: #faf6f0;
+  --color-surface-page: #f4ece2;
+  --color-surface-accent: #f1e3d3;
   --color-bg-card: #ffffff;
+  --color-text-default: #3a2a27;
+  --color-text-secondary: #7a5f57;
+  --color-border: #eadfd2;
+  --color-border-field: #dccbbb;
+  --color-shadow: rgb(58 42 39 / 10%);
+  --color-error: #a3302f;
+  --color-warning: #d9a72c;
+  --color-success: #3c6e47;
+  --color-status-out-bg: #fbe9e8;
+  --color-status-low-text: #9a5a00;
+  --color-status-low-bg: #fff2dc;
+  --color-status-in-text: #356b42;
+  --color-status-in-bg: #e8f3e9;
+  --shadow-card: 0 4px 12px rgb(115 87 82 / 12%);
   --font-primary: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }

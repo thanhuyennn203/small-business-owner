@@ -1,0 +1,103 @@
+.modal :global(.ant-modal-content) {
+  border-radius: 0.875rem;
+}
+
+.modal :global(.ant-modal-header) {
+  margin-bottom: 0.5rem;
+}
+
+.instructions {
+  margin-bottom: 0.75rem;
+}
+
+.error {
+  margin-bottom: 0.75rem;
+}
+
+.rowsGrid {
+  --ingredient-columns: 1.5rem minmax(10rem, 1.8fr) minmax(8.5rem, 1.35fr) minmax(5rem, 0.65fr)
+    minmax(6rem, 0.8fr) minmax(5.5rem, 0.8fr) 1.75rem;
+
+  display: grid;
+  grid-template-columns: var(--ingredient-columns);
+  align-items: center;
+  min-width: 46rem;
+  column-gap: 0.5rem;
+  padding: 0 0.625rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+  background: var(--color-bg-card);
+}
+
+.headerRow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--ingredient-columns);
+  grid-template-columns: subgrid;
+  column-gap: 0.5rem;
+  margin: 0 -0.625rem 0.25rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.625rem 0.625rem 0 0;
+  background: var(--color-surface-accent);
+}
+
+.rowHeader {
+  padding: 0.125rem;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rowHeader span {
+  color: var(--color-accent);
+}
+
+.rowNumber {
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.dataRow {
+  display: contents;
+}
+
+.cell {
+  min-width: 0;
+  margin-bottom: 0.5rem;
+}
+
+.cell :global(.ant-input),
+.cell :global(.ant-select-selector),
+.cell :global(.ant-input-number),
+.cell :global(.ant-select) {
+  width: 100%;
+}
+
+.amount {
+  width: 100%;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 36rem) {
+  .footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .actions {
+    justify-content: flex-end;
+  }
+}

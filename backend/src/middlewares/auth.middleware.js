@@ -27,7 +27,7 @@ export const authenticate = async (req, res, next) => {
     }
 
     req.user = users[0];
-    next();
+    return next();
   } catch (error) {
     if (
       error instanceof AppError ||
@@ -38,6 +38,6 @@ export const authenticate = async (req, res, next) => {
       return next(new AppError("Unauthorized", 401));
     }
 
-    next(error);
+    return next(error);
   }
 };
