@@ -2,12 +2,13 @@ import { Alert, App, Button, Input, Spin, Tabs } from 'antd';
 import { useState } from 'react';
 import { ErrorState } from '../../../components/common/ErrorState';
 import {
+  MAX_ITEMS_PER_REQUEST,
   NOTE_MAX_LENGTH,
   REASONS_BY_TYPE,
   TRANSACTION_TYPES,
   TRANSACTION_TYPE_META,
 } from '../../../constants/stockTransaction';
-import { createStockTransaction } from '../../../services/stockTransactionService';
+import { mapItemErrors, saveStockItems } from '../../../services/stockTransactionService';
 import { getStockStatus, STOCK_STATUS, validateStockRow } from '../../../utils/stockHelpers';
 import { useStockIngredients } from '../hooks/useStockIngredients';
 import { StockItemsTable } from './StockItemsTable';
@@ -43,6 +44,7 @@ export function StockTransactionForm({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [apiError, setApiError] = useState(null);
+  const [serverErrors, setServerErrors] = useState({}); // { [rowKey]: { field: message } }
 
   const rows = rowsByType[type];
   const meta = TRANSACTION_TYPE_META[type];
@@ -53,57 +55,68 @@ export function StockTransactionForm({
     (item) => getStockStatus(item.quantity, item.minimumStock) !== STOCK_STATUS.IN_STOCK
   );
 
-  const errors = Object.fromEntries(
+  const clientErrors = Object.fromEntries(
     rows.map((row) => [
       row.key,
-      validateStockRow({ ...row, type, ingredient: ingredientById.get(row.ingredientId) }),
+      validateStockRow({ ...row, type, note, ingredient: ingredientById.get(row.ingredientId) }),
     ])
   );
-  const hasErrors = Object.values(errors).some((item) => Object.keys(item).length > 0);
+  const hasErrors = Object.values(clientErrors).some((item) => Object.keys(item).length > 0);
+  const visibleErrors = Object.fromEntries(
+    rows.map((row) => [
+      row.key,
+      { ...serverErrors[row.key], ...(isSubmitted ? clientErrors[row.key] : {}) },
+    ])
+  );
+  const remainingSlots = MAX_ITEMS_PER_REQUEST - rows.length;
 
   const setRows = (updater) => setRowsByType((prev) => ({ ...prev, [type]: updater(prev[type]) }));
 
-  const handleChangeRow = (key, changes) =>
+  const handleChangeRow = (key, changes) => {
+    setServerErrors((prev) => ({ ...prev, [key]: undefined }));
     setRows((prev) => prev.map((row) => (row.key === key ? { ...row, ...changes } : row)));
+  };
 
   const handleRemoveRow = (key) => setRows((prev) => prev.filter((row) => row.key !== key));
 
   const handleAddRows = (ingredientIds) =>
     setRows((prev) => [
       ...prev.filter((row) => row.ingredientId), // replace empty placeholder rows
-      ...ingredientIds.map((id) => createRow(type, id)),
+      ...ingredientIds.slice(0, remainingSlots).map((id) => createRow(type, id)),
     ]);
 
   const handleTabChange = (nextType) => {
     setType(nextType);
     setIsSubmitted(false);
     setApiError(null);
+    setServerErrors({});
   };
 
   const handleConfirm = async () => {
     setIsSubmitted(true);
     setApiError(null);
+    setServerErrors({});
     if (rows.length === 0 || hasErrors) return;
 
     setIsSaving(true);
-    const saved = [];
     try {
-      // One API call per ingredient; switch to a bulk endpoint here if the backend adds one.
-      for (const row of rows) {
-        const transaction = await createStockTransaction({ ...row, type, note });
-        saved.push({ key: row.key, transaction });
-      }
-      message.success(`Stock updated: ${saved.length} ${saved.length === 1 ? 'item' : 'items'}`);
-      onSuccess?.(saved.map((item) => item.transaction));
+      // One request for all rows: the API saves all or nothing.
+      const result = await saveStockItems(
+        type,
+        rows.map((row) => ({ ...row, note }))
+      );
+      message.success(result.message || 'Stock updated');
+      onSuccess?.(result.data);
       onCancel();
     } catch (err) {
       setApiError(err);
-      if (saved.length > 0) {
-        const savedKeys = new Set(saved.map((item) => item.key));
-        setRows((prev) => prev.filter((row) => !savedKeys.has(row.key)));
-        onSuccess?.(saved.map((item) => item.transaction));
-      }
-      refetch(); // quantities may have changed
+      const byIndex = mapItemErrors(err?.errors);
+      setServerErrors(
+        Object.fromEntries(
+          Object.entries(byIndex).map(([index, fields]) => [rows[index]?.key, fields])
+        )
+      );
+      refetch(); // stock may have changed since the modal opened
     } finally {
       setIsSaving(false);
     }
@@ -132,13 +145,9 @@ export function StockTransactionForm({
           style={{ marginBottom: 16 }}
           title={apiError.message}
           description={
-            apiError.errors?.length > 0 &&
-            apiError.errors.map((item) => (
-              <div key={`${item.field}-${item.message}`}>
-                {item.field ? `${item.field}: ` : ''}
-                {item.message}
-              </div>
-            ))
+            Object.keys(serverErrors).length > 0
+              ? 'Nothing was saved. Fix the highlighted rows and try again.'
+              : 'Nothing was saved.'
           }
         />
       )}
@@ -147,13 +156,17 @@ export function StockTransactionForm({
         type={type}
         rows={rows}
         ingredients={ingredients}
-        errors={isSubmitted ? errors : {}}
+        errors={visibleErrors}
         onChangeRow={handleChangeRow}
         onRemoveRow={handleRemoveRow}
       />
 
       <div className={styles.addButtons}>
-        <Button type="dashed" onClick={() => handleAddRows([undefined])}>
+        <Button
+          type="dashed"
+          disabled={remainingSlots <= 0}
+          onClick={() => handleAddRows([undefined])}
+        >
           + Add item
         </Button>
         {type === TRANSACTION_TYPES.IN && toRestock.length > 0 && (

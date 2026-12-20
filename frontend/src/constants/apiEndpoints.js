@@ -5,4 +5,5 @@ export const API_ENDPOINTS = {
   CATEGORIES: '/categories',
   INGREDIENTS: '/ingredients',
   STOCK_TRANSACTIONS: '/stock-transactions',
+  STOCK_COUNTS: '/stock-counts',
 };

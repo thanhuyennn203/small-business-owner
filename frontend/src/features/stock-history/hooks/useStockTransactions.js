@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../../../constants/pagination';
 import { getStockTransactions } from '../../../services/stockTransactionService';
 
-export function useStockTransactions({ type, ingredientId } = {}) {
+/**
+ * filters: { ingredientId, type, reason, from, to, sort, order }.
+ * Pagination resets to page 1 whenever a filter changes.
+ */
+export function useStockTransactions(filters = {}) {
+  const filtersKey = JSON.stringify(filters);
   const [transactions, setTransactions] = useState([]);
   const [meta, setMeta] = useState({
     page: DEFAULT_PAGE,
@@ -15,10 +20,9 @@ export function useStockTransactions({ type, ingredientId } = {}) {
   const [error, setError] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  // Back to page 1 whenever a filter changes.
-  const [prevFilters, setPrevFilters] = useState({ type, ingredientId });
-  if (prevFilters.type !== type || prevFilters.ingredientId !== ingredientId) {
-    setPrevFilters({ type, ingredientId });
+  const [prevFiltersKey, setPrevFiltersKey] = useState(filtersKey);
+  if (prevFiltersKey !== filtersKey) {
+    setPrevFiltersKey(filtersKey);
     setPagination((prev) => ({ ...prev, page: DEFAULT_PAGE }));
     setIsLoading(true);
   }
@@ -26,7 +30,7 @@ export function useStockTransactions({ type, ingredientId } = {}) {
   useEffect(() => {
     let isCancelled = false;
 
-    getStockTransactions({ ...pagination, type, ingredientId })
+    getStockTransactions({ ...JSON.parse(filtersKey), ...pagination })
       .then((result) => {
         if (isCancelled) return;
         setTransactions(result.data);
@@ -45,7 +49,7 @@ export function useStockTransactions({ type, ingredientId } = {}) {
     return () => {
       isCancelled = true;
     };
-  }, [pagination, type, ingredientId, refreshTick]);
+  }, [filtersKey, pagination, refreshTick]);
 
   const handlePageChange = useCallback((page, limit) => {
     setIsLoading(true);

@@ -1,6 +1,12 @@
 import { Avatar, Empty, Space, Table } from 'antd';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
-import { getReasonLabel, TRANSACTION_TYPE_OPTIONS } from '../../../constants/stockTransaction';
+import {
+  ALL_REASON_OPTIONS,
+  getReasonLabel,
+  HISTORY_SORT,
+  SORT_ORDER,
+  TRANSACTION_TYPE_OPTIONS,
+} from '../../../constants/stockTransaction';
 import { formatDateTime } from '../../../utils/formatDate';
 import { formatQuantity } from '../../../utils/formatNumber';
 import { SignedQuantity } from './SignedQuantity';
@@ -16,6 +22,8 @@ function getInitials(name = '') {
     .join('');
 }
 
+const TO_ANTD_ORDER = { [SORT_ORDER.ASC]: 'ascend', [SORT_ORDER.DESC]: 'descend' };
+
 export function TransactionTable({
   transactions,
   meta,
@@ -25,18 +33,27 @@ export function TransactionTable({
   onFiltersChange,
   onPageChange,
 }) {
+  const sortField = filters.sort ?? HISTORY_SORT.CREATED_AT;
+  const sortOrder = TO_ANTD_ORDER[filters.order ?? SORT_ORDER.DESC];
+  const getSortOrder = (field) => (sortField === field ? sortOrder : null);
+
   const columns = [
     {
       title: 'Date & time',
       dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 170,
+      key: HISTORY_SORT.CREATED_AT,
+      width: 180,
+      sorter: true,
+      sortDirections: ['descend', 'ascend', 'descend'],
+      sortOrder: getSortOrder(HISTORY_SORT.CREATED_AT),
       render: (value) => <span className={styles.muted}>{formatDateTime(value)}</span>,
     },
     {
       title: 'Ingredient',
       dataIndex: 'ingredientName',
       key: 'ingredientId',
+      sorter: true,
+      sortOrder: getSortOrder(HISTORY_SORT.INGREDIENT_NAME),
       filters: ingredients.map((item) => ({ text: item.name, value: item.id })),
       filterSearch: true,
       filterMultiple: false,
@@ -77,6 +94,9 @@ export function TransactionTable({
       title: 'Reason',
       dataIndex: 'reason',
       key: 'reason',
+      filters: ALL_REASON_OPTIONS.map((item) => ({ text: item.label, value: item.value })),
+      filterMultiple: false,
+      filteredValue: filters.reason ? [filters.reason] : null,
       render: (value) => getReasonLabel(value) || '—',
     },
     {
@@ -102,14 +122,24 @@ export function TransactionTable({
     },
   ];
 
-  const handleChange = (pagination, tableFilters) => {
-    const nextType = tableFilters.type?.[0];
-    const nextIngredientId = tableFilters.ingredientId?.[0];
-    if (nextType !== filters.type || nextIngredientId !== filters.ingredientId) {
-      onFiltersChange({ type: nextType, ingredientId: nextIngredientId });
+  const handleChange = (pagination, tableFilters, sorter, { action }) => {
+    if (action === 'paginate') {
+      onPageChange(pagination.current, pagination.pageSize);
       return;
     }
-    onPageChange(pagination.current, pagination.pageSize);
+    const isIngredientSort = sorter.columnKey === 'ingredientId' && sorter.order;
+    const isDateSort = sorter.columnKey === HISTORY_SORT.CREATED_AT && sorter.order;
+    let sort;
+    if (isIngredientSort) sort = HISTORY_SORT.INGREDIENT_NAME;
+    else if (isDateSort) sort = HISTORY_SORT.CREATED_AT;
+    onFiltersChange({
+      ...filters,
+      type: tableFilters.type?.[0],
+      ingredientId: tableFilters.ingredientId?.[0],
+      reason: tableFilters.reason?.[0],
+      sort,
+      order: sort && sorter.order === 'ascend' ? SORT_ORDER.ASC : undefined,
+    });
   };
 
   return (

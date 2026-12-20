@@ -1,5 +1,6 @@
 import { ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, Space, Tag } from 'antd';
+import { Button, Card, DatePicker, Space, Tag } from 'antd';
+import dayjs from 'dayjs';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ErrorState } from '../../../components/common/ErrorState';
@@ -10,27 +11,42 @@ import { useStockIngredients } from '../hooks/useStockIngredients';
 import { useStockTransactions } from '../hooks/useStockTransactions';
 
 const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK === 'true';
+const DATE_FORMAT = 'YYYY-MM-DD';
+const FILTER_KEYS = ['ingredientId', 'type', 'reason', 'from', 'to', 'sort', 'order'];
 
-/** Supports /history?ingredientId=3&type=OUT so Inventory can link to one ingredient's history. */
+/**
+ * Filters live in the URL, e.g. /history?ingredientId=3&type=OUT&from=2026-12-01,
+ * so Inventory can link to one ingredient's history.
+ */
 export function StockHistoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const filters = {
-    type: searchParams.get('type') || undefined,
-    ingredientId: Number(searchParams.get('ingredientId')) || undefined,
-  };
+  const filters = Object.fromEntries(
+    FILTER_KEYS.map((key) => [key, searchParams.get(key) || undefined])
+  );
+  filters.ingredientId = Number(filters.ingredientId) || undefined;
+  const hasFilters = FILTER_KEYS.some((key) => searchParams.get(key));
 
   const { transactions, meta, isLoading, error, handlePageChange, refetch } =
     useStockTransactions(filters);
   const { ingredients, refetch: refetchIngredients } = useStockIngredients();
 
   const handleFiltersChange = (nextFilters) => {
-    const params = {};
-    if (nextFilters.type) params.type = nextFilters.type;
-    if (nextFilters.ingredientId) params.ingredientId = String(nextFilters.ingredientId);
+    const params = Object.fromEntries(
+      Object.entries(nextFilters)
+        .filter(([, value]) => value !== undefined && value !== null && value !== '')
+        .map(([key, value]) => [key, String(value)])
+    );
     setSearchParams(params);
   };
+
+  const handleDateChange = (range) =>
+    handleFiltersChange({
+      ...filters,
+      from: range?.[0]?.format(DATE_FORMAT),
+      to: range?.[1]?.format(DATE_FORMAT),
+    });
 
   const handleStockSaved = () => {
     refetch();
@@ -57,6 +73,18 @@ export function StockHistoryPage() {
         />
 
         <Card>
+          <Space wrap style={{ marginBottom: 16 }}>
+            <DatePicker.RangePicker
+              allowEmpty={[true, true]}
+              value={[
+                filters.from ? dayjs(filters.from) : null,
+                filters.to ? dayjs(filters.to) : null,
+              ]}
+              onChange={handleDateChange}
+            />
+            {hasFilters && <Button onClick={() => setSearchParams({})}>Clear filters</Button>}
+          </Space>
+
           {error ? (
             <ErrorState title="Failed to load stock history" error={error} onRetry={refetch} />
           ) : (

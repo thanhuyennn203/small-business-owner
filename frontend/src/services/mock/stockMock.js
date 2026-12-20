@@ -1,273 +1,290 @@
 /**
- * In-memory mock for the stock transaction API (SBO-50).
- * Shapes follow the ingredient API on SBO-36 (snake_case). The transaction fields
- * quantity_before, quantity_after and reason are assumed until the backend publishes its contract.
- * Data resets on page reload.
+ * In-memory mock of the stock API in docs/api/features/stock-transactions.md:
+ *   POST /api/stock-transactions, POST /api/stock-counts, GET /api/stock-transactions
+ * and the ingredient list (GET /api/ingredients). Data resets on page reload.
+ * Remove this file once the backend is ready (set VITE_USE_MOCK=false).
  */
-import { TRANSACTION_TYPES } from '../../constants/stockTransaction';
-import { calcNewQuantity, roundQuantity, validateStockRow } from '../../utils/stockHelpers';
+import dayjs from 'dayjs';
+import {
+  HISTORY_SORT,
+  MAX_ITEMS_PER_REQUEST,
+  REASONS,
+  REASONS_BY_TYPE,
+  SORT_ORDER,
+  TRANSACTION_TYPES,
+} from '../../constants/stockTransaction';
+import { formatQuantity } from '../../utils/formatNumber';
+import { calcNewQuantity, getStockStatus, validateStockRow } from '../../utils/stockHelpers';
 import { ApiError } from '../apiClient';
 
 const MOCK_DELAY_MS = 400;
-const MOCK_USER = { id: 1, name: 'Linh Tran' };
-
+const MOCK_USER_NAME = 'Linh Tran';
 const delay = () => new Promise((resolve) => setTimeout(resolve, MOCK_DELAY_MS));
 
-const mockIngredients = [
-  {
-    id: 1,
-    name: 'Fresh Milk',
-    category_id: 2,
-    category_name: 'Dairy',
-    quantity: 0,
-    unit: 'liters',
-    minimum_stock: 10,
-  },
-  {
-    id: 2,
-    name: 'Espresso Blend',
-    category_id: 1,
-    category_name: 'Coffee',
-    quantity: 0,
-    unit: 'kg',
-    minimum_stock: 3,
-  },
-  {
-    id: 3,
-    name: 'Caramel Syrup',
-    category_id: 4,
-    category_name: 'Syrup & Sweeteners',
-    quantity: 1,
-    unit: 'bottles',
-    minimum_stock: 3,
-  },
-  {
-    id: 4,
-    name: 'Arabica Beans',
-    category_id: 1,
-    category_name: 'Coffee',
-    quantity: 3.5,
-    unit: 'kg',
-    minimum_stock: 5,
-  },
-  {
-    id: 5,
-    name: 'Whipping Cream',
-    category_id: 2,
-    category_name: 'Dairy',
-    quantity: 2,
-    unit: 'liters',
-    minimum_stock: 4,
-  },
-  {
-    id: 6,
-    name: 'Jasmine Tea',
-    category_id: 3,
-    category_name: 'Tea & Powder',
-    quantity: 0.8,
-    unit: 'kg',
-    minimum_stock: 1,
-  },
-  {
-    id: 7,
-    name: 'Paper Straws',
-    category_id: 5,
-    category_name: 'Packaging',
-    quantity: 120,
-    unit: 'pcs',
-    minimum_stock: 300,
-  },
-  {
-    id: 8,
-    name: 'Robusta Beans',
-    category_id: 1,
-    category_name: 'Coffee',
-    quantity: 12,
-    unit: 'kg',
-    minimum_stock: 5,
-  },
-  {
-    id: 9,
-    name: 'Condensed Milk',
-    category_id: 2,
-    category_name: 'Dairy',
-    quantity: 24,
-    unit: 'pcs',
-    minimum_stock: 12,
-  },
-  {
-    id: 10,
-    name: 'Matcha Powder',
-    category_id: 3,
-    category_name: 'Tea & Powder',
-    quantity: 1.2,
-    unit: 'kg',
-    minimum_stock: 1,
-  },
-  {
-    id: 11,
-    name: 'Brown Sugar',
-    category_id: 4,
-    category_name: 'Syrup & Sweeteners',
-    quantity: 8,
-    unit: 'kg',
-    minimum_stock: 2,
-  },
-  {
-    id: 12,
-    name: 'Cocoa Powder',
-    category_id: 3,
-    category_name: 'Tea & Powder',
-    quantity: 3,
-    unit: 'kg',
-    minimum_stock: 1,
-  },
-  {
-    id: 13,
-    name: 'Vanilla Syrup',
-    category_id: 4,
-    category_name: 'Syrup & Sweeteners',
-    quantity: 6,
-    unit: 'bottles',
-    minimum_stock: 2,
-  },
-  {
-    id: 14,
-    name: 'Plastic Cups 16oz',
-    category_id: 5,
-    category_name: 'Packaging',
-    quantity: 500,
-    unit: 'pcs',
-    minimum_stock: 100,
-  },
+// [id, code, name, category, unit, minimum_stock, opening quantity]
+const INGREDIENT_ROWS = [
+  [1, 'DAI-002-000001', 'Fresh Milk', 'Dairy', 'liters', 10, 12],
+  [2, 'COF-001-000002', 'Espresso Blend', 'Coffee', 'kg', 3, 0],
+  [3, 'SYR-004-000003', 'Caramel Syrup', 'Syrup & Sweeteners', 'bottles', 3, 3],
+  [4, 'COF-001-000004', 'Arabica Beans', 'Coffee', 'kg', 5, 0],
+  [5, 'DAI-002-000005', 'Whipping Cream', 'Dairy', 'liters', 4, 3],
+  [6, 'TEA-003-000006', 'Jasmine Tea', 'Tea & Powder', 'kg', 1, 0.8],
+  [7, 'PAC-005-000007', 'Paper Straws', 'Packaging', 'pcs', 300, 150],
+  [8, 'COF-001-000008', 'Robusta Beans', 'Coffee', 'kg', 5, 2],
+  [9, 'DAI-002-000009', 'Condensed Milk', 'Dairy', 'pcs', 12, 0],
+  [10, 'TEA-003-000010', 'Matcha Powder', 'Tea & Powder', 'kg', 1, 1.5],
+  [11, 'SYR-004-000011', 'Brown Sugar', 'Syrup & Sweeteners', 'kg', 2, 8],
+  [12, 'TEA-003-000012', 'Cocoa Powder', 'Tea & Powder', 'kg', 1, 3.4],
+  [13, 'SYR-004-000013', 'Vanilla Syrup', 'Syrup & Sweeteners', 'bottles', 2, 7],
+  [14, 'PAC-005-000014', 'Plastic Cups 16oz', 'Packaging', 'pcs', 100, 0],
 ];
 
-let nextTransactionId = 100;
-
-function seedTransaction(id, ingredientId, type, quantity, before, reason, note, createdAt) {
-  const ingredient = mockIngredients.find((item) => item.id === ingredientId);
-  return {
+const mockIngredients = INGREDIENT_ROWS.map(
+  ([id, code, name, categoryName, unit, minimumStock, quantity]) => ({
     id,
-    ingredient_id: ingredientId,
+    code,
+    name,
+    category_id: Number(code.split('-')[1]),
+    category_name: categoryName,
+    quantity,
+    unit,
+    minimum_stock: minimumStock,
+    is_deleted: false,
+  })
+);
+
+let mockTransactions = [];
+let nextTransactionId = 1;
+
+/** Applies one item the way the backend does: set before/after and update the ingredient. */
+function applyItem(ingredient, type, quantity, reason, note, createdAt) {
+  const before = ingredient.quantity;
+  const after = calcNewQuantity(type, before, quantity);
+  ingredient.quantity = after;
+  const row = {
+    transaction_id: nextTransactionId++,
+    ingredient_id: ingredient.id,
+    ingredient_code: ingredient.code,
     ingredient_name: ingredient.name,
     unit: ingredient.unit,
-    user_id: MOCK_USER.id,
-    user_name: MOCK_USER.name,
     type,
-    quantity,
+    quantity: Number(quantity),
     quantity_before: before,
-    quantity_after: calcNewQuantity(type, before, quantity),
+    quantity_after: after,
+    difference: Math.round((after - before) * 100) / 100,
     reason,
-    note,
+    note: note?.trim() || null,
+    status: getStockStatus(after, ingredient.minimum_stock),
     created_at: createdAt,
+    user_name: MOCK_USER_NAME,
   };
+  mockTransactions.push(row);
+  return row;
 }
 
-// Newest first, matching the API sort order.
-let mockTransactions = [
-  seedTransaction(14, 1, 'OUT', 4, 4, 'USED', 'Morning shift', '2026-12-17T10:42:00+07:00'),
-  seedTransaction(13, 8, 'IN', 10, 2, 'PURCHASE', 'Supplier delivery', '2026-12-17T09:15:00+07:00'),
-  seedTransaction(12, 4, 'OUT', 1.5, 5, 'USED', 'Morning shift', '2026-12-17T08:30:00+07:00'),
-  seedTransaction(11, 3, 'OUT', 2, 3, 'USED', 'Evening shift', '2026-12-16T17:20:00+07:00'),
-  seedTransaction(
-    10,
-    12,
-    'COUNT',
-    3,
-    3.4,
-    'STOCK_COUNT',
-    'End of day count',
-    '2026-12-16T21:00:00+07:00'
-  ),
-  seedTransaction(9, 14, 'IN', 500, 0, 'PURCHASE', 'Weekly order', '2026-12-16T14:05:00+07:00'),
-  seedTransaction(8, 10, 'OUT', 0.3, 1.5, 'USED', 'Afternoon shift', '2026-12-16T11:40:00+07:00'),
-  seedTransaction(7, 1, 'IN', 6, 2, 'PURCHASE', 'Dairy supplier', '2026-12-16T08:10:00+07:00'),
-  seedTransaction(6, 5, 'OUT', 1, 3, 'EXPIRED', 'Evening shift', '2026-12-15T18:00:00+07:00'),
-  seedTransaction(5, 4, 'IN', 5, 0, 'PURCHASE', 'Supplier delivery', '2026-12-15T09:30:00+07:00'),
-  seedTransaction(4, 1, 'OUT', 8, 10, 'USED', 'Weekend rush', '2026-12-14T16:45:00+07:00'),
-  seedTransaction(3, 13, 'COUNT', 6, 7, 'STOCK_COUNT', '', '2026-12-14T21:10:00+07:00'),
-  seedTransaction(2, 7, 'OUT', 30, 150, 'DAMAGED', 'Wet box', '2026-12-13T12:00:00+07:00'),
-  seedTransaction(1, 9, 'IN', 24, 0, 'PURCHASE', '', '2026-12-12T10:00:00+07:00'),
-].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+// Seed history, oldest first, so before/after chain correctly per ingredient.
+[
+  [9, 'IN', 24, 'purchase', '', '2026-12-12T03:00:00Z'],
+  [7, 'OUT', 30, 'spoiled', 'Wet box', '2026-12-13T05:00:00Z'],
+  [1, 'OUT', 8, 'usage', 'Weekend rush', '2026-12-14T09:45:00Z'],
+  [13, 'COUNT', 6, 'daily_count', '', '2026-12-14T14:10:00Z'],
+  [4, 'IN', 5, 'purchase', 'Supplier delivery', '2026-12-15T02:30:00Z'],
+  [5, 'OUT', 1, 'spoiled', 'Expired', '2026-12-15T11:00:00Z'],
+  [1, 'IN', 6, 'purchase', 'Dairy supplier', '2026-12-16T01:10:00Z'],
+  [10, 'OUT', 0.3, 'usage', 'Afternoon shift', '2026-12-16T04:40:00Z'],
+  [14, 'IN', 500, 'purchase', 'Weekly order', '2026-12-16T07:05:00Z'],
+  [3, 'OUT', 2, 'usage', 'Evening shift', '2026-12-16T10:20:00Z'],
+  [12, 'COUNT', 3, 'daily_count', 'End of day count', '2026-12-16T14:00:00Z'],
+  [4, 'OUT', 1.5, 'usage', 'Morning shift', '2026-12-17T01:30:00Z'],
+  [8, 'IN', 10, 'purchase', 'Supplier delivery', '2026-12-17T02:15:00Z'],
+  [1, 'OUT', 10, 'usage', 'Morning shift', '2026-12-17T03:42:00Z'],
+].forEach(([id, type, quantity, reason, note, createdAt]) =>
+  applyItem(
+    mockIngredients.find((item) => item.id === id),
+    type,
+    quantity,
+    reason,
+    note,
+    createdAt
+  )
+);
 
-/** GET /api/ingredients?limit=100 */
+function withStatus(ingredient) {
+  return { ...ingredient, status: getStockStatus(ingredient.quantity, ingredient.minimum_stock) };
+}
+
+/** GET /api/ingredients (active only) */
 export async function getMockIngredients() {
   await delay();
+  const active = mockIngredients.filter((item) => !item.is_deleted).map(withStatus);
   return {
     success: true,
     message: 'Success',
-    data: mockIngredients.map((item) => ({ ...item })),
-    meta: { page: 1, limit: 100, total: mockIngredients.length, totalPages: 1 },
+    data: active,
+    meta: { page: 1, limit: 100, total: active.length, totalPages: 1 },
   };
 }
 
-/** GET /api/stock-transactions?page=&limit=&type=&ingredient_id= */
-export async function getMockTransactions({ page = 1, limit = 10, type, ingredient_id } = {}) {
+/** GET /api/stock-transactions?ingredient_id&type&reason&from&to&sort&order&page&limit */
+export async function getMockTransactions(params = {}) {
   await delay();
-  const filtered = mockTransactions.filter(
-    (item) =>
-      (!type || item.type === type) &&
-      (!ingredient_id || item.ingredient_id === Number(ingredient_id))
-  );
+  const {
+    page = 1,
+    limit = 10,
+    ingredient_id,
+    type,
+    reason,
+    from,
+    to,
+    sort = HISTORY_SORT.CREATED_AT,
+    order = SORT_ORDER.DESC,
+  } = params;
+
+  const filtered = mockTransactions.filter((row) => {
+    const day = dayjs(row.created_at).format('YYYY-MM-DD');
+    return (
+      (!ingredient_id || row.ingredient_id === Number(ingredient_id)) &&
+      (!type || row.type === type) &&
+      (!reason || row.reason === reason) &&
+      (!from || day >= from) &&
+      (!to || day <= to)
+    );
+  });
+
+  const direction = order === SORT_ORDER.ASC ? 1 : -1;
+  const compare = (a, b) => {
+    const primary =
+      sort === HISTORY_SORT.INGREDIENT_NAME
+        ? a.ingredient_name.localeCompare(b.ingredient_name)
+        : new Date(a.created_at) - new Date(b.created_at);
+    return (primary || a.transaction_id - b.transaction_id) * direction;
+  };
+
+  const sorted = [...filtered].sort(compare);
   const start = (page - 1) * limit;
   return {
     success: true,
     message: 'Success',
-    data: filtered.slice(start, start + limit).map((item) => ({ ...item })),
+    data: sorted.slice(start, start + limit).map((row) => ({ ...row })),
     meta: {
       page,
       limit,
-      total: filtered.length,
-      totalPages: Math.max(1, Math.ceil(filtered.length / limit)),
+      total: sorted.length,
+      totalPages: Math.max(1, Math.ceil(sorted.length / limit)),
     },
   };
 }
 
-/** POST /api/stock-transactions  body: { ingredient_id, type, quantity, reason, note } */
-export async function createMockTransaction(body) {
-  await delay();
-  const ingredient = mockIngredients.find((item) => item.id === Number(body.ingredient_id));
+const ROW_FIELD_TO_API = { ingredientId: 'ingredient_id', quantity: 'quantity', reason: 'reason' };
 
-  if (!Object.values(TRANSACTION_TYPES).includes(body.type)) {
+/** Shared batch logic: validate every item, then apply all or nothing. */
+async function saveBatch(type, items, quantityField) {
+  await delay();
+
+  if (!Array.isArray(items) || items.length < 1 || items.length > MAX_ITEMS_PER_REQUEST) {
     throw new ApiError({
       status: 400,
       message: 'Validation failed',
-      errors: [{ field: 'type', message: 'Type must be IN, OUT or COUNT' }],
+      errors: [{ field: 'items', message: 'Items must contain 1 to 100 entries' }],
     });
   }
-  if (body.ingredient_id && !ingredient) {
-    throw new ApiError({ status: 404, message: 'Ingredient not found' });
-  }
 
-  const fieldErrors = validateStockRow({ ...body, ingredient });
-  const errors = Object.entries(fieldErrors).map(([field, message]) => ({
-    field: field === 'ingredientId' ? 'ingredient_id' : field,
-    message,
-  }));
+  const errors = [];
+  const seen = new Set();
+  items.forEach((item, index) => {
+    const ingredient = mockIngredients.find((row) => row.id === Number(item.ingredient_id));
+    if (item.ingredient_id && !ingredient) {
+      throw new ApiError({ status: 404, message: 'Ingredient not found' });
+    }
+    if (seen.has(item.ingredient_id)) {
+      errors.push({
+        field: `items[${index}].ingredient_id`,
+        message: 'Duplicate ingredient in request',
+      });
+    }
+    seen.add(item.ingredient_id);
+
+    const reason = item.reason ?? (type === TRANSACTION_TYPES.COUNT ? REASONS.DAILY_COUNT : null);
+    if (reason && !REASONS_BY_TYPE[type].some((option) => option.value === reason)) {
+      errors.push({ field: `items[${index}].reason`, message: 'Invalid reason for this type' });
+    }
+    // OUT stock check is reported separately below (first failing item only), like the API.
+    const rowErrors = validateStockRow({
+      type,
+      ingredient: type === TRANSACTION_TYPES.OUT ? null : ingredient,
+      quantity: item[quantityField],
+      reason,
+      note: item.note,
+    });
+    if (!ingredient) rowErrors.ingredientId = 'Ingredient is required';
+    else delete rowErrors.ingredientId;
+    Object.entries(rowErrors).forEach(([field, message]) => {
+      const apiField = field === 'quantity' ? quantityField : ROW_FIELD_TO_API[field];
+      errors.push({ field: `items[${index}].${apiField}`, message });
+    });
+  });
+
   if (errors.length > 0) {
     throw new ApiError({ status: 400, message: 'Validation failed', errors });
   }
 
-  const before = ingredient.quantity;
-  const after = calcNewQuantity(body.type, before, body.quantity);
-  ingredient.quantity = after;
+  if (type === TRANSACTION_TYPES.OUT) {
+    const failIndex = items.findIndex((item) => {
+      const ingredient = mockIngredients.find((row) => row.id === item.ingredient_id);
+      return Number(item.quantity) > ingredient.quantity;
+    });
+    if (failIndex >= 0) {
+      const ingredient = mockIngredients.find((row) => row.id === items[failIndex].ingredient_id);
+      throw new ApiError({
+        status: 400,
+        message: `Not enough stock for ${ingredient.name}. Available: ${formatQuantity(ingredient.quantity, ingredient.unit)}`,
+        errors: [
+          {
+            field: `items[${failIndex}].quantity`,
+            message: 'Quantity is more than available stock',
+          },
+        ],
+      });
+    }
+  }
 
-  const transaction = {
-    id: nextTransactionId++,
-    ingredient_id: ingredient.id,
-    ingredient_name: ingredient.name,
-    unit: ingredient.unit,
-    user_id: MOCK_USER.id,
-    user_name: MOCK_USER.name,
-    type: body.type,
-    quantity: roundQuantity(body.quantity),
-    quantity_before: before,
-    quantity_after: after,
-    reason: body.reason,
-    note: body.note || '',
-    created_at: new Date().toISOString(),
-  };
-  mockTransactions = [transaction, ...mockTransactions];
+  const createdAt = new Date().toISOString();
+  return items.map((item) => {
+    const ingredient = mockIngredients.find((row) => row.id === item.ingredient_id);
+    const reason = item.reason ?? REASONS.DAILY_COUNT;
+    // eslint-disable-next-line no-unused-vars
+    const { user_name, ...result } = applyItem(
+      ingredient,
+      type,
+      item[quantityField],
+      reason,
+      item.note,
+      createdAt
+    );
+    return result;
+  });
+}
 
-  return { success: true, message: 'Stock updated', data: { ...transaction } };
+/** POST /api/stock-transactions  { type: 'IN' | 'OUT', items: [{ ingredient_id, quantity, reason, note }] } */
+export async function createMockStockTransactions({ type, items }) {
+  if (type === TRANSACTION_TYPES.COUNT) {
+    await delay();
+    throw new ApiError({ status: 400, message: 'Use /api/stock-counts for stock counts' });
+  }
+  if (type !== TRANSACTION_TYPES.IN && type !== TRANSACTION_TYPES.OUT) {
+    await delay();
+    throw new ApiError({
+      status: 400,
+      message: 'Validation failed',
+      errors: [{ field: 'type', message: 'Type must be IN or OUT' }],
+    });
+  }
+  const data = await saveBatch(type, items, 'quantity');
+  return { success: true, message: `Stock ${type} saved`, data };
+}
+
+/** POST /api/stock-counts  { items: [{ ingredient_id, counted_quantity, reason, note }] } */
+export async function createMockStockCounts({ items }) {
+  const data = await saveBatch(TRANSACTION_TYPES.COUNT, items, 'counted_quantity');
+  return { success: true, message: 'Stock count saved', data };
 }
