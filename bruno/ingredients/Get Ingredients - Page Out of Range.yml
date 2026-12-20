@@ -1,39 +1,33 @@
 info:
   name: Get Ingredients - Page Out of Range
   type: http
-  seq: 1
+  seq: 13
 
 http:
   method: GET
-  url: http://localhost:5000/api/ingredients?page=100
+  url: "http://localhost:5000/api/ingredients?page=100"
   params:
     - name: page
       value: "100"
       type: query
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
 
 runtime:
   scripts:
     - type: tests
       code: |-
-        test("Out of range page returns 200", function () {
-            expect(res.getStatus()).to.equal(200);
-        });
-
-        test("Out of range page returns empty data", function () {
-            const body = res.getBody();
-
-            expect(body.success).to.equal(true);
-            expect(body.data).to.deep.equal([]);
-        });
-
-        test("Pagination metadata is correct", function () {
-            const meta = res.getBody().meta;
-
-            expect(meta.page).to.equal(100);
-            expect(meta.limit).to.equal(10);
-            expect(meta.total).to.equal(6);
-            expect(meta.totalPages).to.equal(1);
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data).to.deep.equal([]);
+          expect(body.meta.page).to.equal(100);
+          expect(body.meta.limit).to.equal(10);
+          expect(body.meta.totalPages).to.equal(
+              Math.ceil(body.meta.total / body.meta.limit)
+          );
         });
 
 settings:

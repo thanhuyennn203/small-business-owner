@@ -10,11 +10,16 @@ import { authenticate } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
+// Require authentication for all ingredient endpoints
+router.use(authenticate);
+
+// View ingredients
 router.get("/", getIngredients);
 router.get("/:id/transactions", getIngredientWithTransactions);
 router.get("/:id", getIngredientById);
 
-router.post("/", authenticate, createIngredient);
-router.post("/bulk", authenticate, createIngredientsBulk);
+// Create ingredients
+router.post("/", createIngredient);
+router.post("/bulk", createIngredientsBulk);
 
 export default router;

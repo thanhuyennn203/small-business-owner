@@ -1,6 +1,10 @@
 import pool from "../config/db.js";
 import AppError from "../utils/AppError.js";
 import { buildMeta } from "../utils/response.js";
+import {
+  generateTemporaryIngredientCode,
+  generateIngredientCode,
+} from "../utils/ingredientCode.js";
 
 const parsePositiveInteger = (value, defaultValue) => {
   if (value === undefined) {
@@ -14,9 +18,40 @@ const parsePositiveInteger = (value, defaultValue) => {
   return Number(value);
 };
 
+// Calculate stock status based on quantity and minimum stock
+const stockStatusSql = `
+  CASE
+    WHEN i.quantity <= 0 THEN 'out_of_stock'
+    WHEN i.quantity <= i.minimum_stock THEN 'low_stock'
+    ELSE 'in_stock'
+  END
+`;
+
+// Common ingredient response fields
+const ingredientFields = `
+  i.id,
+  i.code,
+  i.name,
+  i.category_id,
+  c.name AS category_name,
+  i.quantity,
+  i.unit,
+  i.minimum_stock,
+  ${stockStatusSql} AS status,
+  i.is_deleted,
+  i.created_at,
+  i.updated_at
+`;
+
 export const getAll = async (query = {}) => {
   const page = parsePositiveInteger(query.page, 1);
   const limit = parsePositiveInteger(query.limit, 10);
+
+  const categoryId =
+    query.category_id === undefined
+      ? null
+      : parsePositiveInteger(query.category_id);
+
   const errors = [];
 
   // Validate pagination
@@ -34,15 +69,46 @@ export const getAll = async (query = {}) => {
     });
   }
 
-  // Validate include_deleted
+  // Validate category filter
   if (
-    query.include_deleted !== undefined &&
-    query.include_deleted !== "true" &&
-    query.include_deleted !== "false"
+    categoryId !== null &&
+    (!Number.isSafeInteger(categoryId) ||
+      categoryId < 1 ||
+      categoryId > 2147483647)
   ) {
     errors.push({
-      field: "include_deleted",
-      message: "Include deleted must be true or false",
+      field: "category_id",
+      message: "Category ID must be a positive integer",
+    });
+  }
+
+  // Validate search
+  if (query.search !== undefined && typeof query.search !== "string") {
+    errors.push({
+      field: "search",
+      message: "Search must be a string",
+    });
+  }
+
+  // Validate stock status
+  const validStatuses = ["out_of_stock", "low_stock", "in_stock"];
+
+  if (query.status !== undefined && !validStatuses.includes(query.status)) {
+    errors.push({
+      field: "status",
+      message: "Invalid status",
+    });
+  }
+
+  // Validate soft-delete filter
+  if (
+    query.is_deleted !== undefined &&
+    query.is_deleted !== "true" &&
+    query.is_deleted !== "false"
+  ) {
+    errors.push({
+      field: "is_deleted",
+      message: "is_deleted must be true or false",
     });
   }
 
@@ -50,7 +116,6 @@ export const getAll = async (query = {}) => {
     throw new AppError("Invalid query parameters", 400, errors);
   }
 
-  const includeDeleted = query.include_deleted === "true";
   const offset = (page - 1) * limit;
 
   if (!Number.isSafeInteger(offset)) {
@@ -62,41 +127,65 @@ export const getAll = async (query = {}) => {
     ]);
   }
 
-  // Count ingredients
+  const isDeleted = query.is_deleted === "true" ? 1 : 0;
+  const status = query.status ?? null;
+
+  // Escape LIKE wildcard characters so the keyword is literal
+  const keyword = query.search?.trim() || "";
+
+  const searchPattern = keyword
+    ? "%" + keyword.replace(/[!%_]/g, (char) => "!" + char) + "%"
+    : null;
+
+  // Use the same filters for count and list queries
+  const whereSql = `
+    WHERE i.is_deleted = ?
+      AND (? IS NULL OR i.category_id = ?)
+      AND (
+        ? IS NULL
+        OR i.name LIKE ? ESCAPE '!'
+        OR i.code LIKE ? ESCAPE '!'
+      )
+      AND (? IS NULL OR (${stockStatusSql}) = ?)
+  `;
+
+  const params = [
+    isDeleted,
+    categoryId,
+    categoryId,
+    searchPattern,
+    searchPattern,
+    searchPattern,
+    status,
+    status,
+  ];
+
+  // Count matching ingredients
   const [countRows] = await pool.query(
     `
-        SELECT COUNT(*) AS total
-        FROM ingredients
-        WHERE (? = 1 OR is_deleted = FALSE)
-        `,
-    [includeDeleted ? 1 : 0],
+      SELECT COUNT(*) AS total
+      FROM ingredients i
+      INNER JOIN categories c
+        ON i.category_id = c.id
+      ${whereSql}
+    `,
+    params,
   );
 
   const total = Number(countRows[0].total);
 
-  // Get ingredient list
+  // Get paginated ingredient list
   const [rows] = await pool.query(
     `
-        SELECT
-            i.id,
-            i.name,
-            i.category_id,
-            c.name AS category_name,
-            i.quantity,
-            i.unit,
-            i.minimum_stock,
-            i.image,
-            i.is_deleted,
-            i.created_at,
-            i.updated_at
-        FROM ingredients i
-        INNER JOIN categories c
-            ON i.category_id = c.id
-        WHERE (? = 1 OR i.is_deleted = FALSE)
-        ORDER BY i.created_at DESC, i.id DESC
-        LIMIT ? OFFSET ?
-        `,
-    [includeDeleted ? 1 : 0, limit, offset],
+      SELECT ${ingredientFields}
+      FROM ingredients i
+      INNER JOIN categories c
+        ON i.category_id = c.id
+      ${whereSql}
+      ORDER BY i.created_at DESC, i.id DESC
+      LIMIT ? OFFSET ?
+    `,
+    [...params, limit, offset],
   );
 
   return {
@@ -107,40 +196,29 @@ export const getAll = async (query = {}) => {
     meta: buildMeta({ page, limit, total }),
   };
 };
+
 export const getById = async (ingredientId, db = pool) => {
   const id = parsePositiveInteger(ingredientId);
 
   // Validate ingredient ID
-  if (!Number.isSafeInteger(id) || id < 1) {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
     throw new AppError("Invalid ingredient ID", 400, [
       {
         field: "id",
-        message: "ID must be a positive integer",
+        message: "Ingredient id must be an integer",
       },
     ]);
   }
 
-  // Find ingredient by ID
+  // Find active or deleted ingredient
   const [rows] = await db.query(
     `
-        SELECT
-            i.id,
-            i.name,
-            i.category_id,
-            c.name AS category_name,
-            i.quantity,
-            i.unit,
-            i.minimum_stock,
-            i.image,
-            i.is_deleted,
-            i.created_at,
-            i.updated_at
-        FROM ingredients i
-        INNER JOIN categories c
-            ON i.category_id = c.id
-        WHERE i.id = ?
-            AND i.is_deleted = FALSE
-        `,
+      SELECT ${ingredientFields}
+      FROM ingredients i
+      INNER JOIN categories c
+        ON i.category_id = c.id
+      WHERE i.id = ?
+    `,
     [id],
   );
 
@@ -154,6 +232,7 @@ export const getById = async (ingredientId, db = pool) => {
     is_deleted: Boolean(rows[0].is_deleted),
   };
 };
+// Validate non-negative decimal values
 const isValidDecimal = (value) => {
   return (
     typeof value === "number" &&
@@ -163,7 +242,6 @@ const isValidDecimal = (value) => {
     /^\d+(\.\d{1,2})?$/.test(String(value))
   );
 };
-
 const validateCreateInput = (body) => {
   const errors = [];
 
@@ -179,19 +257,25 @@ const validateCreateInput = (body) => {
   const { name, category_id, quantity, unit, minimum_stock } = body;
 
   // Validate name
-  if (
-    typeof name !== "string" ||
-    name.trim().length === 0 ||
-    name.trim().length > 150
-  ) {
+  if (typeof name !== "string" || name.trim().length === 0) {
     errors.push({
       field: "name",
-      message: "Name is required and must not exceed 150 characters",
+      message: "Ingredient name is required",
+    });
+  } else if (name.trim().length > 150) {
+    errors.push({
+      field: "name",
+      message: "Ingredient name must be at most 150 characters",
     });
   }
 
   // Validate category ID
-  if (
+  if (category_id === undefined || category_id === null) {
+    errors.push({
+      field: "category_id",
+      message: "Category is required",
+    });
+  } else if (
     !Number.isSafeInteger(category_id) ||
     category_id < 1 ||
     category_id > 2147483647
@@ -207,19 +291,24 @@ const validateCreateInput = (body) => {
     errors.push({
       field: "quantity",
       message:
-        "Quantity must be a non-negative number with up to 2 decimal places",
+        typeof quantity !== "number" ||
+        !Number.isFinite(quantity) ||
+        quantity < 0
+          ? "Quantity must be 0 or greater"
+          : "Quantity must not exceed 99999999.99 and must have at most 2 decimal places",
     });
   }
 
   // Validate unit
-  if (
-    typeof unit !== "string" ||
-    unit.trim().length === 0 ||
-    unit.trim().length > 20
-  ) {
+  if (typeof unit !== "string" || unit.trim().length === 0) {
     errors.push({
       field: "unit",
-      message: "Unit is required and must not exceed 20 characters",
+      message: "Unit is required",
+    });
+  } else if (unit.trim().length > 20) {
+    errors.push({
+      field: "unit",
+      message: "Unit must be at most 20 characters",
     });
   }
 
@@ -228,7 +317,11 @@ const validateCreateInput = (body) => {
     errors.push({
       field: "minimum_stock",
       message:
-        "Minimum stock must be a non-negative number with up to 2 decimal places",
+        typeof minimum_stock !== "number" ||
+        !Number.isFinite(minimum_stock) ||
+        minimum_stock < 0
+          ? "Minimum stock must be 0 or greater"
+          : "Minimum stock must not exceed 99999999.99 and must have at most 2 decimal places",
     });
   }
 
@@ -281,36 +374,60 @@ const runCreateTransaction = async (userId, operation) => {
   }
 };
 
-// Insert one ingredient within an existing transaction
-const createOne = async (connection, ingredient, userId) => {
-  // Check category exists
+// Lock and validate an active category
+const getActiveCategory = async (connection, categoryId) => {
   const [categories] = await connection.query(
-    "SELECT id FROM categories WHERE id = ? FOR SHARE",
-    [ingredient.category_id],
+    `
+      SELECT id, code, is_deleted
+      FROM categories
+      WHERE id = ?
+      FOR SHARE
+    `,
+    [categoryId],
   );
 
   if (categories.length === 0) {
-    throw new AppError("Invalid ingredient data", 400, [
+    throw new AppError("Category not found", 400, [
       {
         field: "category_id",
-        message: "Category does not exist",
+        message: "Category not found",
       },
     ]);
   }
 
-  // Create ingredient
+  const category = categories[0];
+
+  if (category.is_deleted) {
+    throw new AppError("Category is deleted", 400, [
+      {
+        field: "category_id",
+        message: "Category is deleted",
+      },
+    ]);
+  }
+
+  return category;
+};
+// Insert one ingredient within an existing transaction
+const createOne = async (connection, ingredient, userId, category) => {
+  // Generate a temporary unique code
+  const temporaryCode = generateTemporaryIngredientCode();
+
+  // Insert ingredient with temporary code
   const [result] = await connection.query(
     `
-        INSERT INTO ingredients (
-            name,
-            category_id,
-            quantity,
-            unit,
-            minimum_stock
-        )
-        VALUES (?, ?, ?, ?, ?)
-        `,
+      INSERT INTO ingredients (
+        code,
+        name,
+        category_id,
+        quantity,
+        unit,
+        minimum_stock
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+    `,
     [
+      temporaryCode,
       ingredient.name,
       ingredient.category_id,
       ingredient.quantity,
@@ -321,20 +438,45 @@ const createOne = async (connection, ingredient, userId) => {
 
   const ingredientId = result.insertId;
 
+  // Generate the final ingredient code
+  const finalCode = generateIngredientCode(category.code, ingredientId);
+
+  // Update the temporary code
+  await connection.query(
+    `
+      UPDATE ingredients
+      SET code = ?
+      WHERE id = ?
+    `,
+    [finalCode, ingredientId],
+  );
+
   // Record initial stock when quantity is positive
   if (ingredient.quantity > 0) {
     await connection.query(
       `
-            INSERT INTO stock_transactions (
-                ingredient_id,
-                user_id,
-                type,
-                quantity,
-                note
-            )
-            VALUES (?, ?, ?, ?, ?)
-            `,
-      [ingredientId, userId, "IN", ingredient.quantity, "Initial stock"],
+        INSERT INTO stock_transactions (
+          ingredient_id,
+          user_id,
+          type,
+          quantity,
+          quantity_before,
+          quantity_after,
+          reason,
+          note
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        ingredientId,
+        userId,
+        "IN",
+        ingredient.quantity,
+        0,
+        ingredient.quantity,
+        "purchase",
+        "Initial stock",
+      ],
     );
   }
 
@@ -347,9 +489,14 @@ export const create = async (body, userId) => {
 
   const ingredient = validateCreateInput(body);
 
-  return runCreateTransaction(userId, (connection) =>
-    createOne(connection, ingredient, userId),
-  );
+  return runCreateTransaction(userId, async (connection) => {
+    const category = await getActiveCategory(
+      connection,
+      ingredient.category_id,
+    );
+
+    return createOne(connection, ingredient, userId, category);
+  });
 };
 
 // Identify the invalid ingredient in a bulk request
@@ -390,7 +537,7 @@ export const createBulk = async (body, userId) => {
     ]);
   }
 
-  // Validate all ingredients before inserting
+  // Validate all ingredients
   const ingredients = body.ingredients.map((item, index) => {
     try {
       return validateCreateInput(item);
@@ -399,16 +546,39 @@ export const createBulk = async (body, userId) => {
     }
   });
 
-  // Create all ingredients atomically
   return runCreateTransaction(userId, async (connection) => {
     const createdIngredients = [];
+    const categories = new Map();
 
+    // Lock categories in ascending ID order before inserting
+    const categoryIds = [
+      ...new Set(ingredients.map((item) => item.category_id)),
+    ].sort((a, b) => a - b);
+
+    for (const categoryId of categoryIds) {
+      try {
+        const category = await getActiveCategory(connection, categoryId);
+
+        categories.set(categoryId, category);
+      } catch (error) {
+        const index = ingredients.findIndex(
+          (item) => item.category_id === categoryId,
+        );
+
+        throw addErrorIndex(error, index);
+      }
+    }
+
+    // Create ingredients in the original request order
     for (let i = 0; i < ingredients.length; i++) {
       try {
+        const ingredient = ingredients[i];
+
         const createdIngredient = await createOne(
           connection,
-          ingredients[i],
+          ingredient,
           userId,
+          categories.get(ingredient.category_id),
         );
 
         createdIngredients.push(createdIngredient);
@@ -422,26 +592,39 @@ export const createBulk = async (body, userId) => {
 };
 // Get ingredient details with related stock transactions
 export const getWithTransactions = async (ingredientId) => {
+  // Get ingredient details, including deleted ingredients
   const ingredient = await getById(ingredientId);
 
+  // Get related stock transactions
   const [transactions] = await pool.query(
     `
-        SELECT
-            st.id,
-            st.ingredient_id,
-            st.user_id,
-            u.name AS user_name,
-            st.type,
-            st.quantity,
-            st.note,
-            st.image,
-            st.created_at
-        FROM stock_transactions st
-        INNER JOIN users u
-            ON st.user_id = u.id
-        WHERE st.ingredient_id = ?
-        ORDER BY st.created_at DESC, st.id DESC
-        `,
+      SELECT
+        st.id,
+        st.ingredient_id,
+        i.code AS ingredient_code,
+        i.name AS ingredient_name,
+        i.unit,
+        st.user_id,
+        u.name AS user_name,
+        st.type,
+        st.quantity,
+        st.quantity_before,
+        st.quantity_after,
+        (
+          st.quantity_after - st.quantity_before
+        ) AS difference,
+        st.reason,
+        st.note,
+        st.image,
+        st.created_at
+      FROM stock_transactions st
+      INNER JOIN users u
+        ON st.user_id = u.id
+      INNER JOIN ingredients i
+        ON st.ingredient_id = i.id
+      WHERE st.ingredient_id = ?
+      ORDER BY st.created_at DESC, st.id DESC
+    `,
     [ingredient.id],
   );
 

@@ -6,7 +6,9 @@ info:
 http:
   method: GET
   url: http://localhost:5000/api/ingredients/abc
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
 
 runtime:
   scripts:

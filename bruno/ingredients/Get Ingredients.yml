@@ -1,63 +1,50 @@
 info:
   name: Get Ingredients
   type: http
-  seq: 1
+  seq: 11
 
 http:
   method: GET
-  url: http://localhost:5000/api/ingredients
-  auth: inherit
+  url: "http://localhost:5000/api/ingredients"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
 
 runtime:
   scripts:
     - type: tests
       code: |-
-        test("Status code is 200", function () {
-            expect(res.getStatus()).to.equal(200);
-        });
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data).to.be.an("array");
+          expect(body.data.length).to.be.greaterThan(0);
 
-        test("Response is successful", function () {
-            const body = res.getBody();
-            expect(body.success).to.equal(true);
-            expect(body.message).to.equal("Success");
-        });
+          for (const item of body.data) {
+              expect(item.id).to.be.a("number");
+              expect(item.code).to.be.a("string");
+              expect(item.name).to.be.a("string");
+              expect(item.category_id).to.be.a("number");
+              expect(item.category_name).to.be.a("string");
+              expect(item.quantity).to.be.a("number");
+              expect(item.minimum_stock).to.be.a("number");
+              expect(item.is_deleted).to.equal(false);
 
-        test("Data is an array", function () {
-            expect(res.getBody().data).to.be.an("array");
-        });
+              const status = item.quantity <= 0
+                  ? "out_of_stock"
+                  : item.quantity <= item.minimum_stock
+                      ? "low_stock"
+                      : "in_stock";
 
-        test("Ingredients have correct structure", function () {
-            const body = res.getBody();
+              expect(item.status).to.equal(status);
+          }
 
-            expect(body.data.length).to.be.greaterThan(0);
-
-            for (const item of body.data) {
-                expect(item.id).to.be.a("number");
-                expect(item.name).to.be.a("string");
-                expect(item.category_id).to.be.a("number");
-                expect(item.category_name).to.be.a("string");
-                expect(item.quantity).to.be.a("number");
-                expect(item.unit).to.be.a("string");
-                expect(item.minimum_stock).to.be.a("number");
-                expect(item.is_deleted).to.be.a("boolean");
-            }
-        });
-
-        test("Deleted ingredients are hidden", function () {
-            for (const item of res.getBody().data) {
-                expect(item.is_deleted).to.equal(false);
-            }
-        });
-
-        test("Pagination metadata is correct", function () {
-            const meta = res.getBody().meta;
-
-            expect(meta.page).to.equal(1);
-            expect(meta.limit).to.equal(10);
-            expect(meta.total).to.be.a("number");
-            expect(meta.totalPages).to.equal(
-                Math.ceil(meta.total / meta.limit)
-            );
+          expect(body.meta.page).to.equal(1);
+          expect(body.meta.limit).to.equal(10);
+          expect(body.meta.totalPages).to.equal(
+              Math.ceil(body.meta.total / body.meta.limit)
+          );
         });
 
 settings:

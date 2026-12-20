@@ -10,7 +10,9 @@ http:
     - name: limit
       value: "101"
       type: query
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
 
 runtime:
   scripts:
