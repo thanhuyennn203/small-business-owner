@@ -1,0 +1,33 @@
+info:
+  name: Create Ingredient - Invalid Category
+  type: http
+  seq: 32
+
+http:
+  method: POST
+  url: "http://localhost:5000/api/ingredients"
+  body:
+    type: json
+    data: |-
+      {"name":"Invalid Test","category_id":999999,"quantity":5,"unit":"kg","minimum_stock":2}
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.errors.some(item => item.field === "category_id")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

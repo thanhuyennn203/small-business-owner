@@ -1,0 +1,33 @@
+info:
+  name: Get Ingredients - Invalid Status
+  type: http
+  seq: 24
+
+http:
+  method: GET
+  url: "http://localhost:5000/api/ingredients?status=invalid"
+  params:
+    - name: status
+      value: "invalid"
+      type: query
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.errors.some(item => item.field === "status")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,32 @@
+info:
+  name: Get Ingredient With Transactions - Deleted
+  type: http
+  seq: 16
+
+http:
+  method: GET
+  url: "http://localhost:5000/api/ingredients/11/transactions"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data.ingredient.id).to.equal(11);
+          expect(body.data.ingredient.is_deleted).to.equal(true);
+          expect(body.data.transactions).to.be.an("array");
+          expect(body.data.transactions.length).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

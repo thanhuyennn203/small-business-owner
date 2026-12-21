@@ -6,14 +6,16 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 
-| Endpoint | Body / Query | Notes |
-| :---- | :---- | :---- |
-| `GET /api/ingredients` | `search, category_id, status, is_deleted, page, limit` | Paginated, newest first. `is_deleted=true` returns only deleted ingredients (Trash screen) |
-| `GET /api/ingredients/:id` | — | `404` if not found. Works for deleted ingredients too |
-| `POST /api/ingredients` | `{ name, category_id, quantity, unit, minimum_stock }` | `201`. The server generates `code` |
-| `PUT /api/ingredients/:id` | `{ name, category_id, unit, minimum_stock }` | Full update. No `quantity`, no `code`. `404` if not found, `400` if deleted |
-| `DELETE /api/ingredients/:id` | — | Soft delete. `404` if not found or already deleted |
-| `PATCH /api/ingredients/:id/restore` | — | `404` if not found, `400` if not deleted |
+| Endpoint                                | Body / Query                                           | Notes                                                                                      |
+| :-------------------------------------- | :----------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| `GET /api/ingredients`                  | `search, category_id, status, is_deleted, page, limit` | Paginated, newest first. `is_deleted=true` returns only deleted ingredients (Trash screen) |
+| `GET /api/ingredients/:id`              | —                                                      | `404` if not found. Works for deleted ingredients too                                      |
+| `POST /api/ingredients`                 | `{ name, category_id, quantity, unit, minimum_stock }` | `201`. The server generates `code`                                                         |
+| `PUT /api/ingredients/:id`              | `{ name, category_id, unit, minimum_stock }`           | Full update. No `quantity`, no `code`. `404` if not found, `400` if deleted                |
+| `DELETE /api/ingredients/:id`           | —                                                      | Soft delete. `404` if not found or already deleted                                         |
+| `PATCH /api/ingredients/:id/restore`    | —                                                      | `404` if not found, `400` if not deleted                                                   |
+| `GET /api/ingredients/:id/transactions` | —                                                      | Returns ingredient details and related transaction history                                 |
+| `POST /api/ingredients/bulk`            | `{ ingredients: [...] }`                               | `201`. Atomic creation of 1–100 ingredients                                                |
 
 ## Business rules
 
@@ -77,17 +79,17 @@ Restore an active ingredient → `400`
 
 ## Validation
 
-| Field | Rule | Error message |
-| :---- | :---- | :---- |
-| `name` | Required, string, 1 to 150 characters after trim | Ingredient name is required / Ingredient name must be at most 150 characters |
-| `category_id` | Required, positive integer | Category is required |
-| `quantity` (create) | Required, number `>= 0`, max 2 decimals | Quantity must be 0 or greater |
-| `unit` | Required, string, 1 to 20 characters | Unit is required / Unit must be at most 20 characters |
-| `minimum_stock` | Required, number `>= 0`, max 2 decimals | Minimum stock must be 0 or greater |
-| `search` (query) | Optional string | |
-| `status` (query) | `out_of_stock`, `low_stock` or `in_stock` | Invalid status |
-| `is_deleted` (query) | `true` or `false` | is_deleted must be true or false |
-| `:id` | Positive integer | Ingredient id must be an integer |
+| Field                | Rule                                             | Error message                                                                |
+| :------------------- | :----------------------------------------------- | :--------------------------------------------------------------------------- |
+| `name`               | Required, string, 1 to 150 characters after trim | Ingredient name is required / Ingredient name must be at most 150 characters |
+| `category_id`        | Required, positive integer                       | Category is required                                                         |
+| `quantity` (create)  | Required, number `>= 0`, max 2 decimals          | Quantity must be 0 or greater                                                |
+| `unit`               | Required, string, 1 to 20 characters             | Unit is required / Unit must be at most 20 characters                        |
+| `minimum_stock`      | Required, number `>= 0`, max 2 decimals          | Minimum stock must be 0 or greater                                           |
+| `search` (query)     | Optional string                                  |                                                                              |
+| `status` (query)     | `out_of_stock`, `low_stock` or `in_stock`        | Invalid status                                                               |
+| `is_deleted` (query) | `true` or `false`                                | is_deleted must be true or false                                             |
+| `:id`                | Positive integer                                 | Ingredient id must be an integer                                             |
 
 Validation errors use `400` with `errors[]` (conventions §2).
 
@@ -123,3 +125,47 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Check the invariant after any sequence of delete and restore: no active ingredient has a deleted category.
 - Missing or invalid token → `401`.
 - Two parallel restores of the same ingredient → one `200`, one `400`.
+
+## Bulk ingredient creation
+
+`POST /api/ingredients/bulk`
+
+- Accept 1 to 100 ingredients per request.
+- Apply the same validation and business rules as single creation.
+- Duplicate ingredient names are allowed.
+- Generate a unique code for each ingredient.
+- Every category must exist and be active.
+- Record an initial IN transaction with reason `purchase`
+  only when quantity is greater than zero.
+- Use the authenticated user ID.
+- Create all ingredients and their initial stock transactions
+  in one database transaction.
+- Roll back the entire request if any operation fails.
+- Return 201 with an array of created ingredients.
+- Field-level validation errors identify the item,
+  e.g. ingredients[1].quantity.
+
+## Ingredient transaction history
+
+`GET /api/ingredients/:id/transactions`
+
+- Return ingredient details in `data.ingredient`.
+- Return related stock transactions in `data.transactions`.
+- Include transaction information according to the
+  stock-transactions feature documentation, including user_name.
+- Sort transactions by newest first.
+- Return an empty array if no transactions exist.
+- History remains readable for soft-deleted ingredients.
+- Return 404 if the ingredient does not exist.
+- Transaction history is currently not paginated.
+
+### Additional test cases
+
+- Create multiple ingredients with mixed initial stock quantities.
+- Create multiple ingredients with duplicate names and distinct codes.
+- Reject an invalid or deleted category in a bulk request.
+- Roll back the entire bulk request on failure.
+- Get an ingredient with transaction history.
+- Get an ingredient without transactions.
+- Get transaction history of a soft-deleted ingredient.
+- Reject requests with missing or invalid JWT.

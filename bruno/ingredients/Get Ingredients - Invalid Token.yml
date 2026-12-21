@@ -1,0 +1,29 @@
+info:
+  name: Get Ingredients - Invalid Token
+  type: http
+  seq: 27
+
+http:
+  method: GET
+  url: "http://localhost:5000/api/ingredients"
+  auth:
+    type: bearer
+    token: "invalid-token"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(401);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

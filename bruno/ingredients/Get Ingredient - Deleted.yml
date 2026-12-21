@@ -1,0 +1,31 @@
+info:
+  name: Get Ingredient - Deleted
+  type: http
+  seq: 15
+
+http:
+  method: GET
+  url: "http://localhost:5000/api/ingredients/11"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data.id).to.equal(11);
+          expect(body.data.is_deleted).to.equal(true);
+          expect(body.data.code).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

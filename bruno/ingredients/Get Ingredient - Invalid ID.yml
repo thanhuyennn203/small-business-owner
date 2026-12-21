@@ -1,0 +1,35 @@
+info:
+  name: Get Ingredient - Invalid ID
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: http://localhost:5000/api/ingredients/abc
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Invalid ID returns 400", function () {
+            expect(res.getStatus()).to.equal(400);
+        });
+
+        test("ID validation error is correct", function () {
+            const body = res.getBody();
+
+            expect(body.success).to.equal(false);
+            expect(body.message).to.equal("Invalid ingredient ID");
+            expect(body.errors).to.be.an("array");
+            expect(body.errors[0].field).to.equal("id");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

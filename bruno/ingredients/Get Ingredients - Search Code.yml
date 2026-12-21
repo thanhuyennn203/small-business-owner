@@ -1,0 +1,39 @@
+info:
+  name: Get Ingredients - Search Code
+  type: http
+  seq: 21
+
+http:
+  method: GET
+  url: "http://localhost:5000/api/ingredients?search=COF-001"
+  params:
+    - name: search
+      value: "COF-001"
+      type: query
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data.length).to.be.greaterThan(0);
+          for (const item of body.data) {
+              expect(
+                  item.code.toUpperCase().includes("COF-001") ||
+                  item.name.toUpperCase().includes("COF-001")
+              ).to.equal(true);
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

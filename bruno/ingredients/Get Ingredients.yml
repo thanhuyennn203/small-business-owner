@@ -1,0 +1,55 @@
+info:
+  name: Get Ingredients
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "http://localhost:5000/api/ingredients"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data).to.be.an("array");
+          expect(body.data.length).to.be.greaterThan(0);
+
+          for (const item of body.data) {
+              expect(item.id).to.be.a("number");
+              expect(item.code).to.be.a("string");
+              expect(item.name).to.be.a("string");
+              expect(item.category_id).to.be.a("number");
+              expect(item.category_name).to.be.a("string");
+              expect(item.quantity).to.be.a("number");
+              expect(item.minimum_stock).to.be.a("number");
+              expect(item.is_deleted).to.equal(false);
+
+              const status = item.quantity <= 0
+                  ? "out_of_stock"
+                  : item.quantity <= item.minimum_stock
+                      ? "low_stock"
+                      : "in_stock";
+
+              expect(item.status).to.equal(status);
+          }
+
+          expect(body.meta.page).to.equal(1);
+          expect(body.meta.limit).to.equal(10);
+          expect(body.meta.totalPages).to.equal(
+              Math.ceil(body.meta.total / body.meta.limit)
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

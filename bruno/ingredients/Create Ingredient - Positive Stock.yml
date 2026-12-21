@@ -1,0 +1,39 @@
+info:
+  name: Create Ingredient - Positive Stock
+  type: http
+  seq: 28
+
+http:
+  method: POST
+  url: "http://localhost:5000/api/ingredients"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO36 Bruno Test","category_id":1,"quantity":5,"unit":"kg","minimum_stock":2}
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Ingredient created");
+          expect(body.data.quantity).to.equal(5);
+          expect(body.data.status).to.equal("in_stock");
+          expect(body.data.is_deleted).to.equal(false);
+          expect(body.data.code).to.equal(
+              "COF-001-" + String(body.data.id).padStart(6, "0")
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
