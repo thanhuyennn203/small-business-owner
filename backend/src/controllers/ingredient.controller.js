@@ -1,5 +1,5 @@
-import * as ingredientService from "../services/ingredient.service.js";
-import { success } from "../utils/response.js";
+import * as ingredientService from '../services/ingredient.service.js';
+import { success } from '../utils/response.js';
 
 export const getIngredients = async (req, res, next) => {
   try {
@@ -31,7 +31,7 @@ export const createIngredient = async (req, res, next) => {
     return success(res, {
       data: ingredient,
       status: 201,
-      message: "Ingredient created",
+      message: 'Ingredient created',
     });
   } catch (error) {
     next(error);
