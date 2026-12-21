@@ -4,7 +4,7 @@ export const success = (res, {data = null, message = 'Success', meta, status = 2
     return res.status(status).json(body);
 };
 
-export const buildMeta = ({page, limit, total}) => ({
+export const paginateMeta = ({page, limit, total}) => ({
     page,
     limit,
     total,
