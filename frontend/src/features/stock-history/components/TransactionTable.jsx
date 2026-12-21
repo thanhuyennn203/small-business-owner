@@ -7,7 +7,7 @@ import {
   SORT_ORDER,
   TRANSACTION_TYPE_OPTIONS,
 } from '../../../constants/stockTransaction';
-import { formatDateTime } from '../../../utils/formatDate';
+import { formatDateTime } from '../../../utils/formatDateTime';
 import { formatQuantity } from '../../../utils/formatNumber';
 import { SignedQuantity } from './SignedQuantity';
 import styles from './StockHistory.module.css';

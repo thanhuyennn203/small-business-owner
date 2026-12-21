@@ -9,7 +9,8 @@ import {
   TRANSACTION_TYPE_META,
 } from '../../../constants/stockTransaction';
 import { mapItemErrors, saveStockItems } from '../../../services/stockTransactionService';
-import { getStockStatus, STOCK_STATUS, validateStockRow } from '../../../utils/stockHelpers';
+import { STOCK_STATUS } from '../../../constants/stockStatus';
+import { getStockStatus, validateStockRow } from '../../../utils/stockHelpers';
 import { useStockIngredients } from '../hooks/useStockIngredients';
 import { StockItemsTable } from './StockItemsTable';
 import styles from './StockTransactionModal.module.css';
@@ -52,7 +53,7 @@ export function StockTransactionForm({
   const selectedIds = new Set(rows.map((row) => row.ingredientId));
   const unselected = ingredients.filter((item) => !selectedIds.has(item.id));
   const toRestock = unselected.filter(
-    (item) => getStockStatus(item.quantity, item.minimumStock) !== STOCK_STATUS.IN_STOCK
+    (item) => getStockStatus(item.quantity, item.minimumStock).key !== STOCK_STATUS.IN_STOCK
   );
 
   const clientErrors = Object.fromEntries(

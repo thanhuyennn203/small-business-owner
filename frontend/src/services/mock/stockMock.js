@@ -74,7 +74,7 @@ function applyItem(ingredient, type, quantity, reason, note, createdAt) {
     difference: Math.round((after - before) * 100) / 100,
     reason,
     note: note?.trim() || null,
-    status: getStockStatus(after, ingredient.minimum_stock),
+    status: getStockStatus(after, ingredient.minimum_stock).key,
     created_at: createdAt,
     user_name: MOCK_USER_NAME,
   };
@@ -110,7 +110,10 @@ function applyItem(ingredient, type, quantity, reason, note, createdAt) {
 );
 
 function withStatus(ingredient) {
-  return { ...ingredient, status: getStockStatus(ingredient.quantity, ingredient.minimum_stock) };
+  return {
+    ...ingredient,
+    status: getStockStatus(ingredient.quantity, ingredient.minimum_stock).key,
+  };
 }
 
 /** GET /api/ingredients (active only) */
