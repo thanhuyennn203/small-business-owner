@@ -1,18 +1,23 @@
 import { DeleteOutlined, EditOutlined, EyeOutlined, PictureOutlined } from '@ant-design/icons';
-import { Avatar, Button, Empty, Space, Table, Tag } from 'antd';
+import { Avatar, Button, Empty, Space, Table, Tag, Typography } from 'antd';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import { formatDate } from '../../../utils/formatDate';
 
 const COLUMNS = [
   {
+    title: 'Code',
+    dataIndex: 'code',
+    key: 'code',
+    render: (code) => <Typography.Text type="secondary">{code}</Typography.Text>,
+  },
+  {
     title: 'Category name',
     dataIndex: 'name',
     key: 'name',
-    render: (name, category) => (
+    render: (name) => (
       <Space>
         <Avatar
           shape="square"
-          src={category.image || undefined}
           icon={<PictureOutlined />}
           style={{ backgroundColor: 'var(--color-cream)', color: 'var(--color-primary)' }}
         />
@@ -47,12 +52,6 @@ export function CategoryTable({
     title: 'Actions',
     key: 'actions',
     render: (_, category) => {
-      // A category that still has ingredients cannot be deleted
-      const hasIngredients = category.ingredient_count > 0;
-      const deleteLabel = hasIngredients
-        ? `Cannot delete ${category.name}: it still has ingredients`
-        : `Delete ${category.name}`;
-
       return (
         <Space>
           <Button
@@ -70,9 +69,8 @@ export function CategoryTable({
           <Button
             danger
             icon={<DeleteOutlined />}
-            title={deleteLabel}
-            aria-label={deleteLabel}
-            disabled={hasIngredients}
+            title={`Delete ${category.name}`}
+            aria-label={`Delete ${category.name}`}
             onClick={() => onDelete(category)}
           />
         </Space>

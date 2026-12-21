@@ -1,15 +1,18 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { App, Button, Card, Col, Row, Space } from 'antd';
+import { App, Button, Card, Space } from 'antd';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { CategoryTable } from '../components/CategoryTable';
-import { DeleteGuideCard } from '../components/DeleteGuideCard';
 import { useCategories } from '../hooks/useCategories';
 import { deleteCategory } from '../../../services/categoryService';
 import { useState } from 'react';
 import { CategoryFormModal } from '../components/CategoryFormModal';
+
+function pluralize(count) {
+  return `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
+}
 
 export function CategoriesPage() {
   const { message, modal } = App.useApp();
@@ -36,13 +39,21 @@ export function CategoriesPage() {
   const handleDelete = (category) => {
     modal.confirm({
       title: `Delete "${category.name}"?`,
-      content: 'This cannot be undone.',
+      content:
+        category.ingredient_count > 0
+          ? `This will also delete its ${pluralize(category.ingredient_count)} and clear their stock.`
+          : 'This category has no ingredients.',
       okText: 'Delete',
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          await deleteCategory(category.id);
-          message.success('Category deleted');
+          const result = await deleteCategory(category.id);
+          const deletedCount = result?.data?.deleted_ingredients ?? 0;
+          message.success(
+            deletedCount > 0
+              ? `${category.name} and ${pluralize(deletedCount)} were deleted.`
+              : `${category.name} was deleted.`
+          );
           const isLastOnPage = categories.length === 1 && meta.page > 1;
           if (isLastOnPage) {
             handlePageChange(meta.page - 1, meta.limit);
@@ -56,7 +67,7 @@ export function CategoriesPage() {
     });
   };
 
-  // Temporary: replaced when the form, delete dialog and detail page are ready
+  // Temporary: replaced when the detail page is ready
   const handleComingSoon = () => message.info('This feature is coming soon');
 
   const renderContent = () => {
@@ -103,14 +114,7 @@ export function CategoriesPage() {
         }
       />
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} xl={17}>
-          <Card>{renderContent()}</Card>
-        </Col>
-        <Col xs={24} xl={7}>
-          <DeleteGuideCard />
-        </Col>
-      </Row>
+      <Card>{renderContent()}</Card>
 
       <CategoryFormModal
         isOpen={isFormOpen}

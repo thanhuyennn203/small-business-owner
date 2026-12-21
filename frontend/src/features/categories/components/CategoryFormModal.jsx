@@ -1,4 +1,4 @@
-import { App, Form, Input, Modal } from 'antd';
+import { App, Form, Input, Modal, Space, Typography } from 'antd';
 import { useState } from 'react';
 import { createCategory, updateCategory } from '../../../services/categoryService';
 
@@ -39,7 +39,14 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
 
   return (
     <Modal
-      title={isEditing ? 'Edit Category' : 'Add Category'}
+      title={
+        <Space orientation="vertical" size={0}>
+          {isEditing ? 'Edit Category' : 'Add Category'}
+          <Typography.Text type="secondary" style={{ fontWeight: 400, fontSize: 13 }}>
+            {isEditing ? `Code: ${category.code}` : 'A code is created automatically after saving.'}
+          </Typography.Text>
+        </Space>
+      }
       open={isOpen}
       okText={isEditing ? 'Save changes' : 'Add Category'}
       confirmLoading={isSaving}
