@@ -1,0 +1,38 @@
+info:
+  name: SBO41 - Create Test Ingredient
+  type: http
+  seq: 101
+
+http:
+  method: POST
+  url: "http://localhost:5000/api/ingredients"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO41 Bruno Fixture","category_id":1,"quantity":5,"unit":"kg","minimum_stock":2}
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201 && res.getBody().data?.id) {
+            bru.setVar("sbo41IngredientId", res.getBody().data.id);
+        }
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data.quantity).to.equal(5);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

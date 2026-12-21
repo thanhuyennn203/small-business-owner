@@ -1,0 +1,29 @@
+info:
+  name: SBO41 - Restore Active Ingredient
+  type: http
+  seq: 111
+
+http:
+  method: PATCH
+  url: "http://localhost:5000/api/ingredients/{{sbo41IngredientId}}/restore"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Ingredient is not deleted");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
