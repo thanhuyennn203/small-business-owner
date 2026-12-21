@@ -242,7 +242,7 @@ const isValidDecimal = (value) => {
     /^\d+(\.\d{1,2})?$/.test(String(value))
   );
 };
-const validateCreateInput = (body) => {
+const validateIngredientInput = (body, { validateQuantity = true } = {}) => {
   const errors = [];
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -287,7 +287,7 @@ const validateCreateInput = (body) => {
   }
 
   // Validate quantity
-  if (!isValidDecimal(quantity)) {
+  if (validateQuantity && !isValidDecimal(quantity)) {
     errors.push({
       field: "quantity",
       message:
@@ -332,10 +332,17 @@ const validateCreateInput = (body) => {
   return {
     name: name.trim(),
     category_id,
-    quantity,
+    ...(validateQuantity ? { quantity } : {}),
     unit: unit.trim(),
     minimum_stock,
   };
+};
+
+// Validate ingredient update input
+const validateUpdateInput = (body) => {
+  return validateIngredientInput(body, {
+    validateQuantity: false,
+  });
 };
 // Validate authenticated user ID
 const validateUserId = (userId) => {
@@ -344,8 +351,8 @@ const validateUserId = (userId) => {
   }
 };
 
-// Execute ingredient creation within a DB transaction
-const runCreateTransaction = async (userId, operation) => {
+// Execute ingredient operations within a DB transaction
+const runIngredientTransaction = async (userId, operation) => {
   const connection = await pool.getConnection();
 
   try {
@@ -487,9 +494,9 @@ const createOne = async (connection, ingredient, userId, category) => {
 export const create = async (body, userId) => {
   validateUserId(userId);
 
-  const ingredient = validateCreateInput(body);
+  const ingredient = validateIngredientInput(body);
 
-  return runCreateTransaction(userId, async (connection) => {
+  return runIngredientTransaction(userId, async (connection) => {
     const category = await getActiveCategory(
       connection,
       ingredient.category_id,
@@ -540,13 +547,13 @@ export const createBulk = async (body, userId) => {
   // Validate all ingredients
   const ingredients = body.ingredients.map((item, index) => {
     try {
-      return validateCreateInput(item);
+      return validateIngredientInput(item);
     } catch (error) {
       throw addErrorIndex(error, index);
     }
   });
 
-  return runCreateTransaction(userId, async (connection) => {
+  return runIngredientTransaction(userId, async (connection) => {
     const createdIngredients = [];
     const categories = new Map();
 
@@ -632,4 +639,234 @@ export const getWithTransactions = async (ingredientId) => {
     ingredient,
     transactions,
   };
+};
+// Validate ingredient ID
+const validateIngredientId = (ingredientId) => {
+  const id = parsePositiveInteger(ingredientId);
+
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
+    throw new AppError("Invalid ingredient ID", 400, [
+      {
+        field: "id",
+        message: "Ingredient id must be an integer",
+      },
+    ]);
+  }
+
+  return id;
+};
+
+// Lock an existing ingredient for modification
+const getLockedIngredient = async (connection, id) => {
+  const [rows] = await connection.query(
+    `
+      SELECT id, category_id, quantity, is_deleted
+      FROM ingredients
+      WHERE id = ?
+      FOR UPDATE
+    `,
+    [id],
+  );
+
+  if (rows.length === 0) {
+    throw new AppError("Ingredient not found", 404);
+  }
+
+  return rows[0];
+};
+
+// Update ingredient information
+export const update = async (ingredientId, body, userId) => {
+  validateUserId(userId);
+
+  const id = validateIngredientId(ingredientId);
+  const ingredient = validateUpdateInput(body);
+
+  return runIngredientTransaction(userId, async (connection) => {
+    // Lock and validate the target category first
+    await getActiveCategory(connection, ingredient.category_id);
+
+    // Lock and validate the ingredient
+    const current = await getLockedIngredient(connection, id);
+
+    if (current.is_deleted) {
+      throw new AppError("Ingredient is deleted", 400);
+    }
+
+    // Update allowed fields only
+    await connection.query(
+      `
+        UPDATE ingredients
+        SET
+          name = ?,
+          category_id = ?,
+          unit = ?,
+          minimum_stock = ?,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `,
+      [
+        ingredient.name,
+        ingredient.category_id,
+        ingredient.unit,
+        ingredient.minimum_stock,
+        id,
+      ],
+    );
+
+    // Return updated ingredient
+    return getById(String(id), connection);
+  });
+};
+// Soft delete an ingredient
+export const remove = async (ingredientId, userId) => {
+  validateUserId(userId);
+
+  const id = validateIngredientId(ingredientId);
+
+  return runIngredientTransaction(userId, async (connection) => {
+    // Lock the ingredient
+    const ingredient = await getLockedIngredient(connection, id);
+
+    // Reject an already-deleted ingredient
+    if (ingredient.is_deleted) {
+      throw new AppError("Ingredient not found", 404);
+    }
+
+    const quantity = Number(ingredient.quantity);
+
+    // Record remaining stock as an OUT transaction
+    if (quantity > 0) {
+      await connection.query(
+        `
+          INSERT INTO stock_transactions (
+            ingredient_id,
+            user_id,
+            type,
+            quantity,
+            quantity_before,
+            quantity_after,
+            reason,
+            note
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `,
+        [
+          id,
+          userId,
+          "OUT",
+          quantity,
+          quantity,
+          0,
+          "deleted",
+          "Deleted ingredient",
+        ],
+      );
+    }
+
+    // Soft delete and reset stock
+    await connection.query(
+      `
+        UPDATE ingredients
+        SET
+          quantity = 0,
+          is_deleted = true,
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `,
+      [id],
+    );
+
+    return { id };
+  });
+};
+// Restore a soft-deleted ingredient
+export const restore = async (ingredientId, userId) => {
+  validateUserId(userId);
+
+  const id = validateIngredientId(ingredientId);
+
+  // Internal signal to retry if the category changes concurrently
+  const categoryChanged = new Error(
+    "Ingredient category changed during restore",
+  );
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    // Identify the category before obtaining row locks
+    const [rows] = await pool.query(
+      "SELECT category_id FROM ingredients WHERE id = ?",
+      [id],
+    );
+
+    if (rows.length === 0) {
+      throw new AppError("Ingredient not found", 404);
+    }
+
+    const categoryId = rows[0].category_id;
+
+    try {
+      return await runIngredientTransaction(userId, async (connection) => {
+        // Lock the category first
+        const [categories] = await connection.query(
+          `
+              SELECT id, is_deleted
+              FROM categories
+              WHERE id = ?
+              FOR UPDATE
+            `,
+          [categoryId],
+        );
+
+        // Lock the ingredient second
+        const ingredient = await getLockedIngredient(connection, id);
+
+        // Reject an active ingredient
+        if (!ingredient.is_deleted) {
+          throw new AppError("Ingredient is not deleted", 400);
+        }
+
+        // Retry if another request changed its category
+        if (ingredient.category_id !== categoryId) {
+          throw categoryChanged;
+        }
+
+        if (categories.length === 0) {
+          throw new AppError("Category not found", 400);
+        }
+
+        // Restore the parent category if necessary
+        if (categories[0].is_deleted) {
+          await connection.query(
+            `
+                UPDATE categories
+                SET is_deleted = false
+                WHERE id = ?
+              `,
+            [categoryId],
+          );
+        }
+
+        // Restore only the requested ingredient
+        await connection.query(
+          `
+              UPDATE ingredients
+              SET
+                is_deleted = false,
+                quantity = 0,
+                updated_at = CURRENT_TIMESTAMP
+              WHERE id = ?
+            `,
+          [id],
+        );
+
+        return getById(String(id), connection);
+      });
+    } catch (error) {
+      if (error !== categoryChanged) {
+        throw error;
+      }
+    }
+  }
+
+  throw new AppError("Ingredient category changed. Please retry", 409);
 };

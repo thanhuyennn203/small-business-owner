@@ -2,6 +2,12 @@
 
 Shared rules (envelope, status codes, naming) are in [conventions.md](../conventions.md). This file only adds the rules of this feature. Category rules: [categories.md](categories.md). Stock changes: [stock-transactions.md](stock-transactions.md).
 
+## Implementation scope
+
+- SBO-36: ingredient listing, details, transaction history,
+  single and bulk creation.
+- SBO-41: ingredient update, soft delete and restore.
+
 ## Endpoints
 
 All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
@@ -59,6 +65,11 @@ Ingredient object: `id`, `code`, `name`, `category_id`, `category_name`, `quanti
 }
 ```
 
+`PUT /api/ingredients/:id` → `200`, message `Ingredient updated`,
+`data` contains the updated ingredient.
+
+The server ignores `quantity` and `code` in the request body.
+Updating an ingredient does not create a stock transaction.
 `DELETE /api/ingredients/:id` → `200`, message `Ingredient deleted`, `data: { "id": 18 }`.
 
 `PATCH /api/ingredients/:id/restore` → `200`, message `Ingredient restored`, `data` is the ingredient (`is_deleted: false`, `quantity: 0`).
@@ -108,6 +119,12 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Delete a category and restore one ingredient at the same time → no deadlock, no active ingredient in a deleted category.
 - Create an ingredient while its category is being deleted → one clean result (`201` first, then the category delete includes it, or `400`), never `500`.
 - Unknown `id` on `GET`, `PUT`, `DELETE`, `PATCH` → `404`.
+- Two concurrent delete requests for the same ingredient:
+  one succeeds, the other returns `404`.
+  Only one OUT transaction is created.
+- If an ingredient's category changes during restoration,
+  the server retries the transaction.
+  After three unsuccessful attempts, it returns `409`.
 
 ## Test cases
 
@@ -169,3 +186,10 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Get an ingredient without transactions.
 - Get transaction history of a soft-deleted ingredient.
 - Reject requests with missing or invalid JWT.
+- ### SBO-41 additional test cases
+
+- Allow duplicate ingredient names during update.
+- Reject updating an ingredient to a deleted category.
+- Prevent duplicate OUT transactions during concurrent deletion.
+- Roll back stock transactions when ingredient deletion fails.
+- Roll back category restoration when ingredient restoration fails.
