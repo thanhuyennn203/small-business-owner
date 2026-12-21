@@ -1,0 +1,29 @@
+info:
+  name: SBO41 - Delete Success
+  type: http
+  seq: 105
+
+http:
+  method: DELETE
+  url: "http://localhost:5000/api/ingredients/{{sbo41IngredientId}}"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Ingredient deleted");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
