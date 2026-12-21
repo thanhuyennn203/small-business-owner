@@ -5,32 +5,56 @@ import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { getCategories } from '../../../services/categoryService';
-import { createIngredients } from '../../../services/ingredientService';
+import {
+  createIngredients,
+  deleteIngredient,
+  restoreIngredient,
+  updateIngredient,
+} from '../../../services/ingredientService';
 import { AddIngredientsModal } from '../components/AddIngredientsModal';
+import { DeletedIngredientsTable } from '../components/DeletedIngredientsTable';
+import { EditIngredientModal } from '../components/EditIngredientModal';
 import { InventoryTable } from '../components/InventoryTable';
 import { useInventory } from '../hooks/useInventory';
 import styles from './InventoryPage.module.css';
 
 export function InventoryPage() {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const [form] = Form.useForm();
+  const [editForm] = Form.useForm();
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState(null);
+  const [categoryRefreshKey, setCategoryRefreshKey] = useState(0);
   const [selectedTab, setSelectedTab] = useState('active');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
+  const [editingIngredient, setEditingIngredient] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editError, setEditError] = useState(null);
+  const [actionIngredientId, setActionIngredientId] = useState(null);
   const { ingredients, meta, page, limit, isLoading, error, changePage, setPage, refetch } =
-    useInventory();
+    useInventory({
+      isDeleted: selectedTab === 'deleted',
+    });
 
   useEffect(() => {
+    let isCancelled = false;
+
     getCategories({ limit: 100 })
       .then((result) => {
+        if (isCancelled) return;
         setCategories(result.data);
         setCategoryError(null);
       })
-      .catch((requestError) => setCategoryError(requestError));
-  }, []);
+      .catch((requestError) => {
+        if (!isCancelled) setCategoryError(requestError);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [categoryRefreshKey]);
 
   const openAddForm = () => {
     form.resetFields();
@@ -59,14 +83,12 @@ export function InventoryPage() {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await createIngredients(rows);
+      const result = await createIngredients(rows);
       setIsAddOpen(false);
       setSelectedTab('active');
       setPage(1);
       refetch();
-      message.success(
-        `${rows.length} ${rows.length === 1 ? 'ingredient' : 'ingredients'} added to inventory.`
-      );
+      message.success(result?.message || 'Ingredients created');
     } catch (requestError) {
       if (requestError?.partialData?.length) {
         const createdCount = requestError.partialData.length;
@@ -101,17 +123,123 @@ export function InventoryPage() {
     }
   };
 
+  const openEditForm = (ingredient) => {
+    setEditingIngredient(ingredient);
+    setEditError(null);
+  };
+
+  const closeEditForm = () => {
+    if (isEditing) return;
+    setEditingIngredient(null);
+    setEditError(null);
+    editForm.resetFields();
+  };
+
+  const handleEditIngredient = async (values) => {
+    if (!editingIngredient) return;
+    setIsEditing(true);
+    setEditError(null);
+    try {
+      const result = await updateIngredient(editingIngredient.id, {
+        name: values.name.trim(),
+        category_id: values.category_id,
+        unit: values.unit.trim(),
+        minimum_stock: Number(values.minimum_stock),
+      });
+      setEditingIngredient(null);
+      editForm.resetFields();
+      refetch();
+      message.success(result?.message || 'Ingredient updated');
+    } catch (requestError) {
+      const validFields = new Set(['name', 'category_id', 'unit', 'minimum_stock']);
+      const fieldErrors = (requestError?.errors || [])
+        .filter((item) => validFields.has(item.field))
+        .map((item) => ({ name: item.field, errors: [item.message] }));
+      if (fieldErrors.length) editForm.setFields(fieldErrors);
+      setEditError(requestError?.message || 'Unable to update ingredient. Please try again.');
+    } finally {
+      setIsEditing(false);
+    }
+  };
+
+  const confirmDelete = (ingredient) => {
+    modal.confirm({
+      title: `Delete ${ingredient.name}?`,
+      content:
+        'It will be hidden from the inventory list. You can restore it later from the Deleted tab.',
+      closable: true,
+      okText: 'Delete',
+      okButtonProps: { danger: true },
+      cancelText: 'Cancel',
+      onOk: async () => {
+        setActionIngredientId(ingredient.id);
+        try {
+          const result = await deleteIngredient(ingredient.id);
+          message.success(result?.message || 'Ingredient deleted');
+          if (page > 1 && (page - 1) * limit >= meta.total - 1) setPage(page - 1);
+          refetch();
+        } catch (requestError) {
+          message.error(requestError?.message || 'Unable to delete ingredient. Please try again.');
+          throw requestError;
+        } finally {
+          setActionIngredientId(null);
+        }
+      },
+    });
+  };
+
+  const handleRestoreIngredient = async (ingredient) => {
+    setActionIngredientId(ingredient.id);
+    try {
+      const result = await restoreIngredient(ingredient.id);
+      // Restoring an ingredient can also restore its deleted category.
+      setCategoryRefreshKey((current) => current + 1);
+      message.success(
+        `${result?.message || 'Ingredient restored'}.`
+      );
+      if (page > 1 && (page - 1) * limit >= meta.total - 1) setPage(page - 1);
+      refetch();
+    } catch (requestError) {
+      message.error(requestError?.message || 'Unable to restore ingredient. Please try again.');
+    } finally {
+      setActionIngredientId(null);
+    }
+  };
+
+  const handleTabChange = (tab) => {
+    setSelectedTab(tab);
+    setPage(1);
+  };
+
   const renderTable = () => {
+    if (isLoading) return <PageLoader />;
     if (error) {
       return <ErrorState title="Could not load inventory" error={error} onRetry={refetch} />;
     }
-    if (isLoading && ingredients.length === 0) return <PageLoader />;
+    if (selectedTab === 'deleted') {
+      return (
+        <DeletedIngredientsTable
+          ingredients={ingredients}
+          meta={meta}
+          page={page}
+          limit={limit}
+          isLoading={isLoading}
+          onPageChange={changePage}
+          onRestore={handleRestoreIngredient}
+          actionIngredientId={actionIngredientId}
+        />
+      );
+    }
     if (!isLoading && meta.total === 0) {
       return (
         <EmptyState
-          description="Your inventory is empty"
-          actionText="Add an ingredient"
-          onAction={openAddForm}
+          description={
+            selectedTab === 'deleted'
+              ? 'There are no deleted ingredients.'
+              : 'Your inventory is empty.'
+          }
+          actionText={selectedTab === 'active' ? 'Add an ingredient' : undefined}
+          onAction={selectedTab === 'active' ? openAddForm : undefined}
         />
       );
     }
@@ -125,6 +253,9 @@ export function InventoryPage() {
         onPageChange={changePage}
         onRefresh={refetch}
         categories={categories}
+        onEdit={openEditForm}
+        onDelete={confirmDelete}
+        actionIngredientId={actionIngredientId}
       />
     );
   };
@@ -151,29 +282,24 @@ export function InventoryPage() {
         <Tabs
           className={styles.tabs}
           activeKey={selectedTab}
-          onChange={setSelectedTab}
+          onChange={handleTabChange}
           items={[
             { key: 'active', label: 'Active' },
             { key: 'deleted', label: 'Deleted' },
           ]}
         />
-        {selectedTab === 'active' && (
-          <div className={styles.cardContent}>
-            {categoryError && (
-              <Alert
-                className={styles.categoryAlert}
-                type="warning"
-                showIcon
-                title="Categories could not be loaded"
-                description={categoryError.message}
-              />
-            )}
-            {renderTable()}
-          </div>
-        )}
-        {selectedTab === 'deleted' && (
-          <EmptyState description="Deleted ingredients will be available soon." />
-        )}
+        <div className={styles.cardContent}>
+          {categoryError && (
+            <Alert
+              className={styles.categoryAlert}
+              type="warning"
+              showIcon
+              title="Categories could not be loaded"
+              description={categoryError.message}
+            />
+          )}
+          {renderTable()}
+        </div>
       </Card>
 
       <AddIngredientsModal
@@ -184,6 +310,17 @@ export function InventoryPage() {
         form={form}
         categories={categories}
         error={submitError}
+      />
+
+      <EditIngredientModal
+        open={Boolean(editingIngredient)}
+        ingredient={editingIngredient}
+        categories={categories}
+        form={editForm}
+        error={editError}
+        isSubmitting={isEditing}
+        onCancel={closeEditForm}
+        onFinish={handleEditIngredient}
       />
     </main>
   );

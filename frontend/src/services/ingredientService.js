@@ -4,8 +4,10 @@ import apiClient, { ApiError } from './apiClient';
 import {
   createMockIngredient,
   createMockIngredients,
-  getMockIngredientTransactions,
+  deleteMockIngredient,
   getMockIngredients,
+  restoreMockIngredient,
+  updateMockIngredient,
 } from './mock/ingredientsMock';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
@@ -27,13 +29,15 @@ function normalizeList(payload, page, limit) {
 export async function getIngredients({
   page = DEFAULT_PAGE,
   limit = DEFAULT_LIMIT,
+  is_deleted = false,
 } = {}) {
   const payload = USE_MOCK
-    ? await getMockIngredients({ page, limit })
+    ? await getMockIngredients({ page, limit, is_deleted })
     : await apiClient.get(API_ENDPOINTS.INGREDIENTS, {
         params: {
           page,
           limit,
+          is_deleted,
         },
       });
   return normalizeList(payload, page, limit);
@@ -43,6 +47,24 @@ export async function createIngredient(ingredient) {
   if (USE_MOCK) return createMockIngredient(ingredient);
 
   return apiClient.post(API_ENDPOINTS.INGREDIENTS, ingredient);
+}
+
+export async function updateIngredient(id, ingredient) {
+  if (USE_MOCK) return updateMockIngredient(id, ingredient);
+
+  return apiClient.put(`${API_ENDPOINTS.INGREDIENTS}/${id}`, ingredient);
+}
+
+export async function deleteIngredient(id) {
+  if (USE_MOCK) return deleteMockIngredient(id);
+
+  return apiClient.delete(`${API_ENDPOINTS.INGREDIENTS}/${id}`);
+}
+
+export async function restoreIngredient(id) {
+  if (USE_MOCK) return restoreMockIngredient(id);
+
+  return apiClient.patch(`${API_ENDPOINTS.INGREDIENTS}/${id}/restore`);
 }
 
 export async function createIngredients(ingredients) {
@@ -76,17 +98,4 @@ export async function createIngredients(ingredients) {
     message: createdIngredients.length === 1 ? 'Ingredient created' : 'Ingredients created',
     data: createdIngredients,
   };
-}
-
-export async function getIngredientTransactions(
-  id,
-  { page = DEFAULT_PAGE, limit = DEFAULT_LIMIT } = {}
-) {
-  const payload = USE_MOCK
-    ? await getMockIngredientTransactions(id, { page, limit })
-    : await apiClient.get(API_ENDPOINTS.STOCK_TRANSACTIONS, {
-        params: { ingredient_id: id, page, limit },
-      });
-
-  return normalizeList(payload, page, limit);
 }

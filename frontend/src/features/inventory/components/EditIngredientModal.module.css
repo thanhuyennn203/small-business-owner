@@ -1,0 +1,53 @@
+.modal :global(.ant-modal-content) {
+  border-radius: 0.875rem;
+}
+
+.error {
+  margin-bottom: 0.625rem;
+}
+
+.required {
+  color: var(--color-error);
+}
+
+.modal :global(.ant-form-item) {
+  margin-bottom: 0.625rem;
+}
+
+.modal :global(.ant-form-item-label) {
+  padding-bottom: 0.125rem;
+}
+
+.stockRow {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.note {
+  margin: -0.375rem 0 0.5rem;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  color: var(--color-text-secondary);
+  background: var(--color-surface-accent);
+  font-size: 0.8125rem;
+}
+
+.code {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 34rem) {
+  .stockRow {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stockRow > :first-child {
+    grid-column: 1 / -1;
+  }
+}

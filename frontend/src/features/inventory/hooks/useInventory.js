@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../../../constants/pagination';
 import { getIngredients } from '../../../services/ingredientService';
 
-export function useInventory() {
+export function useInventory({ isDeleted = false } = {}) {
   const [ingredients, setIngredients] = useState([]);
   const [meta, setMeta] = useState({
     page: DEFAULT_PAGE,
@@ -15,12 +15,12 @@ export function useInventory() {
   const [error, setError] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [loadedRequest, setLoadedRequest] = useState(null);
-  const requestKey = JSON.stringify([page, limit, refreshTick]);
+  const requestKey = JSON.stringify([page, limit, refreshTick, isDeleted]);
 
   useEffect(() => {
     let isCancelled = false;
 
-    getIngredients({ page, limit })
+    getIngredients({ page, limit, is_deleted: isDeleted })
       .then((result) => {
         if (isCancelled) return;
         if (result.meta.totalPages > 0 && page > result.meta.totalPages) {
@@ -42,7 +42,7 @@ export function useInventory() {
     return () => {
       isCancelled = true;
     };
-  }, [page, limit, refreshTick, requestKey]);
+  }, [page, limit, refreshTick, requestKey, isDeleted]);
 
   const changePage = useCallback(
     (nextPage, nextLimit = limit) => {
