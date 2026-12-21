@@ -39,6 +39,9 @@ const ingredientFields = `
   i.minimum_stock,
   ${stockStatusSql} AS status,
   i.is_deleted,
+  i.last_quantity,
+  i.deleted_at,
+  deleted_user.name AS deleted_by_name,
   i.created_at,
   i.updated_at
 `;
@@ -181,6 +184,8 @@ export const getAll = async (query = {}) => {
       FROM ingredients i
       INNER JOIN categories c
         ON i.category_id = c.id
+      LEFT JOIN users deleted_user
+        ON i.deleted_by = deleted_user.id
       ${whereSql}
       ORDER BY i.created_at DESC, i.id DESC
       LIMIT ? OFFSET ?
@@ -213,12 +218,14 @@ export const getById = async (ingredientId, db = pool) => {
   // Find active or deleted ingredient
   const [rows] = await db.query(
     `
-      SELECT ${ingredientFields}
-      FROM ingredients i
-      INNER JOIN categories c
-        ON i.category_id = c.id
-      WHERE i.id = ?
-    `,
+    SELECT ${ingredientFields}
+    FROM ingredients i
+    INNER JOIN categories c
+      ON i.category_id = c.id
+    LEFT JOIN users deleted_user
+      ON i.deleted_by = deleted_user.id
+    WHERE i.id = ?
+  `,
     [id],
   );
 
@@ -764,17 +771,20 @@ export const remove = async (ingredientId, userId) => {
       );
     }
 
-    // Soft delete and reset stock
+    // Soft delete, record deletion metadata and reset stock
     await connection.query(
       `
-        UPDATE ingredients
-        SET
-          quantity = 0,
-          is_deleted = true,
-          updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `,
-      [id],
+    UPDATE ingredients
+    SET
+      last_quantity = ?,
+      deleted_at = CURRENT_TIMESTAMP,
+      deleted_by = ?,
+      quantity = 0,
+      is_deleted = true,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `,
+      [quantity, userId, id],
     );
 
     return { id };
@@ -849,13 +859,16 @@ export const restore = async (ingredientId, userId) => {
         // Restore only the requested ingredient
         await connection.query(
           `
-              UPDATE ingredients
-              SET
-                is_deleted = false,
-                quantity = 0,
-                updated_at = CURRENT_TIMESTAMP
-              WHERE id = ?
-            `,
+            UPDATE ingredients
+            SET
+              is_deleted = false,
+              quantity = 0,
+              last_quantity = NULL,
+              deleted_at = NULL,
+              deleted_by = NULL,
+              updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+          `,
           [id],
         );
 
