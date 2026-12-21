@@ -10,7 +10,7 @@ import {
 } from '../../../constants/stockTransaction';
 import { mapItemErrors, saveStockItems } from '../../../services/stockTransactionService';
 import { STOCK_STATUS } from '../../../constants/stockStatus';
-import { getStockStatus, validateStockRow } from '../../../utils/stockHelpers';
+import { getStockStatus, hasValue, validateStockRow } from '../../../utils/stockHelpers';
 import { useStockIngredients } from '../hooks/useStockIngredients';
 import { StockItemsTable } from './StockItemsTable';
 import styles from './StockTransactionModal.module.css';
@@ -80,11 +80,18 @@ export function StockTransactionForm({
 
   const handleRemoveRow = (key) => setRows((prev) => prev.filter((row) => row.key !== key));
 
-  const handleAddRows = (ingredientIds) =>
-    setRows((prev) => [
-      ...prev.filter((row) => row.ingredientId), // replace empty placeholder rows
-      ...ingredientIds.slice(0, remainingSlots).map((id) => createRow(type, id)),
-    ]);
+  const handleAddRow = () =>
+    setRows((prev) =>
+      prev.length < MAX_ITEMS_PER_REQUEST ? [...prev, createRow(type, undefined)] : prev
+    );
+
+  /** Bulk add: drops untouched empty rows first, then fills up to the item limit. */
+  const handleAddBulkRows = (ingredientIds) =>
+    setRows((prev) => {
+      const kept = prev.filter((row) => row.ingredientId || hasValue(row.quantity));
+      const slots = MAX_ITEMS_PER_REQUEST - kept.length;
+      return [...kept, ...ingredientIds.slice(0, slots).map((id) => createRow(type, id))];
+    });
 
   const handleTabChange = (nextType) => {
     setType(nextType);
@@ -163,20 +170,19 @@ export function StockTransactionForm({
       />
 
       <div className={styles.addButtons}>
-        <Button
-          type="dashed"
-          disabled={remainingSlots <= 0}
-          onClick={() => handleAddRows([undefined])}
-        >
+        <Button type="dashed" disabled={remainingSlots <= 0} onClick={handleAddRow}>
           + Add item
         </Button>
         {type === TRANSACTION_TYPES.IN && toRestock.length > 0 && (
-          <Button type="dashed" onClick={() => handleAddRows(toRestock.map((item) => item.id))}>
+          <Button type="dashed" onClick={() => handleAddBulkRows(toRestock.map((item) => item.id))}>
             + Add {toRestock.length} items to restock
           </Button>
         )}
         {type === TRANSACTION_TYPES.COUNT && unselected.length > 0 && (
-          <Button type="dashed" onClick={() => handleAddRows(unselected.map((item) => item.id))}>
+          <Button
+            type="dashed"
+            onClick={() => handleAddBulkRows(unselected.map((item) => item.id))}
+          >
             + Add all items ({unselected.length})
           </Button>
         )}

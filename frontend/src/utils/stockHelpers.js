@@ -100,7 +100,9 @@ export function validateStockRow({ type, ingredient, quantity, reason, note }) {
       errors.quantity = isCount
         ? 'Counted quantity must be 0 or greater'
         : 'Quantity must be greater than 0';
-    } else if (countDecimals(quantity) > QUANTITY_DECIMALS || input > QUANTITY_MAX) {
+    } else if (input > QUANTITY_MAX) {
+      errors.quantity = 'Quantity exceeds maximum allowed value';
+    } else if (countDecimals(quantity) > QUANTITY_DECIMALS) {
       errors.quantity = 'Up to 2 decimal places';
     } else if (type === TRANSACTION_TYPES.OUT && ingredient && input > ingredient.quantity) {
       errors.quantity = `Only ${formatQuantityWithUnit(ingredient.quantity, ingredient.unit)} in stock`;

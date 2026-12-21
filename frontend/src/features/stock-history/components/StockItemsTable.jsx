@@ -11,7 +11,11 @@ import { SignedQuantity } from './SignedQuantity';
 import styles from './StockTransactionModal.module.css';
 
 function FieldError({ message }) {
-  return message ? <div className={styles.fieldError}>{message}</div> : null;
+  return message ? (
+    <div className={styles.fieldError} role="alert">
+      {message}
+    </div>
+  ) : null;
 }
 
 export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, onRemoveRow }) {
@@ -40,7 +44,7 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
 
       {rows.length === 0 && <div className={styles.emptyRows}>Add an item to get started.</div>}
 
-      {rows.map((row) => {
+      {rows.map((row, index) => {
         const ingredient = ingredientById.get(row.ingredientId);
         const rowErrors = errors[row.key] ?? {};
         const newQuantity = ingredient
@@ -55,12 +59,14 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
                 style={{ width: '100%' }}
                 size="large"
                 placeholder="Select ingredient"
+                aria-label={`Ingredient, row ${index + 1}`}
                 value={row.ingredientId}
                 status={rowErrors.ingredientId ? 'error' : undefined}
-                showSearch={{ optionFilterProp: 'label' }}
+                showSearch={{ optionFilterProp: ['label', 'code'] }}
                 options={ingredients.map((item) => ({
                   value: item.id,
                   label: item.name,
+                  code: item.code,
                   disabled: selectedIds.has(item.id) && item.id !== row.ingredientId,
                 }))}
                 onChange={(value) => onChangeRow(row.key, { ingredientId: value })}
@@ -78,6 +84,7 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
                 size="large"
                 min={0}
                 placeholder={type === TRANSACTION_TYPES.COUNT ? 'Counted' : 'Amount'}
+                aria-label={`${TRANSACTION_TYPE_META[type].quantityLabel}, row ${index + 1}`}
                 value={row.quantity}
                 status={rowErrors.quantity ? 'error' : undefined}
                 onChange={(value) => onChangeRow(row.key, { quantity: value })}
@@ -90,6 +97,7 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
                 style={{ width: '100%' }}
                 size="large"
                 placeholder="Reason"
+                aria-label={`Reason, row ${index + 1}`}
                 value={row.reason}
                 status={rowErrors.reason ? 'error' : undefined}
                 options={reasonOptions}

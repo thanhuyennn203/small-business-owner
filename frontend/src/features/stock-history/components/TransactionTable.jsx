@@ -52,13 +52,19 @@ export function TransactionTable({
       title: 'Ingredient',
       dataIndex: 'ingredientName',
       key: 'ingredientId',
+      width: 190,
       sorter: true,
       sortOrder: getSortOrder(HISTORY_SORT.INGREDIENT_NAME),
       filters: ingredients.map((item) => ({ text: item.name, value: item.id })),
       filterSearch: true,
       filterMultiple: false,
       filteredValue: filters.ingredientId ? [filters.ingredientId] : null,
-      render: (value) => <span className={styles.strong}>{value}</span>,
+      render: (value, record) => (
+        <>
+          <span className={styles.strong}>{value}</span>
+          {record.ingredientCode && <span className={styles.code}>{record.ingredientCode}</span>}
+        </>
+      ),
     },
     {
       title: 'Type',
@@ -144,6 +150,7 @@ export function TransactionTable({
 
   return (
     <Table
+      size="middle"
       rowKey="id"
       columns={columns}
       dataSource={transactions}
