@@ -10,6 +10,7 @@ import { CategoriesPage } from '../features/categories/pages/CategoriesPage';
 import { InventoryPage } from '../features/inventory/pages/InventoryPage';
 import { NavigationPlaceholderPage } from '../features/navigation/pages/NavigationPlaceholderPage';
 import { NotFoundPage } from '../features/not-found/pages/NotFoundPage';
+import { StockHistoryPage } from '../features/stock-history/pages/StockHistoryPage';
 import { useAuth } from '../hooks/useAuth';
 import { setUnauthorizedHandler } from '../services/apiClient';
 import { IS_AUTH_ENABLED } from '../utils/authConfig';
@@ -81,15 +82,7 @@ export function AppRoutes() {
           />
           <Route path={ROUTES.INVENTORY} element={<InventoryPage />} />
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
-          <Route
-            path={ROUTES.HISTORY}
-            element={
-              <NavigationPlaceholderPage
-                title="Stock History"
-                description="Review past stock changes and restock activity."
-              />
-            }
-          />
+          <Route path={ROUTES.HISTORY} element={<StockHistoryPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

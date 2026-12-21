@@ -1,4 +1,11 @@
 import { STOCK_STATUS } from '../constants/stockStatus';
+import {
+  QUANTITY_DECIMALS,
+  QUANTITY_MAX,
+  REASONS,
+  TRANSACTION_TYPES,
+} from '../constants/stockTransaction';
+import { formatQuantity as formatQuantityWithUnit } from './formatNumber';
 
 export function getStockStatus(quantity, minimumStock) {
   const current = Number(quantity);
@@ -43,4 +50,71 @@ export function formatInventoryDate(value) {
     day: 'numeric',
     month: 'short',
   }).format(date);
+}
+
+// --- Stock IN / OUT / COUNT helpers (SBO-50) ---
+
+/** Round to 2 decimals to avoid float noise such as 0.1 + 0.2. */
+export function roundQuantity(value) {
+  return Math.round(Number(value) * 100) / 100;
+}
+
+export function hasValue(value) {
+  return value !== null && value !== undefined && value !== '';
+}
+
+/** Quantity after the transaction, or null while the input is empty. */
+export function calcNewQuantity(type, currentQuantity, inputQuantity) {
+  if (!hasValue(inputQuantity)) return null;
+  const current = Number(currentQuantity);
+  const input = Number(inputQuantity);
+  if (type === TRANSACTION_TYPES.IN) return roundQuantity(current + input);
+  if (type === TRANSACTION_TYPES.OUT) return roundQuantity(current - input);
+  return roundQuantity(input); // COUNT: the counted amount becomes the new stock
+}
+
+function countDecimals(value) {
+  const [, decimals = ''] = String(value).split('.');
+  return decimals.length;
+}
+
+/**
+ * Client copy of the API validation for one item (stock-transactions.md, Validation).
+ * Returns { field: message } for the invalid fields of the row.
+ */
+export function validateStockRow({ type, ingredient, quantity, reason, note }) {
+  const errors = {};
+  const isCount = type === TRANSACTION_TYPES.COUNT;
+
+  if (!ingredient) {
+    errors.ingredientId = 'Ingredient is required';
+  }
+
+  if (!hasValue(quantity)) {
+    errors.quantity = isCount ? 'Enter the counted quantity' : 'Enter a quantity';
+  } else {
+    const input = Number(quantity);
+    if (!Number.isFinite(input)) {
+      errors.quantity = 'Enter a valid number';
+    } else if (isCount ? input < 0 : input <= 0) {
+      errors.quantity = isCount
+        ? 'Counted quantity must be 0 or greater'
+        : 'Quantity must be greater than 0';
+    } else if (input > QUANTITY_MAX) {
+      errors.quantity = 'Quantity exceeds maximum allowed value';
+    } else if (countDecimals(quantity) > QUANTITY_DECIMALS) {
+      errors.quantity = 'Up to 2 decimal places';
+    } else if (type === TRANSACTION_TYPES.OUT && ingredient && input > ingredient.quantity) {
+      errors.quantity = `Only ${formatQuantityWithUnit(ingredient.quantity, ingredient.unit)} in stock`;
+    }
+  }
+
+  // COUNT reason is optional on the API (defaults to daily_count); the UI always preselects one.
+  if (!isCount && !reason) {
+    errors.reason = 'Reason is required';
+  } else if (reason === REASONS.OTHER && !note?.trim()) {
+    errors.reason = 'Note is required when reason is Other';
+  }
+
+  return errors;
 }
