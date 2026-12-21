@@ -24,10 +24,12 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 | Type | Allowed `reason` | Required |
 | :---- | :---- | :---- |
 | `IN` | `purchase`, `other` | Yes |
-| `OUT` | `usage`, `spoiled`, `other` | Yes |
+| `OUT` | `usage`, `spoiled`, `other` (sent by clients). `deleted` is written only by the server | Yes |
 | `COUNT` | `daily_count`, `correction` | No. Default `daily_count` |
 
 `reason` is a fixed code used for filtering and reports. `note` is free text for details (e.g. "Delivery from Supplier A"). When `reason` is `other`, `note` is required.
+
+`deleted` is reserved for the system (see Delete below). Clients cannot send it. Usage reports and restock suggestions must **not** count `deleted` as usage.
 
 ## Endpoints
 
@@ -87,6 +89,12 @@ Request example (OUT, 2 records):
 3. Each item inserts one `COUNT` row: `quantity = counted_quantity` (equal to `quantity_after`), `quantity_before`, `quantity_after`.
 4. A count with `difference = 0` is still logged. It proves the count was done.
 
+### Delete (written by the server)
+
+1. When an ingredient with `quantity > 0` is soft-deleted (directly, or because its category is deleted), the server inserts one `OUT` row in the same DB transaction: `quantity` = `quantity_before` = the stock at that time, `quantity_after` = 0, `reason` = `deleted`, `note` = `Deleted ingredient` or `Deleted with category <code>`, `user_id` from the JWT.
+2. `quantity = 0` writes no row.
+3. Restoring an ingredient writes no row. Its quantity stays 0. Put stock back with `IN` or `COUNT`.
+
 ### History
 
 1. `GET /api/stock-transactions` returns `IN`, `OUT` and `COUNT` rows, newest first.
@@ -107,7 +115,7 @@ Every result item has the same fields for all 3 types:
 | Field | Meaning |
 | :---- | :---- |
 | `transaction_id` | ID of the new `stock_transactions` row |
-| `ingredient_id`, `ingredient_name`, `unit` | The ingredient |
+| `ingredient_id`, `ingredient_code`, `ingredient_name`, `unit` | The ingredient |
 | `type` | `IN`, `OUT` or `COUNT` |
 | `quantity` | IN/OUT: amount changed (`> 0`). COUNT: the counted amount |
 | `quantity_before`, `quantity_after` | Stock before and after |
@@ -130,6 +138,7 @@ Every result item has the same fields for all 3 types:
     {
       "transaction_id": 81,
       "ingredient_id": 1,
+      "ingredient_code": "COF-001-000001",
       "ingredient_name": "Arabica Coffee Beans",
       "unit": "kg",
       "type": "IN",
@@ -145,6 +154,7 @@ Every result item has the same fields for all 3 types:
     {
       "transaction_id": 82,
       "ingredient_id": 4,
+      "ingredient_code": "TEA-002-000004",
       "ingredient_name": "Matcha Powder",
       "unit": "kg",
       "type": "IN",
@@ -183,6 +193,7 @@ Error example (invalid reason for `IN`) → `400`
     {
       "transaction_id": 83,
       "ingredient_id": 6,
+      "ingredient_code": "DAI-003-000006",
       "ingredient_name": "Fresh Milk",
       "unit": "liters",
       "type": "OUT",
@@ -198,6 +209,7 @@ Error example (invalid reason for `IN`) → `400`
     {
       "transaction_id": 84,
       "ingredient_id": 3,
+      "ingredient_code": "TEA-002-000003",
       "ingredient_name": "Black Tea Leaves",
       "unit": "kg",
       "type": "OUT",
@@ -236,6 +248,7 @@ Error example (OUT more than stock, nothing saved) → `400`
     {
       "transaction_id": 85,
       "ingredient_id": 1,
+      "ingredient_code": "COF-001-000001",
       "ingredient_name": "Arabica Coffee Beans",
       "unit": "kg",
       "type": "COUNT",
@@ -251,6 +264,7 @@ Error example (OUT more than stock, nothing saved) → `400`
     {
       "transaction_id": 86,
       "ingredient_id": 7,
+      "ingredient_code": "DAI-003-000007",
       "ingredient_name": "Condensed Milk",
       "unit": "cans",
       "type": "COUNT",
@@ -286,7 +300,7 @@ Error example (same ingredient twice) → `400`
 | `items[].ingredient_id` | Required, integer, unique in the array | Ingredient is required / Duplicate ingredient in request |
 | `items[].quantity` | IN/OUT: required, number `> 0`, max 2 decimals, max `99999999.99` | Quantity must be greater than 0 |
 | `items[].counted_quantity` | COUNT: required, number `>= 0`, max 2 decimals | Counted quantity must be 0 or greater |
-| `items[].reason` | Required for IN/OUT, must match the type (see Reasons) | Invalid reason for this type |
+| `items[].reason` | Required for IN/OUT, must match the type (see Reasons). `deleted` is not allowed | Invalid reason for this type |
 | `items[].note` | Optional, max 255 characters. Required when `reason` is `other` | Note is required when reason is other |
 | `ingredient_id` (query) | Integer | Ingredient id must be an integer |
 | `type` (query) | `IN`, `OUT` or `COUNT` | Type must be IN, OUT or COUNT |
@@ -306,6 +320,8 @@ Errors use `400` with `errors[]`, e.g. `{ "field": "items[1].quantity", "message
 - `POST /api/stock-transactions` with `type: "COUNT"` → `400` `Use /api/stock-counts for stock counts`.
 - Old single-record body (`{ ingredient_id, quantity, ... }` without `items`) → `400`.
 - Client sends `quantity_before`, `quantity_after` or `user_id` → ignored.
+- Client sends `reason: deleted` → `400` `Invalid reason for this type`.
+- Ingredient with stock is deleted → one `OUT` row with `reason: deleted`, `quantity_after` 0 (see Delete).
 - New ingredient created with `quantity > 0` (conventions §7) → initial `IN` row with `reason: purchase`, `quantity_before: 0`, `quantity_after: quantity` (single row, created by the ingredient service).
 - `from` / `to` filters on history are inclusive (conventions §4). `from` after `to`, a bad date, or an unknown `sort` / `order` value → `400`.
 
@@ -333,6 +349,13 @@ Batch:
 - Count with one invalid item → nothing saved.
 - Any ingredient: `quantity_after` of each row equals `quantity_before` of the next row, and the last `quantity_after` equals `ingredients.quantity`.
 - `GET /api/stock-transactions?type=COUNT` returns only `COUNT` rows. `?reason=spoiled` returns only rows with that reason.
+
+Delete:
+- Delete an ingredient with quantity 5 → one `OUT` row, reason `deleted`, before 5, after 0. `ingredients.quantity` is 0.
+- Delete an ingredient with quantity 0 → no row.
+- Delete a category with 2 active ingredients (stock 3 and 0) → one `deleted` row, both ingredients deleted.
+- `POST /api/stock-transactions` with `reason: deleted` → `400`.
+- Restore the ingredient → no new row, quantity still 0.
 
 History query:
 - No params → newest first, page 1, 10 rows, all 3 types.

@@ -1,67 +1,99 @@
 import { ApiError } from '../apiClient';
 
-const MOCK_CATEGORIES = [
+export const MOCK_CATEGORIES = [
   {
     id: 1,
+    code: 'COF-001',
     name: 'Coffee',
-    description: 'Whole beans and ground coffee used for espresso and brewed drinks',
-    image: null,
-    ingredient_count: 3,
-    created_at: '2026-12-01T02:00:00.000Z',
-  },
-  {
-    id: 2,
-    name: 'Dairy',
-    description: 'Fresh milk, cream and other dairy products',
-    image: null,
-    ingredient_count: 3,
+    description: 'Beans and ground coffee',
+    is_deleted: false,
+    ingredient_count: 2,
     created_at: '2026-12-01T02:00:00.000Z',
   },
   {
     id: 3,
-    name: 'Tea & Powder',
-    description: 'Tea leaves and flavored powders such as matcha and cocoa',
-    image: null,
+    code: 'DAI-003',
+    name: 'Dairy',
+    description: 'Milk and cream',
+    is_deleted: false,
     ingredient_count: 3,
     created_at: '2026-12-01T02:00:00.000Z',
   },
   {
-    id: 4,
-    name: 'Syrup & Sweeteners',
-    description: 'Flavored syrups, sugar and other sweeteners',
-    image: null,
+    id: 6,
+    code: 'PAC-006',
+    name: 'Packaging',
+    description: 'Cups, straws and napkins',
+    is_deleted: false,
     ingredient_count: 3,
     created_at: '2026-12-02T02:00:00.000Z',
   },
   {
-    id: 5,
-    name: 'Packaging',
-    description: 'Cups, lids, straws and other take-away supplies',
-    image: null,
+    id: 4,
+    code: 'SYR-004',
+    name: 'Syrup & Sauce',
+    description: 'Flavored syrups and sauces',
+    is_deleted: false,
     ingredient_count: 2,
     created_at: '2026-12-02T02:00:00.000Z',
   },
   {
-    id: 6,
-    name: 'Seasonal',
-    description: null,
-    image: null,
-    ingredient_count: 0,
+    id: 2,
+    code: 'TEA-002',
+    name: 'Tea & Powder',
+    description: 'Tea leaves and drink powders',
+    is_deleted: false,
+    ingredient_count: 3,
+    created_at: '2026-12-01T02:00:00.000Z',
+  },
+  {
+    id: 5,
+    code: 'TOP-005',
+    name: 'Toppings',
+    description: 'Pearls, jelly and other toppings',
+    is_deleted: false,
+    ingredient_count: 2,
     created_at: '2026-12-15T02:00:00.000Z',
   },
 ];
 
-export async function getMockCategories({ page = 1, limit = 10 } = {}) {
-  await new Promise((resolve) => setTimeout(resolve, 350));
+const wait = () => new Promise((resolve) => setTimeout(resolve, 350));
 
-  const total = MOCK_CATEGORIES.length;
+function byName(a, b) {
+  return a.name.localeCompare(b.name) || a.code.localeCompare(b.code);
+}
+
+// Same rule as the BE: first 3 letters of the name (accents removed), or CAT
+function makeCode(name, id) {
+  const letters = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^A-Za-z]/g, '')
+    .slice(0, 3)
+    .toUpperCase();
+  return `${letters || 'CAT'}-${String(id).padStart(3, '0')}`;
+}
+
+function findActive(id) {
+  const category = MOCK_CATEGORIES.find((item) => item.id === id && !item.is_deleted);
+  if (!category) {
+    throw new ApiError({ status: 404, message: 'Category not found' });
+  }
+  return category;
+}
+
+export async function getMockCategories({ page = 1, limit = 10 } = {}) {
+  await wait();
+
+  const active = MOCK_CATEGORIES.filter((category) => !category.is_deleted).sort(byName);
+  const total = active.length;
   const startIndex = (page - 1) * limit;
-  const paginatedItems = MOCK_CATEGORIES.slice(startIndex, startIndex + limit);
 
   return {
     success: true,
     message: 'Success',
-    data: paginatedItems,
+    data: active.slice(startIndex, startIndex + limit),
     meta: {
       page,
       limit,
@@ -71,66 +103,46 @@ export async function getMockCategories({ page = 1, limit = 10 } = {}) {
   };
 }
 
-function checkUniqueName(name, ignoredId) {
-  const isDuplicate = MOCK_CATEGORIES.some(
-    (category) => category.id !== ignoredId && category.name.toLowerCase() === name.toLowerCase()
-  );
-  if (isDuplicate) {
-    throw new ApiError({
-      status: 409,
-      message: 'Category name already exists',
-      errors: [{ field: 'name', message: 'Category name already exists' }],
-    });
-  }
-}
-
-//Create Category
 export async function createMockCategory({ name, description }) {
-  await new Promise((resolve) => setTimeout(resolve, 350));
-  checkUniqueName(name);
+  await wait();
 
+  const id = Math.max(0, ...MOCK_CATEGORIES.map((category) => category.id)) + 1;
   const category = {
-    id: Math.max(0, ...MOCK_CATEGORIES.map(({ id }) => id)) + 1,
+    id,
+    code: makeCode(name, id),
     name,
     description,
-    image: null,
+    is_deleted: false,
     ingredient_count: 0,
     created_at: new Date().toISOString(),
   };
   MOCK_CATEGORIES.push(category);
 
-  return { success: true, message: 'Success', data: category };
+  return { success: true, message: 'Category created', data: category };
 }
 
-//Update Category
 export async function updateMockCategory(id, { name, description }) {
-  await new Promise((resolve) => setTimeout(resolve, 350));
-  checkUniqueName(name, id);
+  await wait();
 
-  const index = MOCK_CATEGORIES.findIndex((category) => category.id === id);
-  if (index === -1) {
-    throw new ApiError({ status: 404, message: 'Category not found' });
-  }
-  MOCK_CATEGORIES[index] = { ...MOCK_CATEGORIES[index], name, description };
+  const category = findActive(id);
+  category.name = name;
+  category.description = description;
 
-  return { success: true, message: 'Success', data: MOCK_CATEGORIES[index] };
+  return { success: true, message: 'Category updated', data: category };
 }
 
-//Delete Category
+// Soft delete: the category and its active ingredients are marked deleted
 export async function deleteMockCategory(id) {
-  await new Promise((resolve) => setTimeout(resolve, 350));
+  await wait();
 
-  const index = MOCK_CATEGORIES.findIndex((category) => category.id === id);
-  if (index === -1) {
-    throw new ApiError({ status: 404, message: 'Category not found' });
-  }
-  if (MOCK_CATEGORIES[index].ingredient_count > 0) {
-    throw new ApiError({
-      status: 409,
-      message: 'Cannot delete category because it still contains ingredients',
-    });
-  }
-  MOCK_CATEGORIES.splice(index, 1);
+  const category = findActive(id);
+  const deletedIngredients = category.ingredient_count;
+  category.is_deleted = true;
+  category.ingredient_count = 0;
 
-  return { success: true, message: 'Category deleted', data: null };
+  return {
+    success: true,
+    message: 'Category deleted',
+    data: { id, deleted_ingredients: deletedIngredients },
+  };
 }
