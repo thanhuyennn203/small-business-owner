@@ -1,0 +1,39 @@
+info:
+  name: POST Stock COUNT
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/stock-counts"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          { "ingredient_id": 1, "counted_quantity": 0 }
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("COUNT sets the counted amount", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data[0].type).to.equal("COUNT");
+          expect(body.data[0].quantity).to.equal(0);
+          expect(body.data[0].reason).to.equal("daily_count");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
