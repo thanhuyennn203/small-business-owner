@@ -20,6 +20,9 @@ runtime:
           expect(body.success).to.equal(true);
           expect(body.data.ingredient.is_deleted).to.equal(true);
           expect(body.data.ingredient.quantity).to.equal(0);
+          expect(body.data.ingredient.last_quantity).to.equal(5);
+          expect(body.data.ingredient.deleted_at).to.be.a("string");
+          expect(body.data.ingredient.deleted_by_name).to.equal("Linh Tran");
           expect(body.data.transactions.length).to.equal(2);
 
           const transaction = body.data.transactions[0];

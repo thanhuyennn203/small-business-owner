@@ -10,6 +10,7 @@ import {
   update,
   remove,
   restore,
+  getAll,
   getById,
   getWithTransactions,
 } from "../src/services/ingredient.service.js";
@@ -262,6 +263,9 @@ test("Soft delete zero-stock ingredient without transaction", async () => {
   assert.equal(history.ingredient.is_deleted, true);
   assert.equal(history.ingredient.quantity, 0);
   assert.equal(history.transactions.length, 0);
+  assert.equal(history.ingredient.last_quantity, 0);
+  assert.ok(history.ingredient.deleted_at);
+  assert.equal(history.ingredient.deleted_by_name, "Linh Tran");
 });
 
 // Test 9: Reject repeated deletion
@@ -506,6 +510,9 @@ test("Rollback stock transaction when soft deletion fails", async () => {
 
   assert.equal(after.ingredient.is_deleted, false);
   assert.equal(after.ingredient.quantity, 5);
+  assert.equal(after.ingredient.last_quantity, null);
+  assert.equal(after.ingredient.deleted_at, null);
+  assert.equal(after.ingredient.deleted_by_name, null);
 
   assert.deepEqual(
     after.transactions.map((item) => item.id),
@@ -544,6 +551,91 @@ test("Rollback parent category when ingredient restoration fails", async () => {
   assert.equal(Boolean(categories[0].is_deleted), true);
   assert.equal(result.is_deleted, true);
   assert.equal(result.quantity, 0);
+});
+
+// Test 20: Verify deletion metadata throughout the ingredient lifecycle
+test("Track deletion metadata across delete and restore", async () => {
+  const ingredient = await makeIngredient("deletion_metadata", 5);
+  const id = String(ingredient.id);
+
+  const [users] = await pool.query("SELECT name FROM users WHERE id = ?", [
+    userId,
+  ]);
+
+  const userName = users[0].name;
+
+  // New ingredient has no deletion metadata
+  assert.equal(ingredient.last_quantity, null);
+  assert.equal(ingredient.deleted_at, null);
+  assert.equal(ingredient.deleted_by_name, null);
+
+  // Delete with positive stock
+  await remove(id, userId);
+
+  const deleted = await getById(id);
+
+  assert.equal(deleted.is_deleted, true);
+  assert.equal(deleted.quantity, 0);
+  assert.equal(deleted.last_quantity, 5);
+  assert.ok(deleted.deleted_at);
+  assert.equal(deleted.deleted_by_name, userName);
+
+  // Verify stored user ID
+  const [rows] = await pool.query(
+    "SELECT deleted_by FROM ingredients WHERE id = ?",
+    [ingredient.id],
+  );
+
+  assert.equal(rows[0].deleted_by, userId);
+
+  // Verify the Deleted list used by the frontend
+  const deletedList = await getAll({
+    is_deleted: "true",
+    search: ingredient.code,
+  });
+
+  assert.equal(deletedList.data.length, 1);
+  assert.equal(deletedList.data[0].id, ingredient.id);
+  assert.equal(deletedList.data[0].last_quantity, 5);
+  assert.ok(deletedList.data[0].deleted_at);
+  assert.equal(deletedList.data[0].deleted_by_name, userName);
+
+  // Verify deleted ingredient is hidden from active list
+  const activeList = await getAll({
+    search: ingredient.code,
+  });
+
+  assert.equal(activeList.data.length, 0);
+
+  // Restore and clear deletion metadata
+  const restored = await restore(id, userId);
+
+  assert.equal(restored.is_deleted, false);
+  assert.equal(restored.quantity, 0);
+  assert.equal(restored.last_quantity, null);
+  assert.equal(restored.deleted_at, null);
+  assert.equal(restored.deleted_by_name, null);
+
+  // Delete again with zero stock
+  await remove(id, userId);
+
+  const deletedAgain = await getById(id);
+
+  assert.equal(deletedAgain.is_deleted, true);
+  assert.equal(deletedAgain.last_quantity, 0);
+  assert.ok(deletedAgain.deleted_at);
+  assert.equal(deletedAgain.deleted_by_name, userName);
+
+  // No additional stock transaction for zero-stock deletion
+  const history = await getWithTransactions(id);
+
+  assert.equal(history.transactions.length, 2);
+
+  const outTransactions = history.transactions.filter(
+    (item) => item.type === "OUT",
+  );
+
+  assert.equal(outTransactions.length, 1);
 });
 // Clean up temporary test records
 after(async () => {

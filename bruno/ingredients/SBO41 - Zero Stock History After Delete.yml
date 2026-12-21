@@ -21,6 +21,9 @@ runtime:
           expect(body.data.ingredient.is_deleted).to.equal(true);
           expect(body.data.ingredient.quantity).to.equal(0);
           expect(body.data.transactions.length).to.equal(0);
+          expect(body.data.ingredient.last_quantity).to.equal(0);
+          expect(body.data.ingredient.deleted_at).to.be.a("string");
+          expect(body.data.ingredient.deleted_by_name).to.equal("Linh Tran");
         });
 
 settings:
