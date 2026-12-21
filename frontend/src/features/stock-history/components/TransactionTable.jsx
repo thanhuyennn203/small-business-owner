@@ -1,10 +1,12 @@
-import { Avatar, Empty, Space, Table } from 'antd';
+import { Avatar, Space, Table, Tooltip } from 'antd';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import {
   ALL_REASON_OPTIONS,
   getReasonLabel,
   HISTORY_SORT,
   SORT_ORDER,
+  TRANSACTION_TYPES,
   TRANSACTION_TYPE_OPTIONS,
 } from '../../../constants/stockTransaction';
 import { formatDateTime } from '../../../utils/formatDateTime';
@@ -30,7 +32,9 @@ export function TransactionTable({
   isLoading,
   ingredients,
   filters,
+  hasFilters,
   onFiltersChange,
+  onClearFilters,
   onPageChange,
 }) {
   const sortField = filters.sort ?? HISTORY_SORT.CREATED_AT;
@@ -42,7 +46,7 @@ export function TransactionTable({
       title: 'Date & time',
       dataIndex: 'createdAt',
       key: HISTORY_SORT.CREATED_AT,
-      width: 180,
+      width: 170,
       sorter: true,
       sortDirections: ['descend', 'ascend', 'descend'],
       sortOrder: getSortOrder(HISTORY_SORT.CREATED_AT),
@@ -70,16 +74,35 @@ export function TransactionTable({
       title: 'Type',
       dataIndex: 'type',
       key: 'type',
-      width: 100,
+      width: 105,
       filters: TRANSACTION_TYPE_OPTIONS.map((item) => ({ text: item.label, value: item.value })),
       filterMultiple: false,
       filteredValue: filters.type ? [filters.type] : null,
       render: (value) => <TransactionTypeTag type={value} />,
     },
     {
+      title: 'Quantity',
+      dataIndex: 'quantity',
+      key: 'quantity',
+      width: 120,
+      render: (value, record) => {
+        const formatted = formatQuantity(value, record.unit);
+        if (record.type === TRANSACTION_TYPES.COUNT) {
+          return (
+            <div className={styles.quantityCell}>
+              <span className={styles.strong}>{formatted}</span>
+              <span className={styles.quantityCaption}>Counted</span>
+            </div>
+          );
+        }
+        return <span className={styles.strong}>{formatted}</span>;
+      },
+    },
+    {
       title: 'Before',
       dataIndex: 'quantityBefore',
       key: 'quantityBefore',
+      width: 110,
       render: (value, record) => (
         <span className={styles.muted}>{formatQuantity(value, record.unit)}</span>
       ),
@@ -88,18 +111,21 @@ export function TransactionTable({
       title: 'After',
       dataIndex: 'quantityAfter',
       key: 'quantityAfter',
+      width: 110,
       render: (value, record) => formatQuantity(value, record.unit),
     },
     {
-      title: 'Difference',
+      title: 'Change',
       dataIndex: 'difference',
       key: 'difference',
+      width: 120,
       render: (value, record) => <SignedQuantity value={value} unit={record.unit} />,
     },
     {
       title: 'Reason',
       dataIndex: 'reason',
       key: 'reason',
+      width: 125,
       filters: ALL_REASON_OPTIONS.map((item) => ({ text: item.label, value: item.value })),
       filterMultiple: false,
       filteredValue: filters.reason ? [filters.reason] : null,
@@ -109,8 +135,15 @@ export function TransactionTable({
       title: 'Note',
       dataIndex: 'note',
       key: 'note',
-      ellipsis: true,
-      render: (value) => <span className={styles.muted}>{value || '—'}</span>,
+      ellipsis: { showTitle: false },
+      render: (value) =>
+        value ? (
+          <Tooltip placement="topLeft" title={value}>
+            <span className={styles.muted}>{value}</span>
+          </Tooltip>
+        ) : (
+          <span className={styles.muted}>—</span>
+        ),
     },
     {
       title: 'Recorded by',
@@ -155,9 +188,21 @@ export function TransactionTable({
       columns={columns}
       dataSource={transactions}
       loading={isLoading}
-      scroll={{ x: 1100 }}
+      scroll={{ x: 1260 }}
       onChange={handleChange}
-      locale={{ emptyText: <Empty description="No transactions found" /> }}
+      locale={{
+        emptyText: (
+          <EmptyState
+            description={
+              hasFilters
+                ? 'No stock transactions match the current selection.'
+                : 'No stock transactions found.'
+            }
+            actionText={hasFilters ? 'Clear filters' : undefined}
+            onAction={hasFilters ? onClearFilters : undefined}
+          />
+        ),
+      }}
       pagination={{
         current: meta.page,
         pageSize: meta.limit,

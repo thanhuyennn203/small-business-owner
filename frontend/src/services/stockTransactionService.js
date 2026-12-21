@@ -9,6 +9,7 @@ import apiClient from './apiClient';
 import {
   createMockStockCounts,
   createMockStockTransactions,
+  getMockIngredientById,
   getMockIngredients,
   getMockTransactions,
 } from './mock/stockMock';
@@ -49,6 +50,7 @@ export function mapIngredient(raw) {
     unit: raw.unit,
     minimumStock: Number(raw.minimum_stock),
     status: raw.status,
+    isDeleted: Boolean(raw.is_deleted),
   };
 }
 
@@ -100,6 +102,15 @@ export async function getStockIngredients() {
 
   const items = Array.isArray(payload?.data) ? payload.data : [];
   return items.map(mapIngredient);
+}
+
+/** Single ingredient lookup (GET /api/ingredients/:id), works for soft-deleted items too. */
+export async function getStockIngredientById(id) {
+  const payload = USE_MOCK
+    ? await getMockIngredientById(id)
+    : await apiClient.get(`${API_ENDPOINTS.INGREDIENTS}/${id}`);
+
+  return payload?.data ? mapIngredient(payload.data) : null;
 }
 
 /**
