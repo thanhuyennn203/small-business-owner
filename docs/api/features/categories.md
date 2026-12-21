@@ -6,13 +6,14 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 
-| Endpoint | Body / Query | Notes |
-| :---- | :---- | :---- |
-| `GET /api/categories` | `is_deleted` (default `false`) | No pagination. `is_deleted=true` returns only deleted categories (Trash screen) |
-| `POST /api/categories` | `{ name, description }` | `201`. The server generates `code` |
-| `PUT /api/categories/:id` | `{ name, description }` | Full update. `404` if not found, `400` if deleted. `code` is ignored |
-| `DELETE /api/categories/:id` | — | Soft delete, also soft-deletes its active ingredients. `404` if not found or already deleted |
-| `PATCH /api/categories/:id/restore` | — | Restores the category only. `404` if not found, `400` if not deleted |
+| Endpoint                            | Body / Query                                                                            | Notes                                                                                                                                                                                                   |
+| :---------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/categories`               | `is_deleted` (default `false`), `page` (default `1`), `limit` (default `10`, max `100`) | Paginated list. `is_deleted=true` returns only deleted categories (Trash screen)                                                                                                                        |
+| `GET /api/categories/:id`           | —                                                                                       | Category details with its active ingredients (`id`, `code`, `name`, `quantity`, `unit`, `minimum_stock`), sorted by name. Works for a deleted category too (`ingredients` is empty). `404` if not found |
+| `POST /api/categories`              | `{ name, description }`                                                                 | `201`. The server generates `code`                                                                                                                                                                      |
+| `PUT /api/categories/:id`           | `{ name, description }`                                                                 | Full update. `404` if not found, `400` if deleted. `code` is ignored                                                                                                                                    |
+| `DELETE /api/categories/:id`        | —                                                                                       | Soft delete, also soft-deletes its active ingredients. `404` if not found or already deleted                                                                                                            |
+| `PATCH /api/categories/:id/restore` | —                                                                                       | Restores the category only. `404` if not found, `400` if not deleted                                                                                                                                    |
 
 `image` (column in `schema.sql`) is not part of v1: no endpoint accepts it.
 
@@ -24,19 +25,21 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 4. The code needs the new row id, so `POST` runs in one DB transaction: insert with a temporary code (`TMP-` + 16 random hex characters), then update it to the final code.
 5. `code` **never changes**: not by `PUT`, and not when the name changes. Clients cannot send it.
 6. `description` is optional. An empty string or a missing value is saved as `NULL`. `PUT` is a full update: a missing `description` sets it to `NULL`.
-7. `GET /api/categories` is sorted by `name` A to Z (exception to the "newest first" default in conventions §4). It feeds dropdowns, filters and the Trash screen.
-8. `ingredient_count` counts **active** ingredients only (`is_deleted = false`). A deleted category always has `0`.
-9. **Delete** runs in one DB transaction: lock the category, then lock its active ingredients in ascending `id`. For each ingredient: if `quantity > 0`, write an `OUT` row with `reason` `deleted` (note `Deleted with category <code>`) and set the quantity to 0; then mark it deleted. Ingredients that were already deleted stay as they were. At the end mark the category deleted. Response `data`: `{ id, deleted_ingredients }`.
-10. **Restore** brings back the category only. Its ingredients stay deleted; restore them one by one from the Trash screen. (Restoring an ingredient also restores its category, see ingredients.md.)
-11. A deleted category cannot be edited (`400` `Category is deleted`) and cannot be chosen for an ingredient (`400`).
-12. Rows are never physically deleted. There is no `409` for categories any more: names may repeat and deleting never gets blocked.
-13. Lock order is category first, then ingredients, in every request that touches both (conventions §6).
+7. `GET /api/categories` is paginated (`page` default `1`, `limit` default `10`, max `100`) and sorted by `name` A to Z (exception to the "newest first" default in conventions §4). It feeds dropdowns, filters and the Trash screen.
+8. `GET /api/categories/:id` returns the category object plus `ingredients`: its active ingredients only, sorted by `name` A to Z. A deleted category can still be read (for the Trash screen); its `ingredients` is `[]` and `ingredient_count` is `0`.
+9. `ingredient_count` counts **active** ingredients only (`is_deleted = false`). A deleted category always has `0`.
+10. **Delete** runs in one DB transaction: lock the category, then lock its active ingredients in ascending `id`. For each ingredient: if `quantity > 0`, write an `OUT` row with `reason` `deleted` (note `Deleted with category <code>`) and set the quantity to 0; then mark it deleted. Ingredients that were already deleted stay as they were. At the end mark the category deleted. Response `data`: `{ id, deleted_ingredients }`.
+11. **Restore** brings back the category only. Its ingredients stay deleted; restore them one by one from the Trash screen. (Restoring an ingredient also restores its category, see ingredients.md.)
+12. A deleted category cannot be edited (`400` `Category is deleted`) and cannot be chosen for an ingredient (`400`).
+13. Rows are never physically deleted. There is no `409` for categories any more: names may repeat and deleting never gets blocked.
+14. Lock order is category first, then ingredients, in every request that touches both (conventions §6).
+15. `created_at` is set when the category is created. `updated_at` equals `created_at` for a new category and updates automatically whenever the category is edited, deleted, or restored.
 
 FE note: every delete needs a confirmation dialog. For a category it must say that its ingredients will be deleted too and their stock cleared.
 
 ## Responses
 
-Category object: `id`, `code`, `name`, `description`, `is_deleted`, `ingredient_count`.
+Category object: `id`, `code`, `name`, `description`, `is_deleted`, `created_at`, `updated_at`, `ingredient_count`.
 
 `GET /api/categories` → `200`
 
@@ -45,31 +48,107 @@ Category object: `id`, `code`, `name`, `description`, `is_deleted`, `ingredient_
   "success": true,
   "message": "Success",
   "data": [
-    { "id": 1, "code": "COF-001", "name": "Coffee", "description": "Beans and ground coffee", "is_deleted": false, "ingredient_count": 2 },
-    { "id": 3, "code": "DAI-003", "name": "Dairy", "description": null, "is_deleted": false, "ingredient_count": 3 }
-  ]
+    {
+      "id": 6,
+      "code": "BAK-006",
+      "name": "Bakery Updated",
+      "description": "Updated description",
+      "is_deleted": false,
+      "created_at": "2026-12-21T07:24:15.000Z",
+      "updated_at": "2026-12-21T10:52:07.000Z",
+      "ingredient_count": 0
+    },
+    {
+      "id": 1,
+      "code": "COF-001",
+      "name": "Coffee",
+      "description": "Whole beans and ground coffee",
+      "is_deleted": false,
+      "created_at": "2026-12-21T07:24:15.000Z",
+      "updated_at": "2026-12-21T07:24:15.000Z",
+      "ingredient_count": 1
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 7,
+    "totalPages": 1
+  }
 }
 ```
 
-`POST /api/categories` → `201`, message `Category created`. A new category has `ingredient_count: 0`.
+`POST /api/categories` → `201`, message `Category created successfully`. A new category has `ingredient_count: 0`, and `updated_at` equals `created_at`.
 
 ```json
 {
   "success": true,
-  "message": "Category created",
-  "data": { "id": 8, "code": "SYR-008", "name": "Syrup", "description": null, "is_deleted": false, "ingredient_count": 0 }
+  "message": "Category created successfully",
+  "data": {
+    "id": 9,
+    "code": "GRE-009",
+    "name": "Green tea test",
+    "description": "Test create category",
+    "is_deleted": false,
+    "ingredient_count": 0,
+    "created_at": "2026-12-21T11:06:08.000Z",
+    "updated_at": "2026-12-21T11:06:08.000Z"
+  }
 }
 ```
 
-`PUT /api/categories/:id` → `200`, message `Category updated`, `data` is the updated category.
+`PUT /api/categories/:id` → `200`, message `Category updated successfully`, `data` is the updated category (with `ingredients`)
+
+```json
+{
+  "success": true,
+  "message": "Category updated successfully",
+  "data": {
+    "id": 6,
+    "code": "BAK-006",
+    "name": "Bakery new",
+    "description": "Updated description",
+    "is_deleted": false,
+    "created_at": "2026-12-21T07:24:15.000Z",
+    "updated_at": "2026-12-21T11:07:19.000Z",
+    "ingredient_count": 0,
+    "ingredients": []
+  }
+}
+```
 
 `DELETE /api/categories/:id` → `200`
 
 ```json
-{ "success": true, "message": "Category deleted", "data": { "id": 4, "deleted_ingredients": 3 } }
+{
+  "success": true,
+  "message": "Category deleted successfully",
+  "data": {
+    "id": 6,
+    "deleted_ingredients": 0
+  }
+}
 ```
 
-`PATCH /api/categories/:id/restore` → `200`, message `Category restored`, `data` is the category (`is_deleted: false`, `ingredient_count: 0` until ingredients are restored).
+`PATCH /api/categories/:id/restore` → `200`, message `Category restored successfully`, `data` is the category (`is_deleted: false`, `ingredient_count: 0`, `ingredients: []` until ingredients are restored).
+
+```json
+{
+  "success": true,
+  "message": "Category restored successfully",
+  "data": {
+    "id": 7,
+    "code": "OLD-007",
+    "name": "Old Supplies",
+    "description": "Already deleted: use it to test trash and restore",
+    "is_deleted": false,
+    "created_at": "2026-12-21T07:24:15.000Z",
+    "updated_at": "2026-12-21T11:15:50.000Z",
+    "ingredient_count": 0,
+    "ingredients": []
+  }
+}
+```
 
 Error examples:
 
@@ -85,14 +164,22 @@ Unknown or already deleted (`DELETE`) → `404`
 { "success": false, "message": "Category not found" }
 ```
 
+`PATCH restore` on an active category → `400`
+
+```json
+{ "success": false, "message": "Category is not deleted" }
+```
+
 ## Validation
 
-| Field | Rule | Error message |
-| :---- | :---- | :---- |
-| `name` | Required, string, 1 to 100 characters after trim | Category name is required / Category name must be at most 100 characters |
-| `description` | Optional, string, max 255 characters | Description must be at most 255 characters |
-| `:id` | Positive integer | Category id must be an integer |
-| `is_deleted` (query) | `true` or `false` | is_deleted must be true or false |
+| Field                | Rule                                             | Error message                                                            |
+| :------------------- | :----------------------------------------------- | :----------------------------------------------------------------------- |
+| `name`               | Required, string, 1 to 100 characters after trim | Category name is required / Category name must be at most 100 characters |
+| `description`        | Optional, string, max 255 characters             | Description must be at most 255 characters                               |
+| `:id`                | Positive integer                                 | Id must be a positive integer integer                                           |
+| `is_deleted` (query) | `true` or `false`                                | is_deleted must be true or false                                         |
+| `page` (query)       | Optional, positive integer                       | page must be a positive integer                                          |
+| `limit` (query)      | Optional, integer 1 to 100                       | limit must be an integer between 1 and 100                               |
 
 Validation errors use `400` with `errors[]` (conventions §2).
 
@@ -110,7 +197,7 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Restore an ingredient while its category is deleted → the category is restored too (see ingredients.md).
 - Delete a category while another request creates an ingredient in it → one of them fails cleanly (`400` or success first), never `500`, never an active ingredient in a deleted category.
 - Two requests delete the same category at once → one `200`, one `404`.
-- No categories yet → `GET` returns `200` with `data: []`.
+- No categories yet → `GET` returns `200` with `data: []` and `meta: { page: 1, limit: 10, total: 0, totalPages: 0 }`.
 
 ## Test cases
 
