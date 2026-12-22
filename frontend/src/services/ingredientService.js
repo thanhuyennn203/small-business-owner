@@ -1,6 +1,8 @@
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
+import { STOCK_STATUS } from '../constants/stockStatus';
 import apiClient, { ApiError } from './apiClient';
+import { notifyInventoryChanged } from './inventoryEvents';
 import {
   createMockIngredient,
   createMockIngredients,
@@ -30,45 +32,68 @@ export async function getIngredients({
   page = DEFAULT_PAGE,
   limit = DEFAULT_LIMIT,
   is_deleted = false,
+  status,
 } = {}) {
   const payload = USE_MOCK
-    ? await getMockIngredients({ page, limit, is_deleted })
+    ? await getMockIngredients({ page, limit, is_deleted, status })
     : await apiClient.get(API_ENDPOINTS.INGREDIENTS, {
         params: {
           page,
           limit,
           is_deleted,
+          status,
         },
       });
   return normalizeList(payload, page, limit);
 }
 
-export async function createIngredient(ingredient) {
-  if (USE_MOCK) return createMockIngredient(ingredient);
+export async function getInventoryAlertCount() {
+  const [outOfStock, lowStock] = await Promise.all([
+    getIngredients({ limit: 1, status: STOCK_STATUS.OUT_OF_STOCK }),
+    getIngredients({ limit: 1, status: STOCK_STATUS.LOW_STOCK }),
+  ]);
 
-  return apiClient.post(API_ENDPOINTS.INGREDIENTS, ingredient);
+  return outOfStock.meta.total + lowStock.meta.total;
+}
+
+export async function createIngredient(ingredient) {
+  const result = USE_MOCK
+    ? await createMockIngredient(ingredient)
+    : await apiClient.post(API_ENDPOINTS.INGREDIENTS, ingredient);
+  notifyInventoryChanged();
+  return result;
 }
 
 export async function updateIngredient(id, ingredient) {
-  if (USE_MOCK) return updateMockIngredient(id, ingredient);
-
-  return apiClient.put(`${API_ENDPOINTS.INGREDIENTS}/${id}`, ingredient);
+  const result = USE_MOCK
+    ? await updateMockIngredient(id, ingredient)
+    : await apiClient.put(`${API_ENDPOINTS.INGREDIENTS}/${id}`, ingredient);
+  notifyInventoryChanged();
+  return result;
 }
 
 export async function deleteIngredient(id) {
-  if (USE_MOCK) return deleteMockIngredient(id);
-
-  return apiClient.delete(`${API_ENDPOINTS.INGREDIENTS}/${id}`);
+  const result = USE_MOCK
+    ? await deleteMockIngredient(id)
+    : await apiClient.delete(`${API_ENDPOINTS.INGREDIENTS}/${id}`);
+  notifyInventoryChanged();
+  return result;
 }
 
 export async function restoreIngredient(id) {
-  if (USE_MOCK) return restoreMockIngredient(id);
-
-  return apiClient.patch(`${API_ENDPOINTS.INGREDIENTS}/${id}/restore`);
+  const result = USE_MOCK
+    ? await restoreMockIngredient(id)
+    : await apiClient.patch(`${API_ENDPOINTS.INGREDIENTS}/${id}/restore`);
+  notifyInventoryChanged();
+  return result;
 }
 
 export async function createIngredients(ingredients) {
-  if (USE_MOCK) return createMockIngredients(ingredients);
+  if (USE_MOCK) {
+    const result = await createMockIngredients(ingredients);
+    notifyInventoryChanged();
+    return result;
+  }
 
   const createdIngredients = [];
   for (const [index, ingredient] of ingredients.entries()) {
@@ -89,10 +114,12 @@ export async function createIngredients(ingredients) {
 
       requestError.partialData = createdIngredients;
       requestError.failedIndex = index;
+      if (createdIngredients.length > 0) notifyInventoryChanged();
       throw requestError;
     }
   }
 
+  if (createdIngredients.length > 0) notifyInventoryChanged();
   return {
     success: true,
     message: createdIngredients.length === 1 ? 'Ingredient created' : 'Ingredients created',

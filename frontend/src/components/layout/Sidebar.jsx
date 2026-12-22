@@ -2,11 +2,35 @@ import { Layout, Menu, Typography } from 'antd';
 import { CoffeeOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MENU_ITEMS } from '../../constants/menuItems.jsx';
+import { ROUTES } from '../../constants/routes';
+import { useInventoryAlertCount } from '../../features/inventory/hooks/useInventoryAlertCount';
 import styles from './Sidebar.module.css';
 
 export function Sidebar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const inventoryAlertCount = useInventoryAlertCount();
+  const menuItems = MENU_ITEMS.map((item) =>
+    item.key === ROUTES.INVENTORY
+      ? {
+          ...item,
+          label: (
+            <span className={styles.menuItemLabel}>
+              <span>Inventory</span>
+              {inventoryAlertCount > 0 && (
+                <span
+                  className={styles.inventoryAlertCount}
+                  aria-label={`${inventoryAlertCount} ingredients need restocking`}
+                  title={`${inventoryAlertCount} ingredients need restocking`}
+                >
+                  {inventoryAlertCount}
+                </span>
+              )}
+            </span>
+          ),
+        }
+      : item
+  );
 
   return (
     <Layout.Sider
@@ -33,7 +57,7 @@ export function Sidebar() {
         className={styles['sidebar-menu']}
         mode="inline"
         selectedKeys={[pathname]}
-        items={MENU_ITEMS}
+        items={menuItems}
         onClick={({ key }) => navigate(key)}
       />
     </Layout.Sider>

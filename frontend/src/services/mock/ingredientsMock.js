@@ -323,11 +323,16 @@ export async function getMockIngredients({
   page = 1,
   limit = 10,
   is_deleted = false,
+  status,
 } = {}) {
   await delay();
 
   const filteredIngredients = ingredients
-    .filter((ingredient) => ingredient.is_deleted === Boolean(is_deleted))
+    .filter(
+      (ingredient) =>
+        ingredient.is_deleted === Boolean(is_deleted) &&
+        (status === undefined || ingredient.status === status)
+    )
     .sort((first, second) => new Date(second.created_at) - new Date(first.created_at));
 
   const total = filteredIngredients.length;
