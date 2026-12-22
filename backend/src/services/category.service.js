@@ -44,9 +44,9 @@ export const getAll = async ({ isDeleted = false, page = 1, limit = 10 } = {}) =
   };
 };
 
-export const getById = async (id) => {
+export const getById = async (id, db = pool) => {
   // Detail also works for deleted categories, so there is no is_deleted filter here
-  const [found] = await pool.query(
+  const [found] = await db.query(
     `SELECT c.id, c.code, c.name, c.description, c.is_deleted,
           c.created_at, c.updated_at,
           COUNT(i.id) AS ingredient_count
@@ -58,7 +58,7 @@ export const getById = async (id) => {
   );
   if (!found[0]) throw new AppError("Category not found", 404);
 
-  const [ingredients] = await pool.query(
+  const [ingredients] = await db.query(
     `SELECT id, code, name, quantity, unit, minimum_stock
      FROM ingredients
      WHERE category_id = ? AND is_deleted = false
@@ -110,19 +110,36 @@ export const create = async ({ name, description }) => {
 };
 
 export const update = async (id, { name, description }) => {
-  const [rows] = await pool.query(
-    "SELECT id, is_deleted FROM categories WHERE id = ?",
-    [id],
-  );
-  if (!rows[0]) throw new AppError("Category not found", 404);
-  if (rows[0].is_deleted) throw new AppError("Category is deleted", 400);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
 
-  // code never changes, so it is not in the SET list
-  await pool.query(
-    "UPDATE categories SET name = ?, description = ? WHERE id = ?",
-    [name, description, id],
-  );
-  return getById(id);
+    // Lock the category row to prevent concurrent soft-delete before this update completes
+    const [rows] = await conn.query(
+      "SELECT id, is_deleted FROM categories WHERE id = ? FOR UPDATE",
+      [id],
+    );
+    if (!rows[0]) throw new AppError("Category not found", 404);
+    if (rows[0].is_deleted) throw new AppError("Category is deleted", 400);
+
+    // code never changes, so it is not in the SET list
+    await conn.query(
+      `UPDATE categories
+       SET name = ?, description = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [name, description, id],
+    );
+
+    // Read updated details inside the same transaction before releasing the row lock
+    const updated = await getById(id, conn);
+    await conn.commit();
+    return updated;
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
 };
 
 export const remove = async (id, userId) => {
@@ -130,14 +147,15 @@ export const remove = async (id, userId) => {
   try {
     await conn.beginTransaction();
 
-    // Lock order: category first, then its ingredients by ascending id
+    // Lock order: category first, then its active ingredients by ascending id
     const [cats] = await conn.query(
       "SELECT id, code, is_deleted FROM categories WHERE id = ? FOR UPDATE",
       [id],
     );
     // Unknown or already deleted -> 404 (doc)
-    if (!cats[0] || cats[0].is_deleted)
+    if (!cats[0] || cats[0].is_deleted) {
       throw new AppError("Category not found", 404);
+    }
 
     const [ingredients] = await conn.query(
       `SELECT id, quantity FROM ingredients
@@ -147,7 +165,10 @@ export const remove = async (id, userId) => {
     );
 
     for (const ing of ingredients) {
-      if (Number(ing.quantity) > 0) {
+      const quantity = Number(ing.quantity);
+
+      // Clear remaining stock with a 'deleted' OUT transaction when stock > 0
+      if (quantity > 0) {
         await conn.query(
           `INSERT INTO stock_transactions
              (ingredient_id, user_id, type, quantity, quantity_before, quantity_after, reason, note)
@@ -155,21 +176,33 @@ export const remove = async (id, userId) => {
           [
             ing.id,
             userId,
-            ing.quantity,
-            ing.quantity,
+            quantity,
+            quantity,
             `Deleted with category ${cats[0].code}`,
           ],
         );
       }
+
+      // Soft-delete active ingredient and record SBO-41 deletion metadata
+      await conn.query(
+        `UPDATE ingredients
+         SET last_quantity = ?,
+             deleted_at = CURRENT_TIMESTAMP,
+             deleted_by = ?,
+             quantity = 0,
+             is_deleted = true,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [quantity, userId, ing.id],
+      );
     }
 
     await conn.query(
-      "UPDATE ingredients SET is_deleted = true, quantity = 0 WHERE category_id = ? AND is_deleted = false",
+      `UPDATE categories
+       SET is_deleted = true, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
       [id],
     );
-    await conn.query("UPDATE categories SET is_deleted = true WHERE id = ?", [
-      id,
-    ]);
 
     await conn.commit();
     return { id, deleted_ingredients: ingredients.length };
@@ -182,16 +215,36 @@ export const remove = async (id, userId) => {
 };
 
 export const restore = async (id) => {
-  const [rows] = await pool.query(
-    "SELECT id, is_deleted FROM categories WHERE id = ?",
-    [id],
-  );
-  if (!rows[0]) throw new AppError("Category not found", 404);
-  if (!rows[0].is_deleted) throw new AppError("Category is not deleted", 400);
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
 
-  // Restores the category only, NOT its ingredients
-  await pool.query("UPDATE categories SET is_deleted = false WHERE id = ?", [
-    id,
-  ]);
-  return getById(id);
+    // Lock the category row so only one concurrent restore request can succeed
+    const [rows] = await conn.query(
+      "SELECT id, is_deleted FROM categories WHERE id = ? FOR UPDATE",
+      [id],
+    );
+    if (!rows[0]) throw new AppError("Category not found", 404);
+    if (!rows[0].is_deleted) {
+      throw new AppError("Category is not deleted", 400);
+    }
+
+    // Restores the category only, NOT its soft-deleted ingredients
+    await conn.query(
+      `UPDATE categories
+       SET is_deleted = false, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [id],
+    );
+
+    // Read restored details inside the same transaction before releasing the row lock
+    const restored = await getById(id, conn);
+    await conn.commit();
+    return restored;
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
 };
