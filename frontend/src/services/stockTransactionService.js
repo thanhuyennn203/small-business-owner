@@ -6,6 +6,7 @@ import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
 import { TRANSACTION_TYPES } from '../constants/stockTransaction';
 import apiClient from './apiClient';
+import { notifyInventoryChanged } from './inventoryEvents';
 import {
   createMockStockCounts,
   createMockStockTransactions,
@@ -140,6 +141,7 @@ export async function saveStockItems(type, items) {
       : await apiClient.post(API_ENDPOINTS.STOCK_TRANSACTIONS, body);
   }
 
+  notifyInventoryChanged();
   return {
     message: payload?.message,
     data: (payload?.data ?? []).map(mapTransaction),

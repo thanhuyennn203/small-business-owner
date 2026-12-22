@@ -3,6 +3,7 @@ import { getStockStatus } from '../../utils/stockHelpers';
 import { MOCK_CATEGORIES } from './categoriesMock';
 
 const MOCK_DELAY_MS = 350;
+const MOCK_USER_NAME = 'Mock Owner';
 const categoriesById = new Map(MOCK_CATEGORIES.map((category) => [category.id, category]));
 const stockTransactions = [];
 let nextTransactionId = 1;
@@ -254,7 +255,7 @@ function recordStockTransaction(
     note,
     status: ingredient.status,
     created_at: createdAt,
-    user_name: 'Mock Owner',
+    user_name: MOCK_USER_NAME,
   });
 }
 
@@ -322,11 +323,17 @@ function validateIngredients(rows) {
 export async function getMockIngredients({
   page = 1,
   limit = 10,
+  is_deleted = false,
+  status,
 } = {}) {
   await delay();
 
   const filteredIngredients = ingredients
-    .filter((ingredient) => !ingredient.is_deleted)
+    .filter(
+      (ingredient) =>
+        ingredient.is_deleted === Boolean(is_deleted) &&
+        (status === undefined || ingredient.status === status)
+    )
     .sort((first, second) => new Date(second.created_at) - new Date(first.created_at));
 
   const total = filteredIngredients.length;
@@ -338,28 +345,6 @@ export async function getMockIngredients({
     data: filteredIngredients
       .slice(startIndex, startIndex + limit)
       .map((ingredient) => ({ ...ingredient })),
-    meta: {
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
-    },
-  };
-}
-
-export async function getMockIngredientTransactions(id, { page = 1, limit = 10 } = {}) {
-  await delay();
-
-  const filteredTransactions = stockTransactions.filter(
-    (transaction) => transaction.ingredient_id === Number(id)
-  );
-  const total = filteredTransactions.length;
-  const startIndex = (page - 1) * limit;
-
-  return {
-    success: true,
-    message: 'Success',
-    data: filteredTransactions.slice(startIndex, startIndex + limit).map((item) => ({ ...item })),
     meta: {
       page,
       limit,
@@ -413,4 +398,114 @@ export async function createMockIngredients(rows) {
 export async function createMockIngredient(row) {
   const payload = await createMockIngredients([row]);
   return { ...payload, data: payload.data[0] };
+}
+
+export async function updateMockIngredient(id, values) {
+  await delay();
+  const ingredient = ingredients.find((item) => item.id === Number(id));
+  if (!ingredient) throw new ApiError({ status: 404, message: 'Ingredient not found.' });
+  if (ingredient.is_deleted) {
+    throw new ApiError({ status: 400, message: 'Ingredient is deleted.' });
+  }
+
+  const name = typeof values.name === 'string' ? values.name.trim() : '';
+  const categoryId = Number(values.category_id);
+  const unit = typeof values.unit === 'string' ? values.unit.trim() : '';
+  const minimumStock = Number(values.minimum_stock);
+  const category = categoriesById.get(categoryId);
+  const errors = [];
+
+  if (!name) errors.push({ field: 'name', message: 'Ingredient name is required.' });
+  else if (name.length > 150) {
+    errors.push({ field: 'name', message: 'Ingredient name must be at most 150 characters.' });
+  }
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    errors.push({ field: 'category_id', message: 'Category is required.' });
+  } else if (!category) {
+    errors.push({ field: 'category_id', message: 'Category not found.' });
+  } else if (category.is_deleted) {
+    errors.push({ field: 'category_id', message: 'Category is deleted.' });
+  }
+  if (!unit) errors.push({ field: 'unit', message: 'Unit is required.' });
+  else if (unit.length > 20) {
+    errors.push({ field: 'unit', message: 'Unit must be at most 20 characters.' });
+  }
+  if (!Number.isFinite(minimumStock) || minimumStock < 0 || !hasAtMostTwoDecimals(minimumStock)) {
+    errors.push({ field: 'minimum_stock', message: 'Minimum stock must be 0 or greater.' });
+  }
+  if (errors.length) {
+    throw new ApiError({ status: 400, message: 'Review the highlighted fields.', errors });
+  }
+
+  if (ingredient.category_id !== categoryId) {
+    const previousCategory = categoriesById.get(ingredient.category_id);
+    if (previousCategory) {
+      previousCategory.ingredient_count = Math.max(0, previousCategory.ingredient_count - 1);
+    }
+    category.ingredient_count += 1;
+  }
+
+  ingredient.name = name;
+  ingredient.category_id = categoryId;
+  ingredient.category_name = category.name;
+  ingredient.unit = unit;
+  ingredient.minimum_stock = minimumStock;
+  ingredient.status = getStockStatus(ingredient.quantity, minimumStock).key;
+  ingredient.updated_at = new Date().toISOString();
+
+  return { success: true, message: 'Ingredient updated', data: { ...ingredient } };
+}
+
+export async function deleteMockIngredient(id) {
+  await delay();
+  const ingredient = ingredients.find((item) => item.id === Number(id));
+  if (!ingredient || ingredient.is_deleted) {
+    throw new ApiError({ status: 404, message: 'Ingredient not found.' });
+  }
+
+  const before = ingredient.quantity;
+  const deletedAt = new Date().toISOString();
+  ingredient.last_quantity = before;
+  ingredient.deleted_at = deletedAt;
+  ingredient.deleted_by_name = MOCK_USER_NAME;
+  if (before > 0) {
+    ingredient.quantity = 0;
+    ingredient.status = getStockStatus(0, ingredient.minimum_stock).key;
+    recordStockTransaction(ingredient, {
+      type: 'OUT',
+      quantity: before,
+      before,
+      after: 0,
+      reason: 'deleted',
+      note: 'Deleted ingredient',
+      createdAt: deletedAt,
+    });
+  }
+  const category = categoriesById.get(ingredient.category_id);
+  if (category) category.ingredient_count = Math.max(0, category.ingredient_count - 1);
+  ingredient.is_deleted = true;
+  ingredient.updated_at = deletedAt;
+
+  return { success: true, message: 'Ingredient deleted', data: { id: ingredient.id } };
+}
+
+export async function restoreMockIngredient(id) {
+  await delay();
+  const ingredient = ingredients.find((item) => item.id === Number(id));
+  if (!ingredient) throw new ApiError({ status: 404, message: 'Ingredient not found.' });
+  if (!ingredient.is_deleted) {
+    throw new ApiError({ status: 400, message: 'Ingredient is not deleted.' });
+  }
+
+  const category = categoriesById.get(ingredient.category_id);
+  if (category) {
+    category.is_deleted = false;
+    category.ingredient_count += 1;
+  }
+  ingredient.is_deleted = false;
+  ingredient.quantity = 0;
+  ingredient.status = getStockStatus(0, ingredient.minimum_stock).key;
+  ingredient.updated_at = new Date().toISOString();
+
+  return { success: true, message: 'Ingredient restored', data: { ...ingredient } };
 }
