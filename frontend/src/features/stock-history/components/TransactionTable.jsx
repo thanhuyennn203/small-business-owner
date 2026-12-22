@@ -2,12 +2,10 @@ import { Avatar, Space, Table, Tooltip } from 'antd';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import {
-  ALL_REASON_OPTIONS,
   getReasonLabel,
   HISTORY_SORT,
   SORT_ORDER,
   TRANSACTION_TYPES,
-  TRANSACTION_TYPE_OPTIONS,
 } from '../../../constants/stockTransaction';
 import { formatDateTime } from '../../../utils/formatDateTime';
 import { formatQuantity } from '../../../utils/formatNumber';
@@ -30,7 +28,6 @@ export function TransactionTable({
   transactions,
   meta,
   isLoading,
-  ingredients,
   filters,
   hasFilters,
   onFiltersChange,
@@ -38,7 +35,7 @@ export function TransactionTable({
   onPageChange,
 }) {
   const sortField = filters.sort ?? HISTORY_SORT.CREATED_AT;
-  const sortOrder = TO_ANTD_ORDER[filters.order ?? SORT_ORDER.DESC];
+  const sortOrder = TO_ANTD_ORDER[filters.order ?? SORT_ORDER.DESC] ?? 'descend';
   const getSortOrder = (field) => (sortField === field ? sortOrder : null);
 
   const columns = [
@@ -48,21 +45,18 @@ export function TransactionTable({
       key: HISTORY_SORT.CREATED_AT,
       width: 170,
       sorter: true,
-      sortDirections: ['descend', 'ascend', 'descend'],
+      sortDirections: ['descend', 'ascend'],
       sortOrder: getSortOrder(HISTORY_SORT.CREATED_AT),
       render: (value) => <span className={styles.muted}>{formatDateTime(value)}</span>,
     },
     {
       title: 'Ingredient',
       dataIndex: 'ingredientName',
-      key: 'ingredientId',
+      key: HISTORY_SORT.INGREDIENT_NAME,
       width: 190,
       sorter: true,
+      sortDirections: ['ascend', 'descend'],
       sortOrder: getSortOrder(HISTORY_SORT.INGREDIENT_NAME),
-      filters: ingredients.map((item) => ({ text: item.name, value: item.id })),
-      filterSearch: true,
-      filterMultiple: false,
-      filteredValue: filters.ingredientId ? [filters.ingredientId] : null,
       render: (value, record) => (
         <>
           <span className={styles.strong}>{value}</span>
@@ -75,9 +69,6 @@ export function TransactionTable({
       dataIndex: 'type',
       key: 'type',
       width: 105,
-      filters: TRANSACTION_TYPE_OPTIONS.map((item) => ({ text: item.label, value: item.value })),
-      filterMultiple: false,
-      filteredValue: filters.type ? [filters.type] : null,
       render: (value) => <TransactionTypeTag type={value} />,
     },
     {
@@ -126,9 +117,6 @@ export function TransactionTable({
       dataIndex: 'reason',
       key: 'reason',
       width: 125,
-      filters: ALL_REASON_OPTIONS.map((item) => ({ text: item.label, value: item.value })),
-      filterMultiple: false,
-      filteredValue: filters.reason ? [filters.reason] : null,
       render: (value) => getReasonLabel(value) || '—',
     },
     {
@@ -161,23 +149,42 @@ export function TransactionTable({
     },
   ];
 
-  const handleChange = (pagination, tableFilters, sorter, { action }) => {
+  const handleChange = (pagination, _tableFilters, sorter, { action }) => {
     if (action === 'paginate') {
       onPageChange(pagination.current, pagination.pageSize);
       return;
     }
-    const isIngredientSort = sorter.columnKey === 'ingredientId' && sorter.order;
-    const isDateSort = sorter.columnKey === HISTORY_SORT.CREATED_AT && sorter.order;
-    let sort;
-    if (isIngredientSort) sort = HISTORY_SORT.INGREDIENT_NAME;
-    else if (isDateSort) sort = HISTORY_SORT.CREATED_AT;
+
+    if (action !== 'sort') return;
+
+    const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
+    const isIngredientSort =
+      activeSorter?.columnKey === HISTORY_SORT.INGREDIENT_NAME && activeSorter?.order;
+    const isDateSort = activeSorter?.columnKey === HISTORY_SORT.CREATED_AT && activeSorter?.order;
+
+    if (isIngredientSort) {
+      onFiltersChange({
+        ...filters,
+        sort: HISTORY_SORT.INGREDIENT_NAME,
+        order: activeSorter.order === 'ascend' ? SORT_ORDER.ASC : SORT_ORDER.DESC,
+      });
+      return;
+    }
+
+    if (isDateSort && activeSorter.order === 'ascend') {
+      onFiltersChange({
+        ...filters,
+        sort: HISTORY_SORT.CREATED_AT,
+        order: SORT_ORDER.ASC,
+      });
+      return;
+    }
+
+    // Default sort (created_at DESC): keep URL clean.
     onFiltersChange({
       ...filters,
-      type: tableFilters.type?.[0],
-      ingredientId: tableFilters.ingredientId?.[0],
-      reason: tableFilters.reason?.[0],
-      sort,
-      order: sort && sorter.order === 'ascend' ? SORT_ORDER.ASC : undefined,
+      sort: undefined,
+      order: undefined,
     });
   };
 
@@ -195,7 +202,7 @@ export function TransactionTable({
           <EmptyState
             description={
               hasFilters
-                ? 'No stock transactions match the current selection.'
+                ? 'No stock transactions match your filters.'
                 : 'No stock transactions found.'
             }
             actionText={hasFilters ? 'Clear filters' : undefined}
