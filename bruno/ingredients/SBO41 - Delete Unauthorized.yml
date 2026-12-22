@@ -1,0 +1,27 @@
+info:
+  name: SBO41 - Delete Unauthorized
+  type: http
+  seq: 120
+
+http:
+  method: DELETE
+  url: "http://localhost:5000/api/ingredients/{{sbo41IngredientId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(401);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

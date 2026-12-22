@@ -1,0 +1,31 @@
+info:
+  name: SBO41 - Update Unauthorized
+  type: http
+  seq: 117
+
+http:
+  method: PUT
+  url: "http://localhost:5000/api/ingredients/{{sbo41IngredientId}}"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO41 Error Test","category_id":1,"unit":"kg","minimum_stock":2}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(401);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
