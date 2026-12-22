@@ -1,10 +1,13 @@
 import {
   CheckCircleFilled,
   CloseCircleFilled,
+  DeleteOutlined,
+  EditOutlined,
   ExclamationCircleFilled,
   ReloadOutlined,
+  SearchOutlined,
 } from '@ant-design/icons';
-import { Button, Table, Tag, Typography } from 'antd';
+import { Button, Input, Table, Tag, Typography } from 'antd';
 import { STOCK_STATUS, STOCK_STATUS_OPTIONS } from '../../../constants/stockStatus';
 import { formatInventoryDate, formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
 import styles from './InventoryTable.module.css';
@@ -32,6 +35,9 @@ export function InventoryTable({
   onPageChange,
   onRefresh,
   categories,
+  onEdit,
+  onDelete,
+  actionIngredientId,
 }) {
   const ingredientOptions = ingredients.map((ingredient) => ({
     key: `ingredient-${ingredient.id}`,
@@ -57,14 +63,7 @@ export function InventoryTable({
       dataIndex: 'name',
       key: 'name',
       render: (_, item) => (
-        <div className={styles.ingredientCell}>
-          <Typography.Text className={styles.ingredientName}>{item.name}</Typography.Text>
-          {item.code && (
-            <Typography.Text className={styles.ingredientCode} type="secondary">
-              {item.code}
-            </Typography.Text>
-          )}
-        </div>
+        <Typography.Text className={styles.ingredientName}>{item.name}</Typography.Text>
       ),
     },
     {
@@ -123,7 +122,30 @@ export function InventoryTable({
         </div>
       ),
       key: 'actions',
-      align: 'right',
+      align: 'left',
+      render: (_, item) => (
+        <div className={styles.rowActions}>
+          <Button
+            type="default"
+            size="small"
+            aria-label={`Edit ${item.name}`}
+            title={`Edit ${item.name}`}
+            icon={<EditOutlined />}
+            disabled={actionIngredientId === item.id}
+            onClick={() => onEdit(item)}
+          />
+          <Button
+            type="default"
+            danger
+            size="small"
+            aria-label={`Delete ${item.name}`}
+            title={`Delete ${item.name}`}
+            icon={<DeleteOutlined />}
+            loading={actionIngredientId === item.id}
+            onClick={() => onDelete(item)}
+          />
+        </div>
+      ),
     },
   ];
 
@@ -132,19 +154,29 @@ export function InventoryTable({
 
   return (
     <div className={styles.tableRegion}>
-      <Table
-        size="middle"
-        className={styles.table}
-        rowKey="id"
-        columns={columns}
-        dataSource={ingredients}
-        loading={isLoading}
-        pagination={false}
-        scroll={{ x: 880 }}
-        locale={{
-          emptyText: <Typography.Text type="secondary">No ingredients found.</Typography.Text>,
-        }}
+      <Input
+        className={styles.listSearch}
+        disabled
+        allowClear
+        prefix={<SearchOutlined aria-hidden="true" />}
+        placeholder="Search by ingredient name..."
+        aria-label="Search ingredients"
       />
+      <div className={styles.activeTableShell}>
+        <Table
+          size="middle"
+          className={styles.table}
+          rowKey="id"
+          columns={columns}
+          dataSource={ingredients}
+          loading={isLoading}
+          pagination={false}
+          scroll={{ x: 900 }}
+          locale={{
+            emptyText: <Typography.Text type="secondary">No ingredients found.</Typography.Text>,
+          }}
+        />
+      </div>
       <div className={styles.paginationRow}>
         <Typography.Text type="secondary">
           Showing {start}–{end} of {meta.total} ingredients

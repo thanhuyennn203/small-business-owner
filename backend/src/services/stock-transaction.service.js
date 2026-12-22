@@ -1,6 +1,6 @@
 import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
-import { buildMeta } from '../utils/response.js';
+import {paginateMeta} from '../utils/response.js';
 
 const TYPES = ['IN', 'OUT', 'COUNT'];
 const REASONS = {
@@ -280,80 +280,12 @@ export const getAll = async (query = {}) => {
       message: 'Limit must be an integer between 1 and 100',
     });
 
-  let ingredientId = null;
-  if (query.ingredient_id !== undefined) {
-    ingredientId = parseIntParam('ingredient_id');
-    if (
-      !Number.isSafeInteger(ingredientId) ||
-      ingredientId < 1 ||
-      ingredientId > 2147483647
-    ) {
-      errors.push({
-        field: 'ingredient_id',
-        message: 'Ingredient id must be an integer',
-      });
-    }
-  }
-  if (query.type !== undefined && !TYPES.includes(query.type))
-    errors.push({ field: 'type', message: 'Type must be IN, OUT or COUNT' });
-  const allReasons = [...new Set(Object.values(REASONS).flat())];
-  if (query.reason !== undefined && !allReasons.includes(query.reason))
-    errors.push({ field: 'reason', message: 'Invalid reason' });
-  const sort = query.sort ?? 'created_at';
-  const order = query.order ?? 'desc';
-  if (!['created_at', 'ingredient_name'].includes(sort))
-    errors.push({ field: 'sort', message: 'Invalid sort field' });
-  if (!['asc', 'desc'].includes(order))
-    errors.push({ field: 'order', message: 'Order must be asc or desc' });
-  const validDate = (value) => {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
-      return false;
-    const date = new Date(`${value}T00:00:00Z`);
-    return (
-      !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-    );
-  };
-  if (query.from !== undefined && !validDate(query.from))
-    errors.push({ field: 'from', message: 'Invalid date' });
-  if (query.to !== undefined && !validDate(query.to))
-    errors.push({ field: 'to', message: 'Invalid date' });
-  if (query.from && query.to && query.from > query.to)
-    errors.push({
-      field: 'from',
-      message: 'From date must not be after to date',
-    });
   if (errors.length) invalid(errors);
 
-  const clauses = [];
-  const params = [];
-  if (ingredientId !== null) {
-    clauses.push('st.ingredient_id = ?');
-    params.push(ingredientId);
-  }
-  if (query.type) {
-    clauses.push('st.type = ?');
-    params.push(query.type);
-  }
-  if (query.reason) {
-    clauses.push('st.reason = ?');
-    params.push(query.reason);
-  }
-  if (query.from) {
-    clauses.push('st.created_at >= ?');
-    params.push(`${query.from} 00:00:00`);
-  }
-  if (query.to) {
-    clauses.push('st.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
-    params.push(`${query.to} 00:00:00`);
-  }
-  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const [countRows] = await pool.query(
-    `SELECT COUNT(*) AS total FROM stock_transactions st JOIN ingredients i ON i.id = st.ingredient_id ${where}`,
-    params,
+    'SELECT COUNT(*) AS total FROM stock_transactions',
   );
   const total = Number(countRows[0].total);
-  const sortColumn = sort === 'ingredient_name' ? 'i.name' : 'st.created_at';
-  const direction = order.toUpperCase();
   const offset = (page - 1) * limit;
   if (!Number.isSafeInteger(offset))
     invalid([{ field: 'page', message: 'Page is too large' }]);
@@ -369,10 +301,9 @@ export const getAll = async (query = {}) => {
      FROM stock_transactions st
      JOIN ingredients i ON i.id = st.ingredient_id
      JOIN users u ON u.id = st.user_id
-     ${where}
-     ORDER BY ${sortColumn} ${direction}, st.id ${direction}
+     ORDER BY st.created_at DESC, st.id DESC
      LIMIT ? OFFSET ?`,
-    [...params, limit, offset],
+    [limit, offset],
   );
-  return { data: rows, meta: buildMeta({ page, limit, total }) };
+  return { data: rows, meta: paginateMeta({ page, limit, total }) };
 };

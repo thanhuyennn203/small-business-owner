@@ -37,10 +37,11 @@ const INGREDIENT_ROWS = [
   [12, 'TEA-003-000012', 'Cocoa Powder', 'Tea & Powder', 'kg', 1, 3.4],
   [13, 'SYR-004-000013', 'Vanilla Syrup', 'Syrup & Sweeteners', 'bottles', 2, 7],
   [14, 'PAC-005-000014', 'Plastic Cups 16oz', 'Packaging', 'pcs', 100, 0],
+  [15, 'SYR-004-000015', 'Hazelnut Syrup', 'Syrup & Sweeteners', 'bottles', 2, 0, true],
 ];
 
 const mockIngredients = INGREDIENT_ROWS.map(
-  ([id, code, name, categoryName, unit, minimumStock, quantity]) => ({
+  ([id, code, name, categoryName, unit, minimumStock, quantity, isDeleted = false]) => ({
     id,
     code,
     name,
@@ -49,7 +50,7 @@ const mockIngredients = INGREDIENT_ROWS.map(
     quantity,
     unit,
     minimum_stock: minimumStock,
-    is_deleted: false,
+    is_deleted: isDeleted,
   })
 );
 
@@ -84,6 +85,8 @@ function applyItem(ingredient, type, quantity, reason, note, createdAt) {
 
 // Seed history, oldest first, so before/after chain correctly per ingredient.
 [
+  [15, 'IN', 4, 'purchase', 'Opening batch', '2026-12-10T02:00:00Z'],
+  [15, 'OUT', 4, 'deleted', 'Deleted ingredient', '2026-12-11T09:00:00Z'],
   [9, 'IN', 24, 'purchase', '', '2026-12-12T03:00:00Z'],
   [7, 'OUT', 30, 'spoiled', 'Wet box', '2026-12-13T05:00:00Z'],
   [1, 'OUT', 8, 'usage', 'Weekend rush', '2026-12-14T09:45:00Z'],
@@ -95,6 +98,7 @@ function applyItem(ingredient, type, quantity, reason, note, createdAt) {
   [14, 'IN', 500, 'purchase', 'Weekly order', '2026-12-16T07:05:00Z'],
   [3, 'OUT', 2, 'usage', 'Evening shift', '2026-12-16T10:20:00Z'],
   [12, 'COUNT', 3, 'daily_count', 'End of day count', '2026-12-16T14:00:00Z'],
+  [11, 'COUNT', 8, 'daily_count', 'Evening verification', '2026-12-16T14:30:00Z'],
   [4, 'OUT', 1.5, 'usage', 'Morning shift', '2026-12-17T01:30:00Z'],
   [8, 'IN', 10, 'purchase', 'Supplier delivery', '2026-12-17T02:15:00Z'],
   [1, 'OUT', 10, 'usage', 'Morning shift', '2026-12-17T03:42:00Z'],
@@ -125,6 +129,20 @@ export async function getMockIngredients() {
     message: 'Success',
     data: active,
     meta: { page: 1, limit: 100, total: active.length, totalPages: 1 },
+  };
+}
+
+/** GET /api/ingredients/:id (works for active and soft-deleted ingredients) */
+export async function getMockIngredientById(id) {
+  await delay();
+  const ingredient = mockIngredients.find((item) => item.id === Number(id));
+  if (!ingredient) {
+    throw new ApiError({ status: 404, message: 'Ingredient not found' });
+  }
+  return {
+    success: true,
+    message: 'Success',
+    data: withStatus(ingredient),
   };
 }
 

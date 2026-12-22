@@ -1,5 +1,15 @@
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Form, Input, InputNumber, Modal, Select, Typography } from 'antd';
+import {
+  Alert,
+  AutoComplete,
+  Button,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Select,
+  Typography,
+} from 'antd';
 import { UNIT_OPTIONS } from '../../../constants/units';
 import styles from './AddIngredientsModal.module.css';
 
@@ -101,19 +111,23 @@ export function AddIngredientsModal({
                           {
                             validator: (_, value) => {
                               if (isBlankIngredientRow(form, field.name)) return Promise.resolve();
-                              return value?.trim()
-                                ? Promise.resolve()
-                                : Promise.reject(new Error('Enter a name.'));
+                              const name = typeof value === 'string' ? value.trim() : '';
+                              if (!name) {
+                                return Promise.reject(new Error('Ingredient name is required.'));
+                              }
+                              if (name.length > NAME_MAX_LENGTH) {
+                                return Promise.reject(
+                                  new Error(
+                                    `Ingredient name must be at most ${NAME_MAX_LENGTH} characters.`
+                                  )
+                                );
+                              }
+                              return Promise.resolve();
                             },
-                          },
-                          {
-                            max: NAME_MAX_LENGTH,
-                            message: `Use ${NAME_MAX_LENGTH} characters or fewer.`,
                           },
                         ]}
                       >
                         <Input
-                          maxLength={NAME_MAX_LENGTH}
                           placeholder="e.g. Jasmine rice"
                           aria-label={`Ingredient ${index + 1} name`}
                         />
@@ -133,8 +147,7 @@ export function AddIngredientsModal({
                         ]}
                       >
                         <Select
-                          showSearch
-                          optionFilterProp="label"
+                          showSearch={{ optionFilterProp: 'label' }}
                           options={categoryOptions}
                           placeholder="Select category"
                           aria-label={`Ingredient ${index + 1} category`}
@@ -190,15 +203,21 @@ export function AddIngredientsModal({
                           {
                             validator: (_, value) => {
                               if (isBlankIngredientRow(form, field.name)) return Promise.resolve();
-                              return value
+                              const unit = typeof value === 'string' ? value.trim() : '';
+                              if (!unit) return Promise.reject(new Error('Unit is required.'));
+                              return unit.length <= 20
                                 ? Promise.resolve()
-                                : Promise.reject(new Error('Choose a unit.'));
+                                : Promise.reject(new Error('Unit must be at most 20 characters.'));
                             },
                           },
                         ]}
                       >
-                        <Select
+                        <AutoComplete
                           options={UNIT_OPTIONS}
+                          showSearch={{
+                            filterOption: (input, option) =>
+                              (option?.value ?? '').toLowerCase().includes(input.toLowerCase()),
+                          }}
                           aria-label={`Ingredient ${index + 1} unit`}
                         />
                       </Form.Item>

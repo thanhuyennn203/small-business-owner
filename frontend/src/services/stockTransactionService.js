@@ -6,9 +6,11 @@ import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
 import { TRANSACTION_TYPES } from '../constants/stockTransaction';
 import apiClient from './apiClient';
+import { notifyInventoryChanged } from './inventoryEvents';
 import {
   createMockStockCounts,
   createMockStockTransactions,
+  getMockIngredientById,
   getMockIngredients,
   getMockTransactions,
 } from './mock/stockMock';
@@ -49,6 +51,7 @@ export function mapIngredient(raw) {
     unit: raw.unit,
     minimumStock: Number(raw.minimum_stock),
     status: raw.status,
+    isDeleted: Boolean(raw.is_deleted),
   };
 }
 
@@ -102,6 +105,15 @@ export async function getStockIngredients() {
   return items.map(mapIngredient);
 }
 
+/** Single ingredient lookup (GET /api/ingredients/:id), works for soft-deleted items too. */
+export async function getStockIngredientById(id) {
+  const payload = USE_MOCK
+    ? await getMockIngredientById(id)
+    : await apiClient.get(`${API_ENDPOINTS.INGREDIENTS}/${id}`);
+
+  return payload?.data ? mapIngredient(payload.data) : null;
+}
+
 /**
  * Saves many items of one type in one request (all or nothing).
  * IN/OUT  → POST /api/stock-transactions { type, items: [{ ingredient_id, quantity, reason, note }] }
@@ -129,6 +141,7 @@ export async function saveStockItems(type, items) {
       : await apiClient.post(API_ENDPOINTS.STOCK_TRANSACTIONS, body);
   }
 
+  notifyInventoryChanged();
   return {
     message: payload?.message,
     data: (payload?.data ?? []).map(mapTransaction),

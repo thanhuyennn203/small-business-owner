@@ -1,0 +1,34 @@
+info:
+  name: SBO41 - Zero Stock History After Delete
+  type: http
+  seq: 114
+
+http:
+  method: GET
+  url: "http://localhost:5000/api/ingredients/{{sbo41ZeroId}}/transactions"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data.ingredient.is_deleted).to.equal(true);
+          expect(body.data.ingredient.quantity).to.equal(0);
+          expect(body.data.transactions.length).to.equal(0);
+          expect(body.data.ingredient.last_quantity).to.equal(0);
+          expect(body.data.ingredient.deleted_at).to.be.a("string");
+          expect(body.data.ingredient.deleted_by_name).to.equal("Linh Tran");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -2,6 +2,12 @@
 
 Shared rules (envelope, status codes, naming) are in [conventions.md](../conventions.md). This file only adds the rules of this feature. Category rules: [categories.md](categories.md). Stock changes: [stock-transactions.md](stock-transactions.md).
 
+## Implementation scope
+
+- SBO-36: ingredient listing, details, transaction history,
+  single and bulk creation.
+- SBO-41: ingredient update, soft delete and restore.
+
 ## Endpoints
 
 All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
@@ -24,9 +30,10 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 3. `name` is **not** unique. Use `code` to tell ingredients apart. Name is trimmed.
 4. **Create:** the category must exist and be active (`400` `Category not found` / `Category is deleted`). `quantity` is `>= 0`, max 2 decimals. If `quantity > 0`, also insert an `IN` row (`reason` `purchase`, note `Initial stock`, `quantity_before` 0) in the same transaction.
 5. **Update:** `name`, `category_id`, `unit` and `minimum_stock` only. `quantity` and `code` are ignored. A deleted ingredient cannot be edited (`400` `Ingredient is deleted`). The new category must be active (`400`). Changing the category does not change the code or the stock history.
-6. **List:** hides deleted rows by default. `search` is case-insensitive and matches `name` **or** `code`. `status` is `out_of_stock`, `low_stock` or `in_stock` (conventions §5). Each row has `code`, `category_name`, `status` and `is_deleted`. A deleted ingredient still shows its `category_name`.
-7. **Delete** runs in one DB transaction: lock the ingredient, then if `quantity > 0` write an `OUT` row with `reason` `deleted` (note `Deleted ingredient`), set `quantity` to 0, and mark the ingredient deleted. With `quantity = 0` no row is written. The history stays and is still readable.
-8. **Restore** runs in one DB transaction. Lock order: the category first, then the ingredient. If its category is deleted, restore the category too (only the category, the other deleted ingredients of it stay deleted). Then mark the ingredient active. The quantity stays **0** and no stock row is written; put stock back with `IN` or `COUNT`.
+6. **List:** hides deleted rows by default. `search` is case-insensitive and matches `name` **or** `code`. `status` is `out_of_stock`, `low_stock` or `in_stock` (conventions §5). Each row has `code`, `category_name`, `status` and `is_deleted`. A deleted ingredient still shows its `category_name`. Deleted ingredients also return `last_quantity`, `deleted_at` and `deleted_by_name`.
+7. **Delete** runs in one DB transaction: lock the ingredient, store its current quantity in `last_quantity`, record `deleted_at` and `deleted_by` from the authenticated user. If `quantity > 0`, write an `OUT` row with `reason` `deleted` (note `Deleted ingredient`). Set `quantity` to 0 and mark the ingredient deleted. With `quantity = 0` no stock transaction is written, but deletion metadata is still recorded.
+   A subsequent deletion records new deletion metadata. Existing deleted records may have null deletion metadata. The stock history stays and is still readable.
+8. **Restore** runs in one DB transaction. Lock order: the category first, then the ingredient. If its category is deleted, restore the category too (only the category, the other deleted ingredients of it stay deleted). Then mark the ingredient active. The quantity stays **0** and no stock row is written; put stock back with `IN` or `COUNT`. Clear `last_quantity`, `deleted_at` and `deleted_by` when restoring the ingredient.
 9. Invariant: an active ingredient always belongs to an active category.
 10. `IN`, `OUT` and `COUNT` on a deleted ingredient return `400` (stock-transactions.md).
 
@@ -34,7 +41,7 @@ FE note: every delete needs a confirmation dialog. The Trash screen has two tabs
 
 ## Responses
 
-Ingredient object: `id`, `code`, `name`, `category_id`, `category_name`, `quantity`, `unit`, `minimum_stock`, `status`, `is_deleted`, `created_at`, `updated_at`.
+Ingredient object: `id`, `code`, `name`, `category_id`, `category_name`, `quantity`, `unit`, `minimum_stock`, `status`, `is_deleted`, `created_at`, `updated_at`, `last_quantity`, `deleted_at`, `deleted_by_name`.
 
 `POST /api/ingredients` → `201`, message `Ingredient created`.
 
@@ -59,6 +66,11 @@ Ingredient object: `id`, `code`, `name`, `category_id`, `category_name`, `quanti
 }
 ```
 
+`PUT /api/ingredients/:id` → `200`, message `Ingredient updated`,
+`data` contains the updated ingredient.
+
+The server ignores `quantity` and `code` in the request body.
+Updating an ingredient does not create a stock transaction.
 `DELETE /api/ingredients/:id` → `200`, message `Ingredient deleted`, `data: { "id": 18 }`.
 
 `PATCH /api/ingredients/:id/restore` → `200`, message `Ingredient restored`, `data` is the ingredient (`is_deleted: false`, `quantity: 0`).
@@ -108,6 +120,12 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Delete a category and restore one ingredient at the same time → no deadlock, no active ingredient in a deleted category.
 - Create an ingredient while its category is being deleted → one clean result (`201` first, then the category delete includes it, or `400`), never `500`.
 - Unknown `id` on `GET`, `PUT`, `DELETE`, `PATCH` → `404`.
+- Two concurrent delete requests for the same ingredient:
+  one succeeds, the other returns `404`.
+  Only one OUT transaction is created.
+- If an ingredient's category changes during restoration,
+  the server retries the transaction.
+  After three unsuccessful attempts, it returns `409`.
 
 ## Test cases
 
@@ -169,3 +187,25 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Get an ingredient without transactions.
 - Get transaction history of a soft-deleted ingredient.
 - Reject requests with missing or invalid JWT.
+- ### SBO-41 additional test cases
+
+- Allow duplicate ingredient names during update.
+- Reject updating an ingredient to a deleted category.
+- Prevent duplicate OUT transactions during concurrent deletion.
+- Roll back stock transactions when ingredient deletion fails.
+- Roll back category restoration when ingredient restoration fails.
+
+## Database migration
+
+Apply `backend/db/migrations/004-add-ingredient-deletion-metadata.sql`
+after migration 003.
+
+The migration adds three nullable columns to `ingredients`:
+
+- `last_quantity`: stock quantity before deletion.
+- `deleted_at`: deletion timestamp.
+- `deleted_by`: foreign key referencing users.id.
+
+The API returns `deleted_by_name` by joining the users table.
+
+Existing deleted ingredients may have null deletion metadata.

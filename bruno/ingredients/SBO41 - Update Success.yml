@@ -1,0 +1,42 @@
+info:
+  name: SBO41 - Update Success
+  type: http
+  seq: 102
+
+http:
+  method: PUT
+  url: "http://localhost:5000/api/ingredients/{{sbo41IngredientId}}"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO41 Bruno Updated","category_id":3,"unit":"bags","minimum_stock":6,"quantity":999,"code":"INVALID-CODE"}
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Ingredient updated");
+          expect(body.data.name).to.equal("SBO41 Bruno Updated");
+          expect(body.data.category_id).to.equal(3);
+          expect(body.data.unit).to.equal("bags");
+          expect(body.data.minimum_stock).to.equal(6);
+          expect(body.data.quantity).to.equal(5);
+          expect(body.data.status).to.equal("low_stock");
+          expect(body.data.code).to.equal(
+              "COF-001-" + String(body.data.id).padStart(6, "0")
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

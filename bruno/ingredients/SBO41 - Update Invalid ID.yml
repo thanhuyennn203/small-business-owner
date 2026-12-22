@@ -1,0 +1,33 @@
+info:
+  name: SBO41 - Update Invalid ID
+  type: http
+  seq: 115
+
+http:
+  method: PUT
+  url: "http://localhost:5000/api/ingredients/abc"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO41 Error Test","category_id":1,"unit":"kg","minimum_stock":2}
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Response is correct", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.errors.some(item => item.field === "id")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

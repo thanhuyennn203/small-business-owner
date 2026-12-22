@@ -63,3 +63,52 @@ export const getIngredientWithTransactions = async (req, res, next) => {
     next(error);
   }
 };
+export const updateIngredient = async (req, res, next) => {
+  try {
+    const ingredient = await ingredientService.update(
+      req.params.id,
+      req.body,
+      req.user?.id,
+    );
+
+    return success(res, {
+      data: ingredient,
+      message: "Ingredient updated",
+      status: 200,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const deleteIngredient = async (req, res, next) => {
+  try {
+    const ingredient = await ingredientService.remove(
+      req.params.id,
+      req.user?.id,
+    );
+
+    return success(res, {
+      data: ingredient,
+      message: "Ingredient deleted",
+      status: 200,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const restoreIngredient = async (req, res, next) => {
+  try {
+    const ingredient = await ingredientService.restore(
+      req.params.id,
+      req.user?.id,
+    );
+
+    return success(res, {
+      data: ingredient,
+      message: "Ingredient restored",
+      status: 200,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
