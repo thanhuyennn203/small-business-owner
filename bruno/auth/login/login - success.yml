@@ -13,8 +13,8 @@ http:
     type: json
     data: |-
       {
-        "email": "owner@example.com",
-        "password": "secret"
+        "email": "owner@gmail.com",
+        "password": "12345678"
       }
   auth: inherit
 
@@ -24,11 +24,16 @@ runtime:
       code: |-
         const body = res.getBody();
 
-        test("401 Invalid email or password", function () {
-          expect(res.getStatus()).to.equal(401);
-          expect(body.success).to.equal(false);
-          expect(body.message).to.equal("Invalid email or password");
+        test("200 with token and user, no password", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.data.token).to.be.a("string");
+          expect(body.data.user).to.not.have.property("password");
         });
+
+        // Save token for later requests
+        if (res.getStatus() === 200 && body.data?.token) {
+          bru.setVar("token", body.data.token);
+        }
 
 settings:
   encodeUrl: true

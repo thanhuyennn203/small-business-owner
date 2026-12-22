@@ -1,6 +1,6 @@
 import pool from "../config/db.js";
 import AppError from "../utils/AppError.js";
-import { buildMeta } from "../utils/response.js";
+import { paginateMeta } from "../utils/response.js";
 import {
   generateTemporaryIngredientCode,
   generateIngredientCode,
@@ -198,7 +198,7 @@ export const getAll = async (query = {}) => {
       ...ingredient,
       is_deleted: Boolean(ingredient.is_deleted),
     })),
-    meta: buildMeta({ page, limit, total }),
+    meta: paginateMeta({ page, limit, total }),
   };
 };
 
