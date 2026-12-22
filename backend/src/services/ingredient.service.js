@@ -1,6 +1,6 @@
-import pool from "../config/db.js";
-import AppError from "../utils/AppError.js";
-import { paginateMeta } from "../utils/response.js";
+import pool from '../config/db.js';
+import AppError from '../utils/AppError.js';
+import { paginateMeta } from '../utils/response.js';
 import {
   generateTemporaryIngredientCode,
   generateIngredientCode,
@@ -652,10 +652,10 @@ const validateIngredientId = (ingredientId) => {
   const id = parsePositiveInteger(ingredientId);
 
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
-    throw new AppError("Invalid ingredient ID", 400, [
+    throw new AppError('Invalid ingredient ID', 400, [
       {
-        field: "id",
-        message: "Ingredient id must be an integer",
+        field: 'id',
+        message: 'Ingredient id must be an integer',
       },
     ]);
   }
@@ -676,7 +676,7 @@ const getLockedIngredient = async (connection, id) => {
   );
 
   if (rows.length === 0) {
-    throw new AppError("Ingredient not found", 404);
+    throw new AppError('Ingredient not found', 404);
   }
 
   return rows[0];
@@ -697,7 +697,7 @@ export const update = async (ingredientId, body, userId) => {
     const current = await getLockedIngredient(connection, id);
 
     if (current.is_deleted) {
-      throw new AppError("Ingredient is deleted", 400);
+      throw new AppError('Ingredient is deleted', 400);
     }
 
     // Update allowed fields only
@@ -737,7 +737,7 @@ export const remove = async (ingredientId, userId) => {
 
     // Reject an already-deleted ingredient
     if (ingredient.is_deleted) {
-      throw new AppError("Ingredient not found", 404);
+      throw new AppError('Ingredient not found', 404);
     }
 
     const quantity = Number(ingredient.quantity);
@@ -761,12 +761,12 @@ export const remove = async (ingredientId, userId) => {
         [
           id,
           userId,
-          "OUT",
+          'OUT',
           quantity,
           quantity,
           0,
-          "deleted",
-          "Deleted ingredient",
+          'deleted',
+          'Deleted ingredient',
         ],
       );
     }
@@ -798,18 +798,18 @@ export const restore = async (ingredientId, userId) => {
 
   // Internal signal to retry if the category changes concurrently
   const categoryChanged = new Error(
-    "Ingredient category changed during restore",
+    'Ingredient category changed during restore',
   );
 
   for (let attempt = 0; attempt < 3; attempt++) {
     // Identify the category before obtaining row locks
     const [rows] = await pool.query(
-      "SELECT category_id FROM ingredients WHERE id = ?",
+      'SELECT category_id FROM ingredients WHERE id = ?',
       [id],
     );
 
     if (rows.length === 0) {
-      throw new AppError("Ingredient not found", 404);
+      throw new AppError('Ingredient not found', 404);
     }
 
     const categoryId = rows[0].category_id;
@@ -832,7 +832,7 @@ export const restore = async (ingredientId, userId) => {
 
         // Reject an active ingredient
         if (!ingredient.is_deleted) {
-          throw new AppError("Ingredient is not deleted", 400);
+          throw new AppError('Ingredient is not deleted', 400);
         }
 
         // Retry if another request changed its category
@@ -841,7 +841,7 @@ export const restore = async (ingredientId, userId) => {
         }
 
         if (categories.length === 0) {
-          throw new AppError("Category not found", 400);
+          throw new AppError('Category not found', 400);
         }
 
         // Restore the parent category if necessary
@@ -881,5 +881,5 @@ export const restore = async (ingredientId, userId) => {
     }
   }
 
-  throw new AppError("Ingredient category changed. Please retry", 409);
+  throw new AppError('Ingredient category changed. Please retry', 409);
 };

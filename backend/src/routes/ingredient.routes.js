@@ -8,8 +8,8 @@ import {
   updateIngredient,
   deleteIngredient,
   restoreIngredient,
-} from "../controllers/ingredient.controller.js";
-import { authenticate } from "../middlewares/auth.middleware.js";
+} from '../controllers/ingredient.controller.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
@@ -26,12 +26,12 @@ router.post('/', createIngredient);
 router.post('/bulk', createIngredientsBulk);
 
 // Update ingredient
-router.put("/:id", updateIngredient);
+router.put('/:id', updateIngredient);
 
 // Soft delete ingredient
-router.delete("/:id", deleteIngredient);
+router.delete('/:id', deleteIngredient);
 
 // Restore ingredient
-router.patch("/:id/restore", restoreIngredient);
+router.patch('/:id/restore', restoreIngredient);
 
 export default router;

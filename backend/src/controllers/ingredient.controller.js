@@ -73,7 +73,7 @@ export const updateIngredient = async (req, res, next) => {
 
     return success(res, {
       data: ingredient,
-      message: "Ingredient updated",
+      message: 'Ingredient updated',
       status: 200,
     });
   } catch (error) {
@@ -89,7 +89,7 @@ export const deleteIngredient = async (req, res, next) => {
 
     return success(res, {
       data: ingredient,
-      message: "Ingredient deleted",
+      message: 'Ingredient deleted',
       status: 200,
     });
   } catch (error) {
@@ -105,7 +105,7 @@ export const restoreIngredient = async (req, res, next) => {
 
     return success(res, {
       data: ingredient,
-      message: "Ingredient restored",
+      message: 'Ingredient restored',
       status: 200,
     });
   } catch (error) {

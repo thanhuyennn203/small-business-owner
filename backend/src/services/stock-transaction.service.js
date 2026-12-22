@@ -1,6 +1,6 @@
 import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
-import {paginateMeta} from '../utils/response.js';
+import { paginateMeta } from '../utils/response.js';
 
 const TYPES = ['IN', 'OUT', 'COUNT'];
 const REASONS = {
