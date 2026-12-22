@@ -176,7 +176,7 @@ Unknown or already deleted (`DELETE`) → `404`
 | :------------------- | :----------------------------------------------- | :----------------------------------------------------------------------- |
 | `name`               | Required, string, 1 to 100 characters after trim | Category name is required / Category name must be at most 100 characters |
 | `description`        | Optional, string, max 255 characters             | Description must be at most 255 characters                               |
-| `:id`                | Positive integer                                 | Id must be a positive integer integer                                           |
+| `:id`                | Positive integer                                 | Id must be a positive integer                                            |
 | `is_deleted` (query) | `true` or `false`                                | is_deleted must be true or false                                         |
 | `page` (query)       | Optional, positive integer                       | page must be a positive integer                                          |
 | `limit` (query)      | Optional, integer 1 to 100                       | limit must be an integer between 1 and 100                               |
