@@ -163,10 +163,11 @@ export function InventoryPage() {
   };
 
   const confirmDelete = (ingredient) => {
+    const stockNote =
+      Number(ingredient.quantity) > 0 ? 'Its current stock will be set to 0. ' : '';
     modal.confirm({
       title: `Delete ${ingredient.name}?`,
-      content:
-        'It will be hidden from the inventory list. You can restore it later from the Deleted tab.',
+      content: `${stockNote}It will be hidden from the inventory list. You can restore it later from the Deleted tab.`,
       closable: true,
       okText: 'Delete',
       okButtonProps: { danger: true },
@@ -194,8 +195,9 @@ export function InventoryPage() {
       const result = await restoreIngredient(ingredient.id);
       // Restoring an ingredient can also restore its deleted category.
       setCategoryRefreshKey((current) => current + 1);
+      const restoreNotice = result?.message || 'Ingredient restored';
       message.success(
-        `${result?.message || 'Ingredient restored'}.`
+        `${restoreNotice}. Stock is now 0. If the parent category was deleted, it was restored too.`
       );
       if (page > 1 && (page - 1) * limit >= meta.total - 1) setPage(page - 1);
       refetch();
@@ -230,16 +232,12 @@ export function InventoryPage() {
         />
       );
     }
-    if (!isLoading && meta.total === 0) {
+    if (meta.total === 0) {
       return (
         <EmptyState
-          description={
-            selectedTab === 'deleted'
-              ? 'There are no deleted ingredients.'
-              : 'Your inventory is empty.'
-          }
-          actionText={selectedTab === 'active' ? 'Add an ingredient' : undefined}
-          onAction={selectedTab === 'active' ? openAddForm : undefined}
+          description="Your inventory is empty."
+          actionText="Add an ingredient"
+          onAction={openAddForm}
         />
       );
     }

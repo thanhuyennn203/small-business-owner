@@ -37,11 +37,6 @@
   font-size: 0.8125rem;
 }
 
-.code {
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-}
-
 @media (max-width: 34rem) {
   .stockRow {
     grid-template-columns: 1fr 1fr;

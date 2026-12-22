@@ -98,6 +98,7 @@ export function DeletedIngredientsTable({
     <section className={styles.deletedTableRegion}>
       <Input
         className={styles.listSearch}
+        disabled
         allowClear
         prefix={<SearchOutlined aria-hidden="true" />}
         placeholder="Search by ingredient name..."

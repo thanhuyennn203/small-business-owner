@@ -3,6 +3,7 @@ import { getStockStatus } from '../../utils/stockHelpers';
 import { MOCK_CATEGORIES } from './categoriesMock';
 
 const MOCK_DELAY_MS = 350;
+const MOCK_USER_NAME = 'Mock Owner';
 const categoriesById = new Map(MOCK_CATEGORIES.map((category) => [category.id, category]));
 const stockTransactions = [];
 let nextTransactionId = 1;
@@ -254,7 +255,7 @@ function recordStockTransaction(
     note,
     status: ingredient.status,
     created_at: createdAt,
-    user_name: 'Mock Owner',
+    user_name: MOCK_USER_NAME,
   });
 }
 
@@ -464,6 +465,9 @@ export async function deleteMockIngredient(id) {
 
   const before = ingredient.quantity;
   const deletedAt = new Date().toISOString();
+  ingredient.last_quantity = before;
+  ingredient.deleted_at = deletedAt;
+  ingredient.deleted_by_name = MOCK_USER_NAME;
   if (before > 0) {
     ingredient.quantity = 0;
     ingredient.status = getStockStatus(0, ingredient.minimum_stock).key;

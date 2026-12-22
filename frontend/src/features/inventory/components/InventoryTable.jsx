@@ -156,6 +156,7 @@ export function InventoryTable({
     <div className={styles.tableRegion}>
       <Input
         className={styles.listSearch}
+        disabled
         allowClear
         prefix={<SearchOutlined aria-hidden="true" />}
         placeholder="Search by ingredient name..."

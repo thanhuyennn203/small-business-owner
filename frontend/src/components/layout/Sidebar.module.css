@@ -62,7 +62,7 @@
   justify-content: center;
   border-radius: 999px;
   color: var(--color-primary);
-  background: #fff1f0;
+  background: var(--color-status-out-bg);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
