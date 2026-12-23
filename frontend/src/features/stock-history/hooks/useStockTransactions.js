@@ -68,11 +68,13 @@ export function useStockTransactions(filters = {}, { isEnabled = true } = {}) {
     setRefreshTick((prev) => prev + 1);
   }, []);
 
+  const isLoading = Boolean(requestKey && loadedKey !== requestKey);
+
   return {
     transactions,
     meta,
-    isLoading: Boolean(requestKey && loadedKey !== requestKey),
-    error: isEnabled ? error : null,
+    isLoading,
+    error: isEnabled && !isLoading ? error : null,
     handlePageChange,
     refetch,
   };

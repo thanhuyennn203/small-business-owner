@@ -83,13 +83,22 @@ export function StockHistoryPage() {
   };
 
   const renderContent = () => {
+    if (dateRangeError) {
+      return (
+        <EmptyState
+          description="Fix the date range to see stock history."
+          actionText="Clear filters"
+          onAction={handleClearFilters}
+        />
+      );
+    }
     if (error) {
       return <ErrorState title="Failed to load stock history" error={error} onRetry={refetch} />;
     }
     if (isLoading && transactions.length === 0 && !hasFilters) {
       return <PageLoader />;
     }
-    if (!isLoading && !dateRangeError && meta.total === 0 && !hasFilters) {
+    if (!isLoading && meta.total === 0 && !hasFilters) {
       return (
         <EmptyState
           description="No stock transactions recorded yet."
