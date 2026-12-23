@@ -1,3 +1,5 @@
+import { ApiError } from '../apiClient';
+
 export const MOCK_CATEGORIES = [
   {
     id: 1,
@@ -6,6 +8,7 @@ export const MOCK_CATEGORIES = [
     description: 'Beans and ground coffee',
     is_deleted: false,
     ingredient_count: 2,
+    created_at: '2026-12-01T02:00:00.000Z',
   },
   {
     id: 3,
@@ -14,6 +17,7 @@ export const MOCK_CATEGORIES = [
     description: 'Milk and cream',
     is_deleted: false,
     ingredient_count: 3,
+    created_at: '2026-12-01T02:00:00.000Z',
   },
   {
     id: 6,
@@ -22,6 +26,7 @@ export const MOCK_CATEGORIES = [
     description: 'Cups, straws and napkins',
     is_deleted: false,
     ingredient_count: 3,
+    created_at: '2026-12-02T02:00:00.000Z',
   },
   {
     id: 4,
@@ -30,6 +35,7 @@ export const MOCK_CATEGORIES = [
     description: 'Flavored syrups and sauces',
     is_deleted: false,
     ingredient_count: 2,
+    created_at: '2026-12-02T02:00:00.000Z',
   },
   {
     id: 2,
@@ -38,6 +44,7 @@ export const MOCK_CATEGORIES = [
     description: 'Tea leaves and drink powders',
     is_deleted: false,
     ingredient_count: 3,
+    created_at: '2026-12-01T02:00:00.000Z',
   },
   {
     id: 5,
@@ -46,24 +53,96 @@ export const MOCK_CATEGORIES = [
     description: 'Pearls, jelly and other toppings',
     is_deleted: false,
     ingredient_count: 2,
+    created_at: '2026-12-15T02:00:00.000Z',
   },
 ];
 
-export async function getMockCategories({ page = 1, limit = 10 } = {}) {
-  await new Promise((resolve) => setTimeout(resolve, 350));
+const wait = () => new Promise((resolve) => setTimeout(resolve, 350));
 
-  const total = MOCK_CATEGORIES.length;
+function byName(a, b) {
+  return a.name.localeCompare(b.name) || a.code.localeCompare(b.code);
+}
+
+// Same rule as the BE: first 3 letters of the name (accents removed), or CAT
+function makeCode(name, id) {
+  const letters = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^A-Za-z]/g, '')
+    .slice(0, 3)
+    .toUpperCase();
+  return `${letters || 'CAT'}-${String(id).padStart(3, '0')}`;
+}
+
+function findActive(id) {
+  const category = MOCK_CATEGORIES.find((item) => item.id === id && !item.is_deleted);
+  if (!category) {
+    throw new ApiError({ status: 404, message: 'Category not found' });
+  }
+  return category;
+}
+
+export async function getMockCategories({ page = 1, limit = 10 } = {}) {
+  await wait();
+
+  const active = MOCK_CATEGORIES.filter((category) => !category.is_deleted).sort(byName);
+  const total = active.length;
   const startIndex = (page - 1) * limit;
 
   return {
     success: true,
     message: 'Success',
-    data: MOCK_CATEGORIES.slice(startIndex, startIndex + limit),
+    data: active.slice(startIndex, startIndex + limit),
     meta: {
       page,
       limit,
       total,
       totalPages: Math.max(1, Math.ceil(total / limit)),
     },
+  };
+}
+
+export async function createMockCategory({ name, description }) {
+  await wait();
+
+  const id = Math.max(0, ...MOCK_CATEGORIES.map((category) => category.id)) + 1;
+  const category = {
+    id,
+    code: makeCode(name, id),
+    name,
+    description,
+    is_deleted: false,
+    ingredient_count: 0,
+    created_at: new Date().toISOString(),
+  };
+  MOCK_CATEGORIES.push(category);
+
+  return { success: true, message: 'Category created', data: category };
+}
+
+export async function updateMockCategory(id, { name, description }) {
+  await wait();
+
+  const category = findActive(id);
+  category.name = name;
+  category.description = description;
+
+  return { success: true, message: 'Category updated', data: category };
+}
+
+// Soft delete: the category and its active ingredients are marked deleted
+export async function deleteMockCategory(id) {
+  await wait();
+
+  const category = findActive(id);
+  const deletedIngredients = category.ingredient_count;
+  category.is_deleted = true;
+  category.ingredient_count = 0;
+
+  return {
+    success: true,
+    message: 'Category deleted',
+    data: { id, deleted_ingredients: deletedIngredients },
   };
 }

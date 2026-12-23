@@ -1,33 +1,86 @@
-import { Empty, Table, Tag } from 'antd';
+import { DeleteOutlined, EditOutlined, EyeOutlined, PictureOutlined } from '@ant-design/icons';
+import { Avatar, Button, Empty, Space, Table, Tag, Typography } from 'antd';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
+import { formatDate } from '../../../utils/formatDate';
 
-export function CategoryTable({ categories, meta, isLoading, onPageChange }) {
-  const columns = [
-    {
-      title: 'ID',
-      dataIndex: 'id',
-      key: 'id',
-      width: 90,
-      render: (id) => <Tag color="default">#{id}</Tag>,
-    },
-    {
-      title: 'Category Name',
-      dataIndex: 'name',
-      key: 'name',
-      render: (name) => <strong>{name}</strong>,
-    },
-    {
-      title: 'Description',
-      dataIndex: 'description',
-      key: 'description',
-      render: (description) => <strong>{description}</strong>,
-    },
-  ];
+const COLUMNS = [
+  {
+    title: 'Code',
+    dataIndex: 'code',
+    key: 'code',
+    render: (code) => <Typography.Text type="secondary">{code}</Typography.Text>,
+  },
+  {
+    title: 'Category name',
+    dataIndex: 'name',
+    key: 'name',
+    render: (name) => (
+      <Space>
+        <Avatar
+          shape="square"
+          icon={<PictureOutlined />}
+          style={{ backgroundColor: 'var(--color-cream)', color: 'var(--color-primary)' }}
+        />
+        <strong>{name}</strong>
+      </Space>
+    ),
+  },
+  {
+    title: 'Ingredients in use',
+    dataIndex: 'ingredient_count',
+    key: 'ingredient_count',
+    render: (count) => <Tag>{count ?? 0} items</Tag>,
+  },
+  {
+    title: 'Created',
+    dataIndex: 'created_at',
+    key: 'created_at',
+    render: formatDate,
+  },
+];
 
+export function CategoryTable({
+  categories,
+  meta,
+  isLoading,
+  onPageChange,
+  onView,
+  onEdit,
+  onDelete,
+}) {
+  const actionColumn = {
+    title: 'Actions',
+    key: 'actions',
+    render: (_, category) => {
+      return (
+        <Space>
+          <Button
+            icon={<EyeOutlined />}
+            title={`View ${category.name}`}
+            aria-label={`View ${category.name}`}
+            onClick={() => onView(category)}
+          />
+          <Button
+            icon={<EditOutlined />}
+            title={`Edit ${category.name}`}
+            aria-label={`Edit ${category.name}`}
+            onClick={() => onEdit(category)}
+          />
+          <Button
+            danger
+            icon={<DeleteOutlined />}
+            title={`Delete ${category.name}`}
+            aria-label={`Delete ${category.name}`}
+            onClick={() => onDelete(category)}
+          />
+        </Space>
+      );
+    },
+  };
   return (
     <Table
       rowKey="id"
-      columns={columns}
+      columns={[...COLUMNS, actionColumn]}
       dataSource={categories}
       loading={isLoading}
       locale={{
