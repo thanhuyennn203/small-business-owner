@@ -25,7 +25,7 @@ const buildPrefix = (name) => {
   return letters || "CAT";
 };
 
-export const getAll = async ({ isDeleted = false, page = 1, limit = 10 } = {}) => {
+export const getAll = async ({ isDeleted = false, page = 1, limit = 6 } = {}) => {
   const offset = (page - 1) * limit;
 
   const [[{ total }]] = await pool.query(
