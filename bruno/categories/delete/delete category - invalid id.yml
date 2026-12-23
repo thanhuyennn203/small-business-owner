@@ -1,0 +1,29 @@
+info:
+  name: delete category - invalid id
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/categories/abc"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 when category id is not a positive integer", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.errors).to.be.an("array");
+          expect(body.errors.some((e) => e.field === "id")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

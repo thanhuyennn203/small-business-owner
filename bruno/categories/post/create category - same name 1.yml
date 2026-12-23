@@ -1,0 +1,42 @@
+info:
+  name: create category - same name 1
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Coffee"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 creates first duplicate-name category", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.equal("Coffee");
+          expect(body.data.code).to.match(/^COF-\d{3,}$/);
+        });
+
+        if (res.getStatus() === 201 && body.data?.code) {
+          bru.setVar("sameNameCode1", body.data.code);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

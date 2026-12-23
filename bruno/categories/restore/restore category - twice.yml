@@ -1,0 +1,28 @@
+info:
+  name: restore category - twice
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/categories/{{deletedTmpId}}/restore"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 rejects second restore after category was already restored", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Category is not deleted");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

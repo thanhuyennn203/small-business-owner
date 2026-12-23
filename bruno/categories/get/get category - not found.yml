@@ -1,0 +1,28 @@
+info:
+  name: get category - not found
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{baseUrl}}/categories/99999999"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("404 when category id does not exist", function () {
+          expect(res.getStatus()).to.equal(404);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Category not found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

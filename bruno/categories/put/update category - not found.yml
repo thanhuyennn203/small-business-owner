@@ -1,0 +1,37 @@
+info:
+  name: update category - not found
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/categories/99999999"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "X"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("404 when category id does not exist", function () {
+          expect(res.getStatus()).to.equal(404);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Category not found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

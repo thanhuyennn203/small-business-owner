@@ -1,0 +1,37 @@
+info:
+  name: create category - name too long
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: "{}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: 'req.setBody({ name: "a".repeat(101) });'
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 when name exceeds 100 characters", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.errors).to.be.an("array");
+          expect(body.errors.some((e) => e.field === "name" && e.message === "Category name must be at most 100 characters")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

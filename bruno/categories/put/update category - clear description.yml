@@ -1,0 +1,39 @@
+info:
+  name: update category - clear description
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/categories/{{tmpId}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Renamed"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("200 full update sets omitted description to null", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.data.id).to.equal(Number(bru.getVar("tmpId")));
+          expect(body.data.name).to.equal("Renamed");
+          expect(body.data.description).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
