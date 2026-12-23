@@ -1,18 +1,21 @@
 import { PictureOutlined } from '@ant-design/icons';
-import { Avatar, Button, Card, Empty, Space, Typography } from 'antd';
+import { App, Avatar, Button, Card, Empty, Space, Typography } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { ROUTES } from '../../../constants/routes';
+import { deleteIngredient } from '../../../services/ingredientService';
 import { formatDate } from '../../../utils/formatDate';
 import { CategoryFormModal } from '../components/CategoryFormModal';
+import { CategoryIngredientsTable } from '../components/CategoryIngredientsTable';
 import { useCategoryDetail } from '../hooks/useCategoryDetail';
 import { useDeleteCategory } from '../hooks/useDeleteCategory';
 
 export function CategoryDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { message, modal } = App.useApp();
   const { category, isLoading, error, refetch } = useCategoryDetail(id);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
@@ -22,6 +25,24 @@ export function CategoryDetailPage() {
   const handleFormSuccess = () => {
     setIsFormOpen(false);
     refetch();
+  };
+
+  const handleDeleteIngredient = (ingredient) => {
+    modal.confirm({
+      title: `Delete "${ingredient.name}"?`,
+      content: 'It moves to the Deleted tab in Inventory, where you can restore it.',
+      okText: 'Delete',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await deleteIngredient(ingredient.id);
+          message.success(`${ingredient.name} was deleted.`);
+          refetch();
+        } catch (deleteError) {
+          message.error(deleteError.message);
+        }
+      },
+    });
   };
 
   const renderContent = () => {
@@ -43,45 +64,53 @@ export function CategoryDetailPage() {
     }
 
     const count = category.ingredient_count ?? 0;
+    const countText = `${count} ${count === 1 ? 'item' : 'items'}`;
 
     return (
-      <Card>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
-          <Avatar
-            shape="square"
-            size={160}
-            icon={<PictureOutlined />}
-            style={{ backgroundColor: 'var(--color-cream)', color: 'var(--color-primary)' }}
-          />
-          <Space orientation="vertical" size={8} style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <Typography.Text type="secondary">{category.code}</Typography.Text>
-            <Typography.Title level={3} style={{ margin: 0 }}>
-              {category.name}
-            </Typography.Title>
-            <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-              {category.description || 'No description yet.'}
-            </Typography.Paragraph>
-            <Space size={40} wrap>
-              <Space orientation="vertical" size={2}>
-                <Typography.Text type="secondary">Ingredients in use</Typography.Text>
-                <Typography.Text
-                  strong
-                >{`${count} ${count === 1 ? 'item' : 'items'}`}</Typography.Text>
-              </Space>
-              <Space orientation="vertical" size={2}>
-                <Typography.Text type="secondary">Created</Typography.Text>
-                <Typography.Text strong>{formatDate(category.created_at)}</Typography.Text>
+      <>
+        <Card>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+            <Avatar
+              shape="square"
+              size={160}
+              icon={<PictureOutlined />}
+              style={{ backgroundColor: 'var(--color-cream)', color: 'var(--color-primary)' }}
+            />
+            <Space orientation="vertical" size={8} style={{ flex: '1 1 320px', minWidth: 0 }}>
+              <Typography.Text type="secondary">{category.code}</Typography.Text>
+              <Typography.Title level={3} style={{ margin: 0 }}>
+                {category.name}
+              </Typography.Title>
+              <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+                {category.description || 'No description yet.'}
+              </Typography.Paragraph>
+              <Space size={40} wrap>
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text type="secondary">Ingredients in use</Typography.Text>
+                  <Typography.Text strong>{countText}</Typography.Text>
+                </Space>
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text type="secondary">Created</Typography.Text>
+                  <Typography.Text strong>{formatDate(category.created_at)}</Typography.Text>
+                </Space>
               </Space>
             </Space>
-          </Space>
-          <Space>
-            <Button onClick={() => setIsFormOpen(true)}>Edit</Button>
-            <Button danger onClick={() => handleDelete(category)}>
-              Delete
-            </Button>
-          </Space>
-        </div>
-      </Card>
+            <Space>
+              <Button onClick={() => setIsFormOpen(true)}>Edit</Button>
+              <Button danger onClick={() => handleDelete(category)}>
+                Delete
+              </Button>
+            </Space>
+          </div>
+        </Card>
+
+        <Card title="Ingredients in this category">
+          <CategoryIngredientsTable
+            ingredients={category.ingredients ?? []}
+            onDelete={handleDeleteIngredient}
+          />
+        </Card>
+      </>
     );
   };
 
