@@ -1,7 +1,7 @@
 info:
   name: POST Stock - OUT Exceeds Quantity
   type: http
-  seq: 6
+  seq: 5
 
 http:
   method: POST

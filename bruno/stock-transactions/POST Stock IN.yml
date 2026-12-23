@@ -15,13 +15,13 @@ http:
           {
             "ingredient_id": 1,
             "quantity": 2,
-            "reason": ""
+            "reason": "purchase"
           }
         ]
       }
   auth:
     type: bearer
-    token: "{{sbo36Token}}"
+    token: "{{token}}"
 
 runtime:
   scripts:
