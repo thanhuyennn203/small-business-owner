@@ -23,7 +23,9 @@ export function TopNavigation() {
   const { user, logout } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const title = PAGE_TITLES[pathname] ?? 'Page';
+  // Child pages such as /categories/3 use their parent page title
+  const parentPath = `/${pathname.split('/')[1]}`;
+  const title = PAGE_TITLES[pathname] ?? PAGE_TITLES[parentPath] ?? 'Page';
   const date = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',
     day: '2-digit',
