@@ -66,7 +66,7 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
           label="Category name"
           rules={[{ required: true, whitespace: true, message: 'Please enter a category name' }]}
         >
-          <Input maxLength={NAME_MAX_LENGTH} placeholder="e.g. Fruit & Toppings" />
+          <Input maxLength={NAME_MAX_LENGTH} showCount placeholder="e.g. Fruit & Toppings" />
         </Form.Item>
         <Form.Item name="description" label="Description">
           <Input.TextArea
