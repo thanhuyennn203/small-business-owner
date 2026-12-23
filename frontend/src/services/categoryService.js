@@ -1,7 +1,12 @@
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
 import apiClient from './apiClient';
-import { getMockCategories } from './mock/categoriesMock';
+import {
+  createMockCategory,
+  deleteMockCategory,
+  getMockCategories,
+  updateMockCategory,
+} from './mock/categoriesMock';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
@@ -12,7 +17,7 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
  * {
  *   success: true,
  *   message: "Success",
- *   data: [{ id, name }],
+ *   data: [{ id, name, description, image, ingredient_count, created_at }],
  *   meta: { page, limit, total, totalPages }
  * }
  */
@@ -37,4 +42,20 @@ export async function getCategories({ page = DEFAULT_PAGE, limit = DEFAULT_LIMIT
       totalPages: Math.max(1, Math.ceil(total / limit)),
     },
   };
+}
+/** POST /api/categories */
+export async function createCategory(payload) {
+  return USE_MOCK ? createMockCategory(payload) : apiClient.post(API_ENDPOINTS.CATEGORIES, payload);
+}
+
+/** PUT /api/categories/:id */
+export async function updateCategory(id, payload) {
+  return USE_MOCK
+    ? updateMockCategory(id, payload)
+    : apiClient.put(`${API_ENDPOINTS.CATEGORIES}/${id}`, payload);
+}
+
+//** DELETE /api/categories/:id */
+export async function deleteCategory(id) {
+  return USE_MOCK ? deleteMockCategory(id) : apiClient.delete(`${API_ENDPOINTS.CATEGORIES}/${id}`);
 }

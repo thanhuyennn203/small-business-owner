@@ -66,6 +66,27 @@ export const REASONS_BY_TYPE = {
 /** Every reason that can appear in history (includes server-only `deleted`). */
 export const ALL_REASON_OPTIONS = toOptions(Object.values(REASONS));
 
+/** Reasons allowed when filtering Stock History by type (OUT includes server-only `deleted`). */
+export const HISTORY_REASONS_BY_TYPE = {
+  [TRANSACTION_TYPES.IN]: toOptions([REASONS.PURCHASE, REASONS.OTHER]),
+  [TRANSACTION_TYPES.OUT]: toOptions([
+    REASONS.USAGE,
+    REASONS.SPOILED,
+    REASONS.OTHER,
+    REASONS.DELETED,
+  ]),
+  [TRANSACTION_TYPES.COUNT]: toOptions([REASONS.DAILY_COUNT, REASONS.CORRECTION]),
+};
+
+export function getHistoryReasonOptions(type) {
+  return HISTORY_REASONS_BY_TYPE[type] ?? ALL_REASON_OPTIONS;
+}
+
+export function isReasonValidForType(type, reason) {
+  if (!reason) return true;
+  return getHistoryReasonOptions(type).some((option) => option.value === reason);
+}
+
 export const HISTORY_SORT = {
   CREATED_AT: 'created_at',
   INGREDIENT_NAME: 'ingredient_name',

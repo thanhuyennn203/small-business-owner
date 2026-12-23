@@ -14,6 +14,7 @@ import {
   TRANSACTION_TYPES,
 } from '../../constants/stockTransaction';
 import { formatQuantity } from '../../utils/formatNumber';
+import { validateDateRange } from '../../utils/stockHistoryFilters';
 import { calcNewQuantity, getStockStatus, validateStockRow } from '../../utils/stockHelpers';
 import { ApiError } from '../apiClient';
 
@@ -146,9 +147,47 @@ export async function getMockIngredientById(id) {
   };
 }
 
+const VALID_TYPES = new Set(Object.values(TRANSACTION_TYPES));
+const VALID_REASONS = new Set(Object.values(REASONS));
+const VALID_SORTS = new Set(Object.values(HISTORY_SORT));
+const VALID_ORDERS = new Set(Object.values(SORT_ORDER));
+const POSITIVE_INT_REGEX = /^\d+$/;
+
+function validateHistoryQuery({ ingredient_id, type, reason, from, to, sort, order }) {
+  const errors = [];
+
+  if (ingredient_id !== undefined && ingredient_id !== '') {
+    const rawId = String(ingredient_id);
+    if (!POSITIVE_INT_REGEX.test(rawId) || Number(rawId) < 1) {
+      errors.push({ field: 'ingredient_id', message: 'Ingredient id must be an integer' });
+    }
+  }
+  if (type !== undefined && !VALID_TYPES.has(type)) {
+    errors.push({ field: 'type', message: 'Type must be IN, OUT or COUNT' });
+  }
+  if (reason !== undefined && !VALID_REASONS.has(reason)) {
+    errors.push({ field: 'reason', message: 'Invalid reason' });
+  }
+  if (validateDateRange(from, to)) {
+    errors.push({ field: 'from', message: 'Invalid date range' });
+  }
+  if (sort !== undefined && !VALID_SORTS.has(sort)) {
+    errors.push({ field: 'sort', message: 'Invalid sort field' });
+  }
+  if (order !== undefined && !VALID_ORDERS.has(order)) {
+    errors.push({ field: 'order', message: 'Order must be asc or desc' });
+  }
+
+  if (errors.length > 0) {
+    throw new ApiError({ status: 400, message: 'Validation failed', errors });
+  }
+}
+
 /** GET /api/stock-transactions?ingredient_id&type&reason&from&to&sort&order&page&limit */
 export async function getMockTransactions(params = {}) {
   await delay();
+  validateHistoryQuery(params);
+
   const {
     page = 1,
     limit = 10,

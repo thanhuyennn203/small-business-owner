@@ -172,15 +172,15 @@ export function AddIngredientsModal({
                               const quantity = Number(value);
                               const hasAtMostTwoDecimals =
                                 Math.abs(quantity * 100 - Math.round(quantity * 100)) < 1e-8;
-                              if (
-                                !Number.isFinite(quantity) ||
-                                quantity < 0 ||
-                                !hasAtMostTwoDecimals
-                              ) {
+                              if (!Number.isFinite(quantity)) {
+                                return Promise.reject(new Error('Enter a valid quantity.'));
+                              }
+                              if (quantity < 0) {
+                                return Promise.reject(new Error('Quantity must be 0 or greater'));
+                              }
+                              if (!hasAtMostTwoDecimals) {
                                 return Promise.reject(
-                                  new Error(
-                                    'Quantity must be 0 or greater, with at most 2 decimals.'
-                                  )
+                                  new Error('Quantity must have at most 2 decimal places.')
                                 );
                               }
                               return Promise.resolve();
@@ -189,7 +189,6 @@ export function AddIngredientsModal({
                         ]}
                       >
                         <InputNumber
-                          min={0}
                           step={1}
                           placeholder="0"
                           className={styles.amount}
@@ -233,7 +232,7 @@ export function AddIngredientsModal({
                                   ? Promise.reject(new Error('Enter minimum stock.'))
                                   : !Number.isFinite(Number(value)) || Number(value) < 0
                                     ? Promise.reject(
-                                        new Error('Minimum stock must be zero or more.')
+                                        new Error('Minimum stock must be 0 or greater')
                                       )
                                     : Math.abs(value * 100 - Math.round(value * 100)) < 1e-8
                                       ? Promise.resolve()
@@ -244,7 +243,6 @@ export function AddIngredientsModal({
                         ]}
                       >
                         <InputNumber
-                          min={0}
                           step={1}
                           placeholder="0"
                           className={styles.amount}

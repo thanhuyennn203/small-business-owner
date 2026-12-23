@@ -1,6 +1,5 @@
 import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, DatePicker, Space, Tag } from 'antd';
-import dayjs from 'dayjs';
+import { Button, Card, Tag } from 'antd';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
@@ -8,7 +7,9 @@ import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { formatQuantity } from '../../../utils/formatNumber';
+import { validateDateRange } from '../../../utils/stockHistoryFilters';
 import styles from '../components/StockHistory.module.css';
+import { StockHistoryFilters } from '../components/StockHistoryFilters';
 import { StockTransactionModal } from '../components/StockTransactionModal';
 import { TransactionTable } from '../components/TransactionTable';
 import { useStockIngredientDetail } from '../hooks/useStockIngredientDetail';
@@ -16,12 +17,20 @@ import { useStockIngredients } from '../hooks/useStockIngredients';
 import { useStockTransactions } from '../hooks/useStockTransactions';
 
 const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK === 'true';
-const DATE_FORMAT = 'YYYY-MM-DD';
 const FILTER_KEYS = ['ingredientId', 'type', 'reason', 'from', 'to', 'sort', 'order'];
+const POSITIVE_INT_REGEX = /^\d+$/;
+
+function parseIngredientId(rawValue) {
+  if (!rawValue) return undefined;
+  if (POSITIVE_INT_REGEX.test(rawValue) && Number(rawValue) >= 1) {
+    return Number(rawValue);
+  }
+  return rawValue;
+}
 
 /**
- * Filters live in the URL, e.g. /history?ingredientId=3&type=OUT&from=2026-12-01,
- * so Inventory can link to one ingredient's history (including soft-deleted items).
+ * Filters and sort live in the URL, e.g. /history?ingredientId=3&type=OUT&from=2026-12-01,
+ * so reloads, browser back/forward, and links from Inventory stay in sync.
  */
 export function StockHistoryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,17 +40,22 @@ export function StockHistoryPage() {
   const filters = Object.fromEntries(
     FILTER_KEYS.map((key) => [key, searchParams.get(key) || undefined])
   );
-  filters.ingredientId = Number(filters.ingredientId) || undefined;
+  filters.ingredientId = parseIngredientId(filters.ingredientId);
+  const numericIngredientId =
+    typeof filters.ingredientId === 'number' ? filters.ingredientId : undefined;
   const hasFilters = FILTER_KEYS.some((key) => searchParams.get(key));
+  const dateRangeError = validateDateRange(filters.from, filters.to);
 
-  const { transactions, meta, isLoading, error, handlePageChange, refetch } =
-    useStockTransactions(filters);
+  const { transactions, meta, isLoading, error, handlePageChange, refetch } = useStockTransactions(
+    filters,
+    { isEnabled: !dateRangeError }
+  );
   const { ingredients, refetch: refetchIngredients } = useStockIngredients();
   const {
     ingredient: selectedIngredient,
     isLoading: isLoadingIngredient,
     error: selectedIngredientError,
-  } = useStockIngredientDetail(filters.ingredientId, detailRefreshTick);
+  } = useStockIngredientDetail(numericIngredientId, detailRefreshTick);
 
   const handleFiltersChange = (nextFilters) => {
     const params = Object.fromEntries(
@@ -60,22 +74,24 @@ export function StockHistoryPage() {
       ingredientId: undefined,
     });
 
-  const handleDateChange = (range) =>
-    handleFiltersChange({
-      ...filters,
-      from: range?.[0]?.format(DATE_FORMAT),
-      to: range?.[1]?.format(DATE_FORMAT),
-    });
-
   const handleStockSaved = () => {
-    refetch();
+    if (!dateRangeError) refetch();
     refetchIngredients();
-    if (filters.ingredientId) {
+    if (numericIngredientId) {
       setDetailRefreshTick((current) => current + 1);
     }
   };
 
   const renderContent = () => {
+    if (dateRangeError) {
+      return (
+        <EmptyState
+          description="Fix the date range to see stock history."
+          actionText="Clear filters"
+          onAction={handleClearFilters}
+        />
+      );
+    }
     if (error) {
       return <ErrorState title="Failed to load stock history" error={error} onRetry={refetch} />;
     }
@@ -96,7 +112,6 @@ export function StockHistoryPage() {
         transactions={transactions}
         meta={meta}
         isLoading={isLoading}
-        ingredients={ingredients}
         filters={filters}
         hasFilters={hasFilters}
         onFiltersChange={handleFiltersChange}
@@ -118,6 +133,7 @@ export function StockHistoryPage() {
               icon={<ReloadOutlined />}
               onClick={refetch}
               loading={isLoading}
+              disabled={Boolean(dateRangeError)}
               aria-label="Refresh stock history"
             >
               Refresh
@@ -129,7 +145,7 @@ export function StockHistoryPage() {
         }
       />
 
-      {filters.ingredientId && (
+      {numericIngredientId && (
         <section className={styles.ingredientBanner} aria-label="Selected ingredient history">
           <div className={styles.ingredientMeta}>
             <div className={styles.ingredientTitleRow}>
@@ -150,7 +166,7 @@ export function StockHistoryPage() {
                 </>
               ) : (
                 <span className={styles.strong}>
-                  Ingredient #{filters.ingredientId}
+                  Ingredient #{numericIngredientId}
                   {selectedIngredientError ? ' (not found)' : ''}
                 </span>
               )}
@@ -176,26 +192,23 @@ export function StockHistoryPage() {
       )}
 
       <Card className={styles.card}>
-        <div className={styles.toolbar}>
-          <Space wrap>
-            <DatePicker.RangePicker
-              allowEmpty={[true, true]}
-              value={[
-                filters.from ? dayjs(filters.from) : null,
-                filters.to ? dayjs(filters.to) : null,
-              ]}
-              onChange={handleDateChange}
-            />
-            {hasFilters && <Button onClick={handleClearFilters}>Clear filters</Button>}
-          </Space>
-        </div>
+        <StockHistoryFilters
+          ingredients={ingredients}
+          selectedIngredient={selectedIngredient}
+          isLoadingIngredient={isLoadingIngredient}
+          filters={filters}
+          hasFilters={hasFilters}
+          dateRangeError={dateRangeError}
+          onFiltersChange={handleFiltersChange}
+          onClearFilters={handleClearFilters}
+        />
 
         {renderContent()}
       </Card>
 
       <StockTransactionModal
         open={isModalOpen}
-        initialIngredientId={selectedIngredient?.isDeleted ? undefined : filters.ingredientId}
+        initialIngredientId={selectedIngredient?.isDeleted ? undefined : numericIngredientId}
         onClose={() => setIsModalOpen(false)}
         onSuccess={handleStockSaved}
       />
