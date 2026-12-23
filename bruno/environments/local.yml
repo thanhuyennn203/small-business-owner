@@ -2,5 +2,3 @@ name: local
 variables:
   - name: baseUrl
     value: http://localhost:5000/api
-  - name: token
-    value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NCwicm9sZSI6InN0YWZmIiwiaWF0IjoxNzk3ODU4ODg1LCJleHAiOjE3OTc5NDUyODV9.Q39jb4tTX52eTVzMNyMSxyf2STsK_kUuhATLv8ziMHE

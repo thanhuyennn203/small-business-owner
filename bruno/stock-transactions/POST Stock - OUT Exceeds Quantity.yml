@@ -14,7 +14,7 @@ http:
         "items": [
           {
             "ingredient_id": 4,
-            "quantity": 999999999,
+            "quantity": 999,
             "reason": "usage"
           }
         ]
