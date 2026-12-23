@@ -15,11 +15,59 @@
 
 .toolbar {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.filterRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filterIngredient {
+  min-width: 220px;
+  flex: 1 1 220px;
+  max-width: 280px;
+}
+
+.filterType {
+  width: 130px;
+}
+
+.filterReason {
+  width: 155px;
+}
+
+.filterDate {
+  width: 150px;
+}
+
+.selectOption {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 8px;
+}
+
+.selectOptionCode {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.filterError {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--color-status-out-bg);
+  color: var(--color-error);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .ingredientBanner {
