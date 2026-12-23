@@ -37,7 +37,11 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
         return <Tag color={STATUS_TAG_COLORS[stockStatus.key]}>{stockStatus.label}</Tag>;
       },
     },
-    {
+  ];
+
+  // Without onDelete (the preview in the list) the table is read-only
+  if (onDelete) {
+    columns.push({
       title: 'Actions',
       key: 'actions',
       render: (_, item) => (
@@ -49,8 +53,8 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
           onClick={() => onDelete(item)}
         />
       ),
-    },
-  ];
+    });
+  }
 
   // The API returns every ingredient at once, so the table pages them here
   return (
@@ -58,6 +62,7 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
       rowKey="id"
       columns={columns}
       dataSource={ingredients}
+      size={onDelete ? 'middle' : 'small'}
       locale={{ emptyText: <Empty description="No ingredients in this category yet." /> }}
       pagination={{
         pageSize: INGREDIENT_PAGE_SIZE,

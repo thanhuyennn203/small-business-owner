@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { App, Button, Card, Space } from 'antd';
+import { Button, Card, Space } from 'antd';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
@@ -8,10 +8,12 @@ import { CategoryTable } from '../components/CategoryTable';
 import { useCategories } from '../hooks/useCategories';
 import { useDeleteCategory } from '../hooks/useDeleteCategory';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '../../../constants/routes';
 import { CategoryFormModal } from '../components/CategoryFormModal';
 
 export function CategoriesPage() {
-  const { message } = App.useApp();
+  const navigate = useNavigate();
   const { categories, meta, isLoading, error, handlePageChange, refetch } = useCategories();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -41,7 +43,7 @@ export function CategoriesPage() {
     }
   });
   // Temporary: replaced when the detail page is ready
-  const handleComingSoon = () => message.info('This feature is coming soon');
+  const handleView = (category) => navigate(`${ROUTES.CATEGORIES}/${category.id}`);
 
   const renderContent = () => {
     if (error) {
@@ -68,7 +70,7 @@ export function CategoriesPage() {
         meta={meta}
         isLoading={isLoading}
         onPageChange={handlePageChange}
-        onView={handleComingSoon}
+        onView={handleView}
         onEdit={handleEdit}
         onDelete={handleDelete}
       />
