@@ -5,10 +5,19 @@ import { formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
 
 const INGREDIENT_PAGE_SIZE = 10;
 
-const STATUS_TAG_COLORS = {
-  [STOCK_STATUS.OUT_OF_STOCK]: 'error',
-  [STOCK_STATUS.LOW_STOCK]: 'warning',
-  [STOCK_STATUS.IN_STOCK]: 'success',
+const STATUS_TAG_STYLES = {
+  [STOCK_STATUS.OUT_OF_STOCK]: {
+    color: 'var(--color-error)',
+    background: 'var(--color-status-out-bg)',
+  },
+  [STOCK_STATUS.LOW_STOCK]: {
+    color: 'var(--color-status-low-text)',
+    background: 'var(--color-status-low-bg)',
+  },
+  [STOCK_STATUS.IN_STOCK]: {
+    color: 'var(--color-status-in-text)',
+    background: 'var(--color-status-in-bg)',
+  },
 };
 
 export function CategoryIngredientsTable({ ingredients, onDelete }) {
@@ -34,7 +43,11 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
       key: 'status',
       render: (_, item) => {
         const stockStatus = getStockStatus(item.quantity, item.minimum_stock);
-        return <Tag color={STATUS_TAG_COLORS[stockStatus.key]}>{stockStatus.label}</Tag>;
+        return (
+          <Tag variant="filled" style={STATUS_TAG_STYLES[stockStatus.key]}>
+            {stockStatus.label}
+          </Tag>
+        );
       },
     },
   ];

@@ -1,8 +1,31 @@
-import { Alert, Button, Spin, Typography } from 'antd';
+import { Alert, Button, ConfigProvider, Spin, Typography } from 'antd';
 import { useCategoryDetail } from '../hooks/useCategoryDetail';
 import { CategoryIngredientsTable } from './CategoryIngredientsTable';
 
 const PREVIEW_SIZE = 5;
+
+// // The mockup shows this small table as a white card with a plain header, unlike the main tables
+const previewTheme = {
+  token: {
+    colorText: 'var(--color-text-default)',
+    fontWeightStrong: 500,
+  },
+  components: {
+    Table: {
+      headerBg: 'var(--color-bg-card)',
+      headerColor: 'var(--color-text-secondary)',
+      headerSplitColor: 'transparent',
+      borderColor: 'var(--color-row-divider)',
+    },
+  },
+};
+const cardStyle = {
+  marginLeft: 28,
+  background: 'var(--color-bg-card)',
+  border: '1px solid var(--color-border)',
+  borderRadius: 10,
+  overflow: 'hidden',
+};
 
 // Opened under a row of the category list: the first 5 ingredients, then a link to the detail page
 export function CategoryIngredientsPreview({ category, onViewAll }) {
@@ -26,13 +49,15 @@ export function CategoryIngredientsPreview({ category, onViewAll }) {
   }
 
   return (
-    <>
-      <CategoryIngredientsTable ingredients={ingredients.slice(0, PREVIEW_SIZE)} />
-      {hasMore && (
-        <Button type="link" block onClick={onViewAll}>
-          {`View all ${ingredients.length} ingredients →`}
-        </Button>
-      )}
-    </>
+    <ConfigProvider theme={previewTheme}>
+      <div style={cardStyle}>
+        <CategoryIngredientsTable ingredients={ingredients.slice(0, PREVIEW_SIZE)} />
+        {hasMore && (
+          <Button type="link" block onClick={onViewAll}>
+            {`View all ${ingredients.length} ingredients →`}
+          </Button>
+        )}
+      </div>
+    </ConfigProvider>
   );
 }
