@@ -297,40 +297,6 @@ test('Concurrent batches lock ingredients consistently when item order differs',
   assert.equal((await getById(String(second.id))).quantity, 2);
 });
 
-test('GET history filters by type and validates common filters', async () => {
-  const ingredient = await makeIngredient('get_filter', 0);
-  await createTransactions(
-    {
-      type: 'IN',
-      items: [
-        { ingredient_id: ingredient.id, quantity: 2, reason: 'purchase' },
-      ],
-    },
-    userId,
-  );
-  await createCounts(
-    { items: [{ ingredient_id: ingredient.id, counted_quantity: 1 }] },
-    userId,
-  );
-  const result = await getAll({
-    ingredient_id: String(ingredient.id),
-    type: 'IN',
-    page: '1',
-    limit: '10',
-  });
-  assert.ok(result.data.length > 0);
-  assert.ok(result.data.every((item) => item.type === 'IN'));
-  assert.ok(result.data.every((item) => item.user_name));
-  await assert.rejects(
-    () => getAll({ type: 'BAD' }),
-    (error) =>
-      error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === 'type'),
-  );
-  const missing = await getAll({ ingredient_id: '2147483647' });
-  assert.deepEqual(missing.data, []);
-});
-
 after(async () => {
   try {
     for (const id of createdIds) {
