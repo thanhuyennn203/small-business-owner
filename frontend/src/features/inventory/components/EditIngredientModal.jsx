@@ -164,7 +164,7 @@ export function EditIngredientModal({
                     !Number.isFinite(minimumStock) ||
                     minimumStock < 0
                   ) {
-                    return Promise.reject(new Error('Minimum stock must be zero or more.'));
+                    return Promise.reject(new Error('Minimum stock must be 0 or greater'));
                   }
                   if (Math.abs(minimumStock * 100 - Math.round(minimumStock * 100)) >= 1e-8) {
                     return Promise.reject(new Error('Use at most 2 decimal places.'));
@@ -174,7 +174,7 @@ export function EditIngredientModal({
               },
             ]}
           >
-            <InputNumber className={styles.fullWidth} min={0} step={1} />
+            <InputNumber className={styles.fullWidth} step={1} />
           </Form.Item>
         </div>
         <p className={styles.note}>
