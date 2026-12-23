@@ -8,7 +8,7 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 
 | Endpoint                            | Body / Query                                                                            | Notes                                                                                                                                                                                                   |
 | :---------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/categories`               | `is_deleted` (default `false`), `page` (default `1`), `limit` (default `10`, max `100`) | Paginated list. `is_deleted=true` returns only deleted categories (Trash screen)                                                                                                                        |
+| `GET /api/categories`               | `is_deleted` (default `false`), `page` (default `1`), `limit` (default `6`, max `100`)  | Paginated list. `is_deleted=true` returns only deleted categories (Trash screen)                                                                                                                        |
 | `GET /api/categories/:id`           | —                                                                                       | Category details with its active ingredients (`id`, `code`, `name`, `quantity`, `unit`, `minimum_stock`), sorted by name. Works for a deleted category too (`ingredients` is empty). `404` if not found |
 | `POST /api/categories`              | `{ name, description }`                                                                 | `201`. The server generates `code`                                                                                                                                                                      |
 | `PUT /api/categories/:id`           | `{ name, description }`                                                                 | Full update. `404` if not found, `400` if deleted. `code` is ignored                                                                                                                                    |
@@ -25,7 +25,7 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 4. The code needs the new row id, so `POST` runs in one DB transaction: insert with a temporary code (`TMP-` + 16 random hex characters), then update it to the final code.
 5. `code` **never changes**: not by `PUT`, and not when the name changes. Clients cannot send it.
 6. `description` is optional. An empty string or a missing value is saved as `NULL`. `PUT` is a full update: a missing `description` sets it to `NULL`.
-7. `GET /api/categories` is paginated (`page` default `1`, `limit` default `10`, max `100`) and sorted by `name` A to Z (exception to the "newest first" default in conventions §4). It feeds dropdowns, filters and the Trash screen.
+7. `GET /api/categories` is paginated (`page` default `1`, `limit` default `6`, max `100`) and sorted by `name` A to Z (exceptions to the `limit = 10` and "newest first" defaults in conventions §4). It feeds dropdowns, filters and the Trash screen.
 8. `GET /api/categories/:id` returns the category object plus `ingredients`: its active ingredients only, sorted by `name` A to Z. A deleted category can still be read (for the Trash screen); its `ingredients` is `[]` and `ingredient_count` is `0`.
 9. `ingredient_count` counts **active** ingredients only (`is_deleted = false`). A deleted category always has `0`.
 10. **Delete** runs in one DB transaction: lock the category, then lock its active ingredients in ascending `id`. For each ingredient: if `quantity > 0`, write an `OUT` row with `reason` `deleted` (note `Deleted with category <code>`) and set the quantity to 0; then mark it deleted and record its deletion metadata (`last_quantity`, `deleted_at`, `deleted_by` — see ingredients.md). Ingredients that were already deleted stay as they were. At the end mark the category deleted. Response `data`: `{ id, deleted_ingredients }`.
@@ -71,9 +71,9 @@ Category object: `id`, `code`, `name`, `description`, `is_deleted`, `created_at`
   ],
   "meta": {
     "page": 1,
-    "limit": 10,
+    "limit": 6,
     "total": 7,
-    "totalPages": 1
+    "totalPages": 2
   }
 }
 ```
@@ -197,7 +197,7 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Restore an ingredient while its category is deleted → the category is restored too (see ingredients.md).
 - Delete a category while another request creates an ingredient in it → one of them fails cleanly (`400` or success first), never `500`, never an active ingredient in a deleted category.
 - Two requests delete the same category at once → one `200`, one `404`.
-- No categories yet → `GET` returns `200` with `data: []` and `meta: { page: 1, limit: 10, total: 0, totalPages: 0 }`.
+- No categories yet → `GET` returns `200` with `data: []` and `meta: { page: 1, limit: 6, total: 0, totalPages: 0 }`.
 
 ## Test cases
 
