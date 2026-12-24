@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
 import { useAuth } from '../../hooks/useAuth';
+import { useBreadcrumbLabel } from '../../hooks/useBreadcrumb';
 import styles from './TopNavigation.module.css';
 
 const PAGE_TITLES = {
@@ -22,9 +23,12 @@ export function TopNavigation() {
   const { message } = App.useApp();
   const { user, logout } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // Extra last level set by the page, e.g. the category name on /categories/3
+  const pageLabel = useBreadcrumbLabel();
 
-  // Child pages such as /categories/3 use their parent page title
+  // Child pages such as /categories/3 use their parent page title, as a link back to it
   const parentPath = `/${pathname.split('/')[1]}`;
+  const isChildPage = !PAGE_TITLES[pathname] && Boolean(PAGE_TITLES[parentPath]);
   const title = PAGE_TITLES[pathname] ?? PAGE_TITLES[parentPath] ?? 'Page';
   const date = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',
@@ -83,7 +87,15 @@ export function TopNavigation() {
 
   return (
     <Layout.Header className={styles['top-navigation']}>
-      <Breadcrumb items={[{ title: <Link to={ROUTES.DASHBOARD}>Home</Link> }, { title }]} />
+      <Breadcrumb
+        items={[
+          { title: <Link to={ROUTES.DASHBOARD}>Home</Link> },
+          {
+            title: isChildPage ? <Link to={parentPath}>{title}</Link> : title,
+          },
+          ...(isChildPage && pageLabel ? [{ title: pageLabel }] : []),
+        ]}
+      />
       <div className={styles['tools']}>
         <Typography.Text className={styles['date']} type="secondary">
           {date}

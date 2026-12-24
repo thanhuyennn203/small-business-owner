@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { ROUTES } from '../../../constants/routes';
+import { useBreadcrumb } from '../../../hooks/useBreadcrumb';
 import { deleteIngredient } from '../../../services/ingredientService';
 import { formatDate } from '../../../utils/formatDate';
 import { CategoryFormModal } from '../components/CategoryFormModal';
@@ -18,6 +19,8 @@ export function CategoryDetailPage() {
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
   const { category, isLoading, error, refetch } = useCategoryDetail(id);
+  // Show the category name as the last breadcrumb level (Home / Categories / Coffee)
+  useBreadcrumb(category && !category.is_deleted ? category.name : null);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   // After deleting, go back to the list
