@@ -1,0 +1,116 @@
+/* Ingredient tables of the Categories screens, matched to the mockup and InventoryTable */
+
+.tableShell {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+}
+
+.table :global(.ant-table) {
+  color: var(--color-text-default);
+}
+
+.table :global(.ant-table-thead > tr > th) {
+  padding: 0.75rem 1rem;
+  background: var(--color-table-head);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* No white divider between the column titles */
+.table :global(.ant-table-thead > tr > th::before) {
+  display: none;
+}
+
+.table :global(.ant-table-tbody > tr > td) {
+  padding: 0.375rem 1rem;
+  height: 2.75rem;
+  border-bottom-color: var(--color-row-divider);
+}
+
+/*
+ * Preview under a row of the category list: white header, smaller text.
+ * Two classes so it wins over the list table's rules around it.
+ */
+.table.compact :global(.ant-table-thead > tr > th) {
+  padding: 0.625rem 0.875rem;
+  background: var(--color-bg-card);
+  font-size: 0.8125rem;
+}
+
+.table.compact :global(.ant-table-tbody > tr > td) {
+  padding: 0.625rem 0.875rem;
+  height: auto;
+}
+
+.name {
+  color: var(--color-text-default);
+  font-weight: 500;
+}
+
+.quantity {
+  color: var(--color-text-default);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.quantity span {
+  color: var(--color-text-secondary);
+  font-weight: 400;
+}
+
+.secondary {
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+/* Same status pills as InventoryTable */
+.statusTag {
+  margin-inline-end: 0;
+  border: 0;
+  border-radius: 0.25rem;
+  padding-inline: 0.375rem;
+  font-weight: 700;
+}
+
+.statusOutOfStock {
+  color: var(--color-error);
+  background: var(--color-status-out-bg);
+}
+
+.statusLowStock {
+  color: var(--color-status-low-text);
+  background: var(--color-status-low-bg);
+}
+
+.statusInStock {
+  color: var(--color-status-in-text);
+  background: var(--color-status-in-bg);
+}
+
+.deleteButton {
+  width: 2rem;
+  height: 2rem;
+  border-color: #f0c6c5;
+  border-radius: 0.5rem;
+  color: var(--color-accent);
+}
+
+.empty {
+  color: var(--color-text-secondary);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+}
+
+.footerText {
+  color: var(--color-text-secondary);
+}

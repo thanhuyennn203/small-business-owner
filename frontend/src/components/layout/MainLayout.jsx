@@ -3,17 +3,20 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopNavigation } from './TopNavigation';
 import styles from './MainLayout.module.css';
+import { BreadcrumbProvider } from '../../contexts/BreadcrumbContext';
 
 export function MainLayout() {
   return (
-    <Layout className={styles['app-shell']}>
-      <Sidebar />
-      <Layout className={styles['app-main']}>
-        <TopNavigation />
-        <Layout.Content className={styles['app-content']}>
-          <Outlet />
-        </Layout.Content>
+    <BreadcrumbProvider>
+      <Layout className={styles['app-shell']}>
+        <Sidebar />
+        <Layout className={styles['app-main']}>
+          <TopNavigation />
+          <Layout.Content className={styles['app-content']}>
+            <Outlet />
+          </Layout.Content>
+        </Layout>
       </Layout>
-    </Layout>
+    </BreadcrumbProvider>
   );
 }

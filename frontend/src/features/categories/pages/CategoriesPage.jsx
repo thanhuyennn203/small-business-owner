@@ -1,21 +1,20 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { App, Button, Card, Space } from 'antd';
+import { Button, Card, Space } from 'antd';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { CategoryTable } from '../components/CategoryTable';
 import { useCategories } from '../hooks/useCategories';
-import { deleteCategory } from '../../../services/categoryService';
+import { useDeleteCategory } from '../hooks/useDeleteCategory';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '../../../constants/routes';
 import { CategoryFormModal } from '../components/CategoryFormModal';
-
-function pluralize(count) {
-  return `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
-}
+import styles from './CategoriesPage.module.css';
 
 export function CategoriesPage() {
-  const { message, modal } = App.useApp();
+  const navigate = useNavigate();
   const { categories, meta, isLoading, error, handlePageChange, refetch } = useCategories();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -36,39 +35,16 @@ export function CategoriesPage() {
   };
 
   //Delete
-  const handleDelete = (category) => {
-    modal.confirm({
-      title: `Delete "${category.name}"?`,
-      content:
-        category.ingredient_count > 0
-          ? `This will also delete its ${pluralize(category.ingredient_count)} and clear their stock.`
-          : 'This category has no ingredients.',
-      okText: 'Delete',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          const result = await deleteCategory(category.id);
-          const deletedCount = result?.data?.deleted_ingredients ?? 0;
-          message.success(
-            deletedCount > 0
-              ? `${category.name} and ${pluralize(deletedCount)} were deleted.`
-              : `${category.name} was deleted.`
-          );
-          const isLastOnPage = categories.length === 1 && meta.page > 1;
-          if (isLastOnPage) {
-            handlePageChange(meta.page - 1, meta.limit);
-          } else {
-            refetch();
-          }
-        } catch (deleteError) {
-          message.error(deleteError.message);
-        }
-      },
-    });
-  };
-
+  const handleDelete = useDeleteCategory(() => {
+    const isLastOnPage = categories.length === 1 && meta.page > 1;
+    if (isLastOnPage) {
+      handlePageChange(meta.page - 1, meta.limit);
+    } else {
+      refetch();
+    }
+  });
   // Temporary: replaced when the detail page is ready
-  const handleComingSoon = () => message.info('This feature is coming soon');
+  const handleView = (category) => navigate(`${ROUTES.CATEGORIES}/${category.id}`);
 
   const renderContent = () => {
     if (error) {
@@ -95,7 +71,7 @@ export function CategoriesPage() {
         meta={meta}
         isLoading={isLoading}
         onPageChange={handlePageChange}
-        onView={handleComingSoon}
+        onView={handleView}
         onEdit={handleEdit}
         onDelete={handleDelete}
       />
@@ -108,13 +84,18 @@ export function CategoriesPage() {
         title="Categories"
         description="Group ingredients so they are easier to filter and report on."
         actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+          <Button
+            type="primary"
+            className={styles.addButton}
+            icon={<PlusOutlined />}
+            onClick={handleAdd}
+          >
             Add Category
           </Button>
         }
       />
 
-      <Card>{renderContent()}</Card>
+      <Card className={styles.card}>{renderContent()}</Card>
 
       <CategoryFormModal
         isOpen={isFormOpen}

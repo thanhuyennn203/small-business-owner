@@ -4,5 +4,6 @@ export const ROUTES = {
   DASHBOARD: '/dashboard',
   INVENTORY: '/inventory',
   CATEGORIES: '/categories',
+  CATEGORY_DETAIL: '/categories/:id',
   HISTORY: '/history',
 };

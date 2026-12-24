@@ -7,6 +7,7 @@ import { ProtectedRoute } from '../features/auth/components/ProtectedRoute';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { CategoriesPage } from '../features/categories/pages/CategoriesPage';
+import { CategoryDetailPage } from '../features/categories/pages/CategoryDetailPage';
 import { InventoryPage } from '../features/inventory/pages/InventoryPage';
 import { NavigationPlaceholderPage } from '../features/navigation/pages/NavigationPlaceholderPage';
 import { NotFoundPage } from '../features/not-found/pages/NotFoundPage';
@@ -82,6 +83,7 @@ export function AppRoutes() {
           />
           <Route path={ROUTES.INVENTORY} element={<InventoryPage />} />
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
+          <Route path={ROUTES.CATEGORY_DETAIL} element={<CategoryDetailPage />} />
           <Route path={ROUTES.HISTORY} element={<StockHistoryPage />} />
         </Route>
       </Route>
