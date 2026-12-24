@@ -1,5 +1,5 @@
 import { PictureOutlined } from '@ant-design/icons';
-import { App, Avatar, Button, Card, Empty, Space, Typography } from 'antd';
+import { App, Button, Card } from 'antd';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ErrorState } from '../../../components/common/ErrorState';
@@ -11,6 +11,7 @@ import { CategoryFormModal } from '../components/CategoryFormModal';
 import { CategoryIngredientsTable } from '../components/CategoryIngredientsTable';
 import { useCategoryDetail } from '../hooks/useCategoryDetail';
 import { useDeleteCategory } from '../hooks/useDeleteCategory';
+import styles from './CategoryDetailPage.module.css';
 
 export function CategoryDetailPage() {
   const { id } = useParams();
@@ -57,9 +58,7 @@ export function CategoryDetailPage() {
     // A deleted category is treated as not found, like an unknown id
     if (error?.status === 404 || category?.is_deleted) {
       return (
-        <Card>
-          <Empty description="This category no longer exists." />
-        </Card>
+        <Card className={`${styles.card} ${styles.notFound}`}>This category no longer exists.</Card>
       );
     }
 
@@ -72,43 +71,41 @@ export function CategoryDetailPage() {
 
     return (
       <>
-        <Card>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
-            <Avatar
-              shape="square"
-              size={160}
-              icon={<PictureOutlined />}
-              style={{ backgroundColor: 'var(--color-cream)', color: 'var(--color-primary)' }}
-            />
-            <Space orientation="vertical" size={8} style={{ flex: '1 1 320px', minWidth: 0 }}>
-              <Typography.Text type="secondary">{category.code}</Typography.Text>
-              <Typography.Title level={3} style={{ margin: 0 }}>
-                {category.name}
-              </Typography.Title>
-              <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-                {category.description || 'No description yet.'}
-              </Typography.Paragraph>
-              <Space size={40} wrap>
-                <Space orientation="vertical" size={2}>
-                  <Typography.Text type="secondary">Ingredients in use</Typography.Text>
-                  <Typography.Text strong>{countText}</Typography.Text>
-                </Space>
-                <Space orientation="vertical" size={2}>
-                  <Typography.Text type="secondary">Created</Typography.Text>
-                  <Typography.Text strong>{formatDate(category.created_at)}</Typography.Text>
-                </Space>
-              </Space>
-            </Space>
-            <Space>
-              <Button onClick={() => setIsFormOpen(true)}>Edit</Button>
-              <Button danger onClick={() => handleDelete(category)}>
+        <Card className={styles.card}>
+          <section className={styles.summary} aria-label="Category details">
+            <span className={styles.thumbnail} aria-hidden="true">
+              <PictureOutlined />
+            </span>
+
+            <div className={styles.info}>
+              <span className={styles.code}>{category.code}</span>
+              <h1 className={styles.name}>{category.name}</h1>
+              <p className={styles.description}>{category.description || 'No description yet.'}</p>
+              <dl className={styles.facts}>
+                <div className={styles.fact}>
+                  <dt className={styles.factLabel}>Ingredients in use</dt>
+                  <dd className={styles.factValue}>{countText}</dd>
+                </div>
+                <div className={styles.fact}>
+                  <dt className={styles.factLabel}>Created</dt>
+                  <dd className={styles.factValue}>{formatDate(category.created_at)}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className={styles.actions}>
+              <Button className={styles.editButton} onClick={() => setIsFormOpen(true)}>
+                Edit
+              </Button>
+              <Button className={styles.deleteButton} onClick={() => handleDelete(category)}>
                 Delete
               </Button>
-            </Space>
-          </div>
+            </div>
+          </section>
         </Card>
 
-        <Card title="Ingredients in this category">
+        <Card className={`${styles.card} ${styles.sectionCard}`}>
+          <h2 className={styles.sectionTitle}>Ingredients in this category</h2>
           <CategoryIngredientsTable
             ingredients={category.ingredients ?? []}
             onDelete={handleDeleteIngredient}
@@ -119,8 +116,10 @@ export function CategoryDetailPage() {
   };
 
   return (
-    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-      <Link to={ROUTES.CATEGORIES}>← Back to categories</Link>
+    <div className={styles.page}>
+      <Link to={ROUTES.CATEGORIES} className={styles.backLink}>
+        ← Back to categories
+      </Link>
 
       {renderContent()}
 
@@ -132,6 +131,6 @@ export function CategoryDetailPage() {
           onSuccess={handleFormSuccess}
         />
       )}
-    </Space>
+    </div>
   );
 }
