@@ -1,0 +1,56 @@
+info:
+  name: Get Stock Alerts - Page Out of Range
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-alerts?page=9999&limit=10"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: page
+      value: "9999"
+      type: query
+    - name: limit
+      value: "10"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Note: Verifies an out-of-range page returns 200 with empty items [],
+        // while total, out_of_stock, and low_stock still count all pages.
+        const body = res.getBody();
+
+        test("Out-of-range page returns 200 with empty items and global counts intact", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.data.items).to.deep.equal([]);
+          expect(body.data.total).to.equal(
+            body.data.out_of_stock + body.data.low_stock
+          );
+
+          expect(body.meta).to.deep.equal({
+            page: 9999,
+            limit: 10,
+            total: body.data.total,
+            totalPages: Math.ceil(body.data.total / 10),
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Alerts - Page Out of Range (`?page=9999&limit=10`)
+
+  **Note for testers:**
+  - Expects `200` (never `404`) with `data.items: []`, while `data.total`, `data.out_of_stock`, and `data.low_stock` still report the full counts across all pages.

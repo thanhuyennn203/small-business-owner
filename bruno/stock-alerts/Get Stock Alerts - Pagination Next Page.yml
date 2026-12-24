@@ -1,0 +1,89 @@
+info:
+  name: Get Stock Alerts - Pagination Next Page
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-alerts?page=2&limit=2"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: page
+      value: "2"
+      type: query
+    - name: limit
+      value: "2"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Note: Prepare at least 3 active alert ingredients in DB so page 2 has items.
+        // Run `Get Stock Alerts - Pagination` first to also check cross-page continuity.
+        const body = res.getBody();
+
+        test("Returns second page slice and global counts across all pages", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+
+          const { total, out_of_stock, low_stock, items } = body.data;
+          expect(total).to.equal(out_of_stock + low_stock);
+          expect(items.length).to.equal(Math.max(0, Math.min(2, total - 2)));
+
+          expect(body.meta).to.deep.equal({
+            page: 2,
+            limit: 2,
+            total,
+            totalPages: Math.ceil(total / 2),
+          });
+
+          const page1Total = bru.getVar("alertPage1Total");
+          if (page1Total !== undefined) {
+            expect(total).to.equal(Number(page1Total));
+            expect(out_of_stock).to.equal(Number(bru.getVar("alertPage1Out")));
+            expect(low_stock).to.equal(Number(bru.getVar("alertPage1Low")));
+          }
+        });
+
+        test("Does not repeat items from previous page and preserves sort order across pages", function () {
+          const rawPage1Ids = bru.getVar("alertPage1Ids");
+          const rawLastItem = bru.getVar("alertPage1LastItem");
+
+          if (rawPage1Ids) {
+            const page1Ids = JSON.parse(rawPage1Ids);
+            for (const item of body.data.items) {
+              expect(page1Ids).to.not.include(item.ingredient_id);
+            }
+          }
+
+          if (rawLastItem && body.data.items.length > 0) {
+            const prev = JSON.parse(rawLastItem);
+            const curr = body.data.items[0];
+            const rankOf = (x) => (x.status === "out_of_stock" ? 0 : 1);
+            const ratioOf = (x) =>
+              x.minimum_stock <= 0 ? 0 : x.quantity / x.minimum_stock;
+
+            expect(rankOf(prev)).to.be.at.most(rankOf(curr));
+            if (rankOf(prev) === rankOf(curr)) {
+              expect(ratioOf(prev)).to.be.at.most(ratioOf(curr) + 1e-9);
+            }
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Alerts - Pagination Next Page (`?page=2&limit=2`)
+
+  **Note for testers:**
+  - Prepare at least **3 active alert ingredients** (`quantity <= minimum_stock`) so Page 2 contains items.
+  - Run **`Get Stock Alerts - Pagination`** right before this request to cross-check that `total`, `out_of_stock`, and `low_stock` remain identical across pages and sorting applies before paging.
