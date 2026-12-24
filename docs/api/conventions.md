@@ -126,7 +126,9 @@ Every response uses this shape.
 | Stock | `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | Returns `ingredient_code`, `ingredient_name`, `unit`, `user_name`, `reason`, `quantity_before`, `quantity_after`, `difference` |
 | | `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note }] }` | `type`: `IN` or `OUT` only; many items per request; `400` if any `OUT` is more than stock |
 | | `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }` | Daily count; many items per request; one `COUNT` row per item; all or nothing |
-| Dashboard | `GET /api/dashboard/summary` | — | KPI cards, low/out-of-stock list, recent activities, chart data |
+| Dashboard | `GET /api/dashboard/summary` | — | KPI cards, top 5 restock items, 6 recent activities. Rules: [`features/dashboard.md`](features/dashboard.md) |
+| | `GET /api/dashboard/stock-movement` | — | `IN`/`OUT` row counts per day, last 7 days |
+| Stock alerts | `GET /api/stock-alerts` | — | All low and out-of-stock ingredients with counts, for the badge and alert list. Not paginated |
 
 ## 8. Backend implementation rules
 

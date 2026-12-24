@@ -1,14 +1,14 @@
-import "dotenv/config";
-import { test, before, after } from "node:test";
-import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import 'dotenv/config';
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 
-import pool from "../src/config/db.js";
+import pool from '../src/config/db.js';
 import {
   create,
   createBulk,
   getWithTransactions,
-} from "../src/services/ingredient.service.js";
+} from '../src/services/ingredient.service.js';
 
 let userId;
 const createdIds = [];
@@ -19,41 +19,41 @@ const makeBody = (suffix, quantity) => ({
   name: `${prefix}_${suffix}`,
   category_id: 3,
   quantity,
-  unit: "kg",
+  unit: 'kg',
   minimum_stock: 2,
 });
 
 // Prepare local test data
 before(async () => {
   assert.ok(
-    ["localhost", "127.0.0.1"].includes(process.env.DB_HOST),
-    "Tests must run on a local database",
+    ['localhost', '127.0.0.1'].includes(process.env.DB_HOST),
+    'Tests must run on a local database',
   );
 
   // Allow approved local development databases only
   assert.ok(
-    ["small_business_owner", "small_business_owner_sbo36_v2"].includes(
+    ['small_business_owner', 'small_business_owner_sbo36_v2'].includes(
       process.env.DB_NAME,
     ),
-    "Tests must run on an approved local database",
+    'Tests must run on an approved local database',
   );
 
-  const [databases] = await pool.query("SELECT DATABASE() AS db");
+  const [databases] = await pool.query('SELECT DATABASE() AS db');
 
   assert.equal(databases[0].db, process.env.DB_NAME);
 
-  const [users] = await pool.query("SELECT id FROM users WHERE email = ?", [
-    "linh@example.com",
+  const [users] = await pool.query('SELECT id FROM users WHERE email = ?', [
+    'linh@example.com',
   ]);
 
-  assert.ok(users.length > 0, "Seed user not found");
+  assert.ok(users.length > 0, 'Seed user not found');
 
   userId = users[0].id;
 });
 
 // Test 1: Create with zero stock
-test("Create ingredient with zero stock", async () => {
-  const ingredient = await create(makeBody("zero", 0), userId);
+test('Create ingredient with zero stock', async () => {
+  const ingredient = await create(makeBody('zero', 0), userId);
 
   createdIds.push(ingredient.id);
 
@@ -69,8 +69,8 @@ test("Create ingredient with zero stock", async () => {
 });
 
 // Test 2: Create with positive stock
-test("Create ingredient with initial stock", async () => {
-  const ingredient = await create(makeBody("positive", 10), userId);
+test('Create ingredient with initial stock', async () => {
+  const ingredient = await create(makeBody('positive', 10), userId);
 
   createdIds.push(ingredient.id);
 
@@ -84,48 +84,48 @@ test("Create ingredient with initial stock", async () => {
   );
 
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].type, "IN");
+  assert.equal(rows[0].type, 'IN');
   assert.equal(rows[0].quantity, 10);
   assert.equal(rows[0].user_id, userId);
 });
 
 // Test 3: Reject negative quantity
-test("Reject negative quantity", async () => {
+test('Reject negative quantity', async () => {
   await assert.rejects(
-    () => create(makeBody("negative", -5), userId),
+    () => create(makeBody('negative', -5), userId),
     (error) =>
       error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === "quantity"),
+      error.errors?.some((item) => item.field === 'quantity'),
   );
 });
 
 // Test 4: Reject empty name
-test("Reject empty ingredient name", async () => {
+test('Reject empty ingredient name', async () => {
   const body = {
-    ...makeBody("empty", 10),
-    name: "",
+    ...makeBody('empty', 10),
+    name: '',
   };
 
   await assert.rejects(
     () => create(body, userId),
     (error) =>
       error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === "name"),
+      error.errors?.some((item) => item.field === 'name'),
   );
 });
 
 // Test 5: Reject unauthenticated user
-test("Reject unauthenticated user", async () => {
+test('Reject unauthenticated user', async () => {
   await assert.rejects(
-    () => create(makeBody("unauthorized", 10), undefined),
+    () => create(makeBody('unauthorized', 10), undefined),
     (error) => error.statusCode === 401,
   );
 });
 
 // Test 6: Reject nonexistent category
-test("Reject nonexistent category", async () => {
+test('Reject nonexistent category', async () => {
   const body = {
-    ...makeBody("invalid_category", 10),
+    ...makeBody('invalid_category', 10),
     category_id: 999999,
   };
 
@@ -133,7 +133,7 @@ test("Reject nonexistent category", async () => {
     () => create(body, userId),
     (error) =>
       error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === "category_id"),
+      error.errors?.some((item) => item.field === 'category_id'),
   );
 });
 
@@ -142,8 +142,8 @@ test("Reject nonexistent category", async () => {
 // Restore the original database connection method
 // Verify that the ingredient was not persisted
 // Clean up if rollback unexpectedly failed
-test("Rollback when stock transaction fails", async () => {
-  const body = makeBody("rollback", 10);
+test('Rollback when stock transaction fails', async () => {
+  const body = makeBody('rollback', 10);
 
   const originalGetConnection = pool.getConnection;
 
@@ -154,10 +154,10 @@ test("Rollback when stock transaction fails", async () => {
 
     connection.query = async (sql, ...params) => {
       if (
-        typeof sql === "string" &&
+        typeof sql === 'string' &&
         /INSERT\s+INTO\s+stock_transactions/i.test(sql)
       ) {
-        throw new Error("Simulated stock transaction failure");
+        throw new Error('Simulated stock transaction failure');
       }
 
       return originalQuery(sql, ...params);
@@ -176,7 +176,7 @@ test("Rollback when stock transaction fails", async () => {
   } finally {
     pool.getConnection = originalGetConnection;
 
-    [rows] = await pool.query("SELECT id FROM ingredients WHERE name = ?", [
+    [rows] = await pool.query('SELECT id FROM ingredients WHERE name = ?', [
       body.name,
     ]);
 
@@ -190,12 +190,12 @@ test("Rollback when stock transaction fails", async () => {
 });
 
 // Test 8: Create multiple ingredients with mixed stock quantities
-test("Create multiple ingredients with mixed stock quantities", async () => {
+test('Create multiple ingredients with mixed stock quantities', async () => {
   const body = {
     ingredients: [
-      makeBody("bulk_zero", 0),
-      makeBody("bulk_positive_1", 10),
-      makeBody("bulk_positive_2", 5),
+      makeBody('bulk_zero', 0),
+      makeBody('bulk_positive_1', 10),
+      makeBody('bulk_positive_2', 5),
     ],
   };
 
@@ -221,7 +221,7 @@ test("Create multiple ingredients with mixed stock quantities", async () => {
       assert.equal(transaction, undefined);
     } else {
       assert.ok(transaction);
-      assert.equal(transaction.type, "IN");
+      assert.equal(transaction.type, 'IN');
       assert.equal(transaction.quantity, ingredient.quantity);
       assert.equal(transaction.user_id, userId);
     }
@@ -229,31 +229,31 @@ test("Create multiple ingredients with mixed stock quantities", async () => {
 });
 
 // Test 9: Reject empty bulk ingredient list
-test("Reject empty bulk ingredient list", async () => {
+test('Reject empty bulk ingredient list', async () => {
   await assert.rejects(
     () => createBulk({ ingredients: [] }, userId),
     (error) =>
       error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === "ingredients"),
+      error.errors?.some((item) => item.field === 'ingredients'),
   );
 });
 
 // Test 10: Reject invalid ingredient in bulk request
-test("Reject invalid ingredient in bulk request", async () => {
+test('Reject invalid ingredient in bulk request', async () => {
   const body = {
-    ingredients: [makeBody("bulk_valid", 10), makeBody("bulk_invalid", -5)],
+    ingredients: [makeBody('bulk_valid', 10), makeBody('bulk_invalid', -5)],
   };
 
   await assert.rejects(
     () => createBulk(body, userId),
     (error) =>
       error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === "ingredients[1].quantity"),
+      error.errors?.some((item) => item.field === 'ingredients[1].quantity'),
   );
 });
 
 // Test 11: Reject bulk request exceeding maximum limit
-test("Reject bulk request exceeding maximum limit", async () => {
+test('Reject bulk request exceeding maximum limit', async () => {
   const body = {
     ingredients: Array.from({ length: 101 }, (_, index) =>
       makeBody(`bulk_limit_${index}`, -1),
@@ -264,16 +264,16 @@ test("Reject bulk request exceeding maximum limit", async () => {
     () => createBulk(body, userId),
     (error) =>
       error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === "ingredients"),
+      error.errors?.some((item) => item.field === 'ingredients'),
   );
 });
 
 // Test 12: Rollback entire bulk creation on failure
-test("Rollback entire bulk creation on failure", async () => {
-  const first = makeBody("bulk_rollback_1", 10);
+test('Rollback entire bulk creation on failure', async () => {
+  const first = makeBody('bulk_rollback_1', 10);
 
   const second = {
-    ...makeBody("bulk_rollback_2", 5),
+    ...makeBody('bulk_rollback_2', 5),
     category_id: 999999,
   };
 
@@ -289,7 +289,7 @@ test("Rollback entire bulk creation on failure", async () => {
       (error) =>
         error.statusCode === 400 &&
         error.errors?.some(
-          (item) => item.field === "ingredients[1].category_id",
+          (item) => item.field === 'ingredients[1].category_id',
         ),
     );
   } finally {
@@ -309,9 +309,9 @@ test("Rollback entire bulk creation on failure", async () => {
 });
 
 // Test 13: Reject unauthorized bulk creation
-test("Reject unauthorized bulk creation", async () => {
+test('Reject unauthorized bulk creation', async () => {
   const body = {
-    ingredients: [makeBody("bulk_unauthorized", 10)],
+    ingredients: [makeBody('bulk_unauthorized', 10)],
   };
 
   await assert.rejects(
@@ -321,8 +321,8 @@ test("Reject unauthorized bulk creation", async () => {
 });
 
 // Test 14: Get ingredient without stock transactions
-test("Get ingredient without stock transactions", async () => {
-  const ingredient = await create(makeBody("no_transactions", 0), userId);
+test('Get ingredient without stock transactions', async () => {
+  const ingredient = await create(makeBody('no_transactions', 0), userId);
 
   createdIds.push(ingredient.id);
 
@@ -334,24 +334,24 @@ test("Get ingredient without stock transactions", async () => {
 });
 
 // Test 15: Generate ingredient code from category code
-test("Generate ingredient code correctly", async () => {
-  const ingredient = await create(makeBody("code", 0), userId);
+test('Generate ingredient code correctly', async () => {
+  const ingredient = await create(makeBody('code', 0), userId);
 
   createdIds.push(ingredient.id);
 
   const [categories] = await pool.query(
-    "SELECT code FROM categories WHERE id = ?",
+    'SELECT code FROM categories WHERE id = ?',
     [ingredient.category_id],
   );
 
-  const expectedCode = `${categories[0].code}-${String(ingredient.id).padStart(6, "0")}`;
+  const expectedCode = `${categories[0].code}-${String(ingredient.id).padStart(6, '0')}`;
 
   assert.equal(ingredient.code, expectedCode);
 });
 
 // Test 16: Allow duplicate ingredient names
-test("Allow duplicate names with distinct IDs and codes", async () => {
-  const body = makeBody("duplicate_name", 0);
+test('Allow duplicate names with distinct IDs and codes', async () => {
+  const body = makeBody('duplicate_name', 0);
 
   const first = await create(body, userId);
   createdIds.push(first.id);
@@ -365,12 +365,12 @@ test("Allow duplicate names with distinct IDs and codes", async () => {
 });
 
 // Test 17: Verify all stock statuses
-test("Calculate stock status correctly", async () => {
+test('Calculate stock status correctly', async () => {
   const cases = [
-    { quantity: 0, status: "out_of_stock" },
-    { quantity: 1, status: "low_stock" },
-    { quantity: 2, status: "low_stock" },
-    { quantity: 3, status: "in_stock" },
+    { quantity: 0, status: 'out_of_stock' },
+    { quantity: 1, status: 'low_stock' },
+    { quantity: 2, status: 'low_stock' },
+    { quantity: 3, status: 'in_stock' },
   ];
 
   for (const item of cases) {
@@ -386,8 +386,8 @@ test("Calculate stock status correctly", async () => {
 });
 
 // Test 18: Verify initial stock transaction details
-test("Record complete initial stock transaction", async () => {
-  const ingredient = await create(makeBody("transaction_details", 5.5), userId);
+test('Record complete initial stock transaction', async () => {
+  const ingredient = await create(makeBody('transaction_details', 5.5), userId);
 
   createdIds.push(ingredient.id);
 
@@ -400,27 +400,27 @@ test("Record complete initial stock transaction", async () => {
   assert.equal(transaction.ingredient_id, ingredient.id);
   assert.equal(transaction.ingredient_code, ingredient.code);
   assert.equal(transaction.user_id, userId);
-  assert.equal(transaction.type, "IN");
+  assert.equal(transaction.type, 'IN');
   assert.equal(transaction.quantity, 5.5);
   assert.equal(transaction.quantity_before, 0);
   assert.equal(transaction.quantity_after, 5.5);
   assert.equal(transaction.difference, 5.5);
-  assert.equal(transaction.reason, "purchase");
-  assert.equal(transaction.note, "Initial stock");
+  assert.equal(transaction.reason, 'purchase');
+  assert.equal(transaction.note, 'Initial stock');
 });
 
 // Test 19: Reject more than two decimal places
-test("Reject quantity with more than two decimal places", async () => {
+test('Reject quantity with more than two decimal places', async () => {
   await assert.rejects(
-    () => create(makeBody("invalid_decimal", 2.555), userId),
+    () => create(makeBody('invalid_decimal', 2.555), userId),
     (error) =>
       error.statusCode === 400 &&
-      error.errors?.some((item) => item.field === "quantity"),
+      error.errors?.some((item) => item.field === 'quantity'),
   );
 });
 
 // Test 20: Reject deleted category
-test("Reject ingredient creation in deleted category", async () => {
+test('Reject ingredient creation in deleted category', async () => {
   const code = `TST-${randomUUID().slice(0, 12)}`;
 
   const [result] = await pool.query(
@@ -436,44 +436,44 @@ test("Reject ingredient creation in deleted category", async () => {
       () =>
         create(
           {
-            ...makeBody("deleted_category", 5),
+            ...makeBody('deleted_category', 5),
             category_id: categoryId,
           },
           userId,
         ),
       (error) =>
         error.statusCode === 400 &&
-        error.errors?.some((item) => item.field === "category_id"),
+        error.errors?.some((item) => item.field === 'category_id'),
     );
   } finally {
     const [rows] = await pool.query(
-      "SELECT id FROM ingredients WHERE category_id = ?",
+      'SELECT id FROM ingredients WHERE category_id = ?',
       [categoryId],
     );
 
     for (const row of rows) {
       await pool.query(
-        "DELETE FROM stock_transactions WHERE ingredient_id = ?",
+        'DELETE FROM stock_transactions WHERE ingredient_id = ?',
         [row.id],
       );
 
-      await pool.query("DELETE FROM ingredients WHERE id = ?", [row.id]);
+      await pool.query('DELETE FROM ingredients WHERE id = ?', [row.id]);
     }
 
-    await pool.query("DELETE FROM categories WHERE id = ?", [categoryId]);
+    await pool.query('DELETE FROM categories WHERE id = ?', [categoryId]);
   }
 });
 
 // Test 21: Generate unique codes during bulk creation
-test("Generate unique ingredient codes in bulk creation", async () => {
+test('Generate unique ingredient codes in bulk creation', async () => {
   const body = {
     ingredients: [
       {
-        ...makeBody("bulk_same_name", 5),
+        ...makeBody('bulk_same_name', 5),
         category_id: 1,
       },
       {
-        ...makeBody("bulk_same_name", 0),
+        ...makeBody('bulk_same_name', 0),
         category_id: 3,
       },
     ],
@@ -490,20 +490,20 @@ test("Generate unique ingredient codes in bulk creation", async () => {
 
   for (const ingredient of ingredients) {
     const [categories] = await pool.query(
-      "SELECT code FROM categories WHERE id = ?",
+      'SELECT code FROM categories WHERE id = ?',
       [ingredient.category_id],
     );
 
-    const expectedCode = `${categories[0].code}-${String(ingredient.id).padStart(6, "0")}`;
+    const expectedCode = `${categories[0].code}-${String(ingredient.id).padStart(6, '0')}`;
 
     assert.equal(ingredient.code, expectedCode);
   }
 });
 
 // Test 22: Rollback bulk creation on database write failure
-test("Rollback entire bulk when second stock transaction fails", async () => {
-  const first = makeBody("bulk_db_failure_1", 10);
-  const second = makeBody("bulk_db_failure_2", 5);
+test('Rollback entire bulk when second stock transaction fails', async () => {
+  const first = makeBody('bulk_db_failure_1', 10);
+  const second = makeBody('bulk_db_failure_2', 5);
 
   const originalGetConnection = pool.getConnection;
   const attemptedIds = [];
@@ -518,14 +518,14 @@ test("Rollback entire bulk when second stock transaction fails", async () => {
 
     connection.query = async (sql, ...params) => {
       if (
-        typeof sql === "string" &&
+        typeof sql === 'string' &&
         /INSERT\s+INTO\s+stock_transactions/i.test(sql)
       ) {
         stockInsertAttempts++;
         attemptedIds.push(params[0][0]);
 
         if (stockInsertAttempts === 2) {
-          throw new Error("Simulated second stock transaction failure");
+          throw new Error('Simulated second stock transaction failure');
         }
       }
 
@@ -550,7 +550,7 @@ test("Rollback entire bulk when second stock transaction fails", async () => {
     pool.getConnection = originalGetConnection;
 
     [rows] = await pool.query(
-      "SELECT id FROM ingredients WHERE name IN (?, ?)",
+      'SELECT id FROM ingredients WHERE name IN (?, ?)',
       [first.name, second.name],
     );
 
@@ -574,11 +574,11 @@ after(async () => {
   try {
     for (const id of createdIds) {
       await pool.query(
-        "DELETE FROM stock_transactions WHERE ingredient_id = ?",
+        'DELETE FROM stock_transactions WHERE ingredient_id = ?',
         [id],
       );
 
-      await pool.query("DELETE FROM ingredients WHERE id = ?", [id]);
+      await pool.query('DELETE FROM ingredients WHERE id = ?', [id]);
     }
   } finally {
     await pool.end();

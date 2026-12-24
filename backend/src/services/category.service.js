@@ -1,6 +1,6 @@
-import pool from "../config/db.js";
-import AppError from "../utils/AppError.js";
-import { randomBytes } from "node:crypto";
+import pool from '../config/db.js';
+import AppError from '../utils/AppError.js';
+import { randomBytes } from 'node:crypto';
 
 // ingredient_count counts ACTIVE ingredients only (doc rule 8)
 const LIST_SQL = `
@@ -16,20 +16,24 @@ const toCategory = (row) => ({ ...row, is_deleted: Boolean(row.is_deleted) });
 // Code prefix: first 3 letters of the name (accents removed), or CAT
 const buildPrefix = (name) => {
   const letters = name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[đĐ]/g, "d")
-    .replace(/[^A-Za-z]/g, "")
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/[^A-Za-z]/g, '')
     .slice(0, 3)
     .toUpperCase();
-  return letters || "CAT";
+  return letters || 'CAT';
 };
 
-export const getAll = async ({ isDeleted = false, page = 1, limit = 6 } = {}) => {
+export const getAll = async ({
+  isDeleted = false,
+  page = 1,
+  limit = 6,
+} = {}) => {
   const offset = (page - 1) * limit;
 
   const [[{ total }]] = await pool.query(
-    "SELECT COUNT(*) AS total FROM categories WHERE is_deleted = ?",
+    'SELECT COUNT(*) AS total FROM categories WHERE is_deleted = ?',
     [isDeleted],
   );
 
@@ -56,7 +60,7 @@ export const getById = async (id, db = pool) => {
    GROUP BY c.id`,
     [id],
   );
-  if (!found[0]) throw new AppError("Category not found", 404);
+  if (!found[0]) throw new AppError('Category not found', 404);
 
   const [ingredients] = await db.query(
     `SELECT id, code, name, quantity, unit, minimum_stock
@@ -75,18 +79,18 @@ export const create = async ({ name, description }) => {
 
     // code is NOT NULL + UNIQUE and needs the id, so insert with a temporary code first
     const [result] = await conn.query(
-      "INSERT INTO categories (code, name, description) VALUES (?, ?, ?)",
-      [`TMP-${randomBytes(8).toString("hex")}`, name, description],
+      'INSERT INTO categories (code, name, description) VALUES (?, ?, ?)',
+      [`TMP-${randomBytes(8).toString('hex')}`, name, description],
     );
-    const code = `${buildPrefix(name)}-${String(result.insertId).padStart(3, "0")}`;
+    const code = `${buildPrefix(name)}-${String(result.insertId).padStart(3, '0')}`;
 
     // updated_at = created_at keeps both equal for a brand new row
     await conn.query(
-      "UPDATE categories SET code = ?, updated_at = created_at WHERE id = ?",
+      'UPDATE categories SET code = ?, updated_at = created_at WHERE id = ?',
       [code, result.insertId],
     );
     const [[row]] = await conn.query(
-      "SELECT created_at, updated_at FROM categories WHERE id = ?",
+      'SELECT created_at, updated_at FROM categories WHERE id = ?',
       [result.insertId],
     );
 
@@ -116,11 +120,11 @@ export const update = async (id, { name, description }) => {
 
     // Lock the category row to prevent concurrent soft-delete before this update completes
     const [rows] = await conn.query(
-      "SELECT id, is_deleted FROM categories WHERE id = ? FOR UPDATE",
+      'SELECT id, is_deleted FROM categories WHERE id = ? FOR UPDATE',
       [id],
     );
-    if (!rows[0]) throw new AppError("Category not found", 404);
-    if (rows[0].is_deleted) throw new AppError("Category is deleted", 400);
+    if (!rows[0]) throw new AppError('Category not found', 404);
+    if (rows[0].is_deleted) throw new AppError('Category is deleted', 400);
 
     // code never changes, so it is not in the SET list
     await conn.query(
@@ -149,12 +153,12 @@ export const remove = async (id, userId) => {
 
     // Lock order: category first, then its active ingredients by ascending id
     const [cats] = await conn.query(
-      "SELECT id, code, is_deleted FROM categories WHERE id = ? FOR UPDATE",
+      'SELECT id, code, is_deleted FROM categories WHERE id = ? FOR UPDATE',
       [id],
     );
     // Unknown or already deleted -> 404 (doc)
     if (!cats[0] || cats[0].is_deleted) {
-      throw new AppError("Category not found", 404);
+      throw new AppError('Category not found', 404);
     }
 
     const [ingredients] = await conn.query(
@@ -221,12 +225,12 @@ export const restore = async (id) => {
 
     // Lock the category row so only one concurrent restore request can succeed
     const [rows] = await conn.query(
-      "SELECT id, is_deleted FROM categories WHERE id = ? FOR UPDATE",
+      'SELECT id, is_deleted FROM categories WHERE id = ? FOR UPDATE',
       [id],
     );
-    if (!rows[0]) throw new AppError("Category not found", 404);
+    if (!rows[0]) throw new AppError('Category not found', 404);
     if (!rows[0].is_deleted) {
-      throw new AppError("Category is not deleted", 400);
+      throw new AppError('Category is not deleted', 400);
     }
 
     // Restores the category only, NOT its soft-deleted ingredients

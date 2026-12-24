@@ -1,0 +1,39 @@
+info:
+  name: POST Stock - Duplicate Ingredient
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/stock-transactions"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "IN",
+        "items": [
+          { "ingredient_id": 1, "quantity": 1, "reason": "purchase" },
+          { "ingredient_id": 1, "quantity": 2, "reason": "purchase" }
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Duplicate IDs are rejected before any write", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.errors.some((item) => item.field === "items[1].ingredient_id")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,43 @@
+info:
+  name: POST Stock IN
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/stock-transactions"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "IN",
+        "items": [
+          {
+            "ingredient_id": 1,
+            "quantity": 2,
+            "reason": "purchase"
+          }
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Batch IN returns one transaction result", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data).to.have.length(1);
+          expect(body.data[0].type).to.equal("IN");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
