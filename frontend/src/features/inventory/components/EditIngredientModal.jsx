@@ -152,6 +152,7 @@ export function EditIngredientModal({
           <Form.Item
             label={<RequiredLabel>Minimum stock</RequiredLabel>}
             name="minimum_stock"
+            validateFirst
             required
             rules={[
               { required: true, message: 'Enter minimum stock.' },

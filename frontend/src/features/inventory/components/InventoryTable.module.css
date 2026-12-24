@@ -6,14 +6,43 @@
 }
 
 .listSearch {
-  width: min(18rem, 100%);
+  width: 100%;
+  max-width: 20rem;
+  height: 2.5rem;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-field);
 }
 
-.activeTableShell {
+.searchToolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.searchToolbar :global(.ant-btn) {
+  box-sizing: border-box;
+  height: 2.5rem;
+}
+
+.listSearch :global(.ant-input) {
+  color: var(--color-search-text);
+}
+
+.listSearch :global(.ant-input)::placeholder {
+  color: var(--color-search-text);
+}
+
+.activeTableShell,
+.deletedTableShell {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 0.625rem;
+}
+
+.deletedTableShell {
+  min-height: 16.5rem;
 }
 
 .table :global(.ant-table) {
@@ -21,7 +50,11 @@
 }
 
 .table :global(.ant-table-thead > tr > th) {
-  background: var(--color-surface-accent);
+  box-sizing: border-box;
+  height: 2.8125rem;
+  padding-block: 0.625rem;
+  vertical-align: middle;
+  background: var(--color-table-head);
   color: var(--color-text-secondary);
   font-weight: 500;
   white-space: nowrap;
@@ -30,12 +63,16 @@
 .actionsHeader {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 0.375rem;
+  justify-content: space-between;
 }
 
-.actionsHeader :global(.ant-btn) {
-  color: inherit;
+.actionsHeader .reloadButton {
+  color: var(--color-primary);
+  font-size: 1rem;
+}
+
+.actionsHeader .reloadButton :global(svg) {
+  transform: scaleX(-1);
 }
 
 .rowActions {
@@ -45,22 +82,18 @@
   gap: 0.25rem;
 }
 
+.editButton {
+  border: 1px solid var(--color-border-field);
+  color: var(--color-text-secondary);
+}
+
+.deleteButton {
+  border: 1px solid var(--color-btn-delete-border);
+  color: var(--color-accent);
+}
+
 .deletedRow td {
   background: var(--color-bg-card);
-}
-
-.deletedTableRegion {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-  min-width: 0;
-}
-
-.deletedTableShell {
-  min-height: 16.5rem;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 0.625rem;
 }
 
 .deletedTable :global(.ant-table-container) {
@@ -74,6 +107,7 @@
 
 .restoreButton {
   color: var(--color-primary);
+  border: 1px solid var(--color-border-field);
 }
 
 .table :global(.ant-table-tbody > tr > td) {
@@ -91,21 +125,32 @@
   font-weight: 400;
 }
 
+.ingredientCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
 .ingredientName {
   color: var(--color-text-default);
   font-weight: 500;
 }
 
 .statusTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-inline-end: 0;
   border: 0;
-  border-radius: 0.25rem;
-  padding-inline: 0.375rem;
-  font-weight: 700;
+  border-radius: 0.375rem;
+  padding: 0.1875rem 0.5rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  font-weight: 500;
 }
 
 .statusOutOfStock {
-  color: var(--color-error);
+  color: var(--color-status-out-text);
   background: var(--color-status-out-bg);
 }
 

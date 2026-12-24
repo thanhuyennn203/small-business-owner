@@ -32,16 +32,20 @@ export async function getIngredients({
   page = DEFAULT_PAGE,
   limit = DEFAULT_LIMIT,
   is_deleted = false,
+  category_id,
   status,
+  search,
 } = {}) {
   const payload = USE_MOCK
-    ? await getMockIngredients({ page, limit, is_deleted, status })
+    ? await getMockIngredients({ page, limit, is_deleted, category_id, status, search })
     : await apiClient.get(API_ENDPOINTS.INGREDIENTS, {
         params: {
           page,
           limit,
           is_deleted,
+          category_id,
           status,
+          search,
         },
       });
   return normalizeList(payload, page, limit);
@@ -101,16 +105,17 @@ export async function createIngredients(ingredients) {
       const payload = await createIngredient(ingredient);
       createdIngredients.push(payload?.data);
     } catch (error) {
-      const requestError = Array.isArray(error?.errors) && error.errors.length
-        ? new ApiError({
-            status: error.status,
-            message: error.message,
-            errors: error.errors.map((item) => ({
-              field: `ingredients.${index}.${item.field}`,
-              message: item.message,
-            })),
-          })
-        : error;
+      const requestError =
+        Array.isArray(error?.errors) && error.errors.length
+          ? new ApiError({
+              status: error.status,
+              message: error.message,
+              errors: error.errors.map((item) => ({
+                field: `ingredients.${index}.${item.field}`,
+                message: item.message,
+              })),
+            })
+          : error;
 
       requestError.partialData = createdIngredients;
       requestError.failedIndex = index;

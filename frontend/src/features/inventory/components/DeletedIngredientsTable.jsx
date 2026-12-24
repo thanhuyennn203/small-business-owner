@@ -1,6 +1,8 @@
-import { SearchOutlined } from '@ant-design/icons';
+import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Input, Table, Typography } from 'antd';
+import { useEffect, useState } from 'react';
 import { formatQuantity } from '../../../utils/stockHelpers';
+import { useDebounce } from '../../../hooks/useDebounce';
 import styles from './InventoryTable.module.css';
 import { TablePagination } from './TablePagination';
 
@@ -20,11 +22,24 @@ export function DeletedIngredientsTable({
   meta,
   page,
   limit,
+  search,
   isLoading,
   onPageChange,
+  onSearch,
+  onClearFilters,
   onRestore,
   actionIngredientId,
 }) {
+  const [query, setQuery] = useState(search);
+  const debouncedQuery = useDebounce(query, 300);
+  const hasFilters = Boolean(search);
+
+  useEffect(() => {
+    const nextSearch = debouncedQuery.trim();
+    if (query.trim() !== nextSearch) return;
+    if (nextSearch !== search) onSearch(nextSearch);
+  }, [debouncedQuery, query, search, onSearch]);
+
   const columns = [
     {
       title: 'Ingredient',
@@ -42,7 +57,7 @@ export function DeletedIngredientsTable({
       key: 'category_name',
     },
     {
-      title: 'Stock',
+      title: 'Last quantity',
       key: 'deleted_quantity',
       render: (_, ingredient) => {
         const quantity =
@@ -95,15 +110,29 @@ export function DeletedIngredientsTable({
   const end = Math.min(page * limit, meta.total);
 
   return (
-    <section className={styles.deletedTableRegion}>
-      <Input
-        className={styles.listSearch}
-        disabled
-        allowClear
-        prefix={<SearchOutlined aria-hidden="true" />}
-        placeholder="Search by ingredient name..."
-        aria-label="Search deleted ingredients"
-      />
+    <section className={styles.tableRegion}>
+      <div className={styles.searchToolbar}>
+        <Input
+          className={styles.listSearch}
+          allowClear
+          prefix={<SearchOutlined aria-hidden="true" />}
+          placeholder="Search by ingredient name..."
+          aria-label="Search deleted ingredients"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {hasFilters && (
+          <Button
+            icon={<ClearOutlined />}
+            onClick={() => {
+              setQuery('');
+              onClearFilters();
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
       <div className={styles.deletedTableShell}>
         <Table
           size="middle"
@@ -117,16 +146,23 @@ export function DeletedIngredientsTable({
           rowClassName={() => styles.deletedRow}
           locale={{
             emptyText: (
-              <Typography.Text type="secondary">No deleted ingredients found.</Typography.Text>
+              <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
+                No deleted ingredients found.
+              </Typography.Text>
             ),
           }}
         />
       </div>
       <div className={styles.paginationRow}>
-        <Typography.Text type="secondary">
+        <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
           Showing {start}–{end} of {meta.total} deleted ingredients
         </Typography.Text>
-        <TablePagination page={page} limit={limit} total={meta.total} onPageChange={onPageChange} />
+        <TablePagination
+          page={page}
+          limit={limit}
+          total={meta.total}
+          onPageChange={onPageChange}
+        />
       </div>
     </section>
   );

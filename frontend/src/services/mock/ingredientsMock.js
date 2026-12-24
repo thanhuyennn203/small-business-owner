@@ -324,15 +324,27 @@ export async function getMockIngredients({
   page = 1,
   limit = 10,
   is_deleted = false,
+  category_id,
   status,
+  search,
 } = {}) {
   await delay();
 
+  const normalizedSearch = search?.trim().toLowerCase() || '';
   const filteredIngredients = ingredients
     .filter(
       (ingredient) =>
         ingredient.is_deleted === Boolean(is_deleted) &&
-        (status === undefined || ingredient.status === status)
+         (category_id === undefined ||
+           category_id === null ||
+           ingredient.category_id === Number(category_id)) &&
+        (status === undefined ||
+          status === null ||
+          status === '' ||
+          ingredient.status === status) &&
+        (!normalizedSearch ||
+          ingredient.name.toLowerCase().includes(normalizedSearch) ||
+          ingredient.code?.toLowerCase().includes(normalizedSearch))
     )
     .sort((first, second) => new Date(second.created_at) - new Date(first.created_at));
 

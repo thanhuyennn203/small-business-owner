@@ -16,11 +16,14 @@
   --color-error: #a3302f;
   --color-warning: #d9a72c;
   --color-success: #3c6e47;
-  --color-status-out-bg: #fbe9e8;
-  --color-status-low-text: #9a5a00;
-  --color-status-low-bg: #fff2dc;
-  --color-status-in-text: #356b42;
+  --color-status-out-text: #a3302f;
+  --color-status-out-bg: #fbeaea;
+  --color-status-low-text: #b45309;
+  --color-status-low-bg: #fdf3e1;
+  --color-status-in-text: #1f5e23;
   --color-status-in-bg: #e8f3e9;
+  --color-search-text: #8A7A74;
+  --color-btn-delete-border: #F0C6C5;
   --shadow-card: 0 4px 12px rgb(115 87 82 / 12%);
   --font-primary: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 

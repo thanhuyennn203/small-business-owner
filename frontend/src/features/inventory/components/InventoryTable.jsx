@@ -1,15 +1,15 @@
 import {
-  CheckCircleFilled,
-  CloseCircleFilled,
+  ClearOutlined,
   DeleteOutlined,
   EditOutlined,
-  ExclamationCircleFilled,
   ReloadOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
 import { Button, Input, Table, Tag, Typography } from 'antd';
+import { useEffect, useState } from 'react';
 import { STOCK_STATUS, STOCK_STATUS_OPTIONS } from '../../../constants/stockStatus';
 import { formatInventoryDate, formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
+import { useDebounce } from '../../../hooks/useDebounce';
 import styles from './InventoryTable.module.css';
 import { TablePagination } from './TablePagination';
 import { ColumnFilter } from './ColumnFilter';
@@ -20,19 +20,20 @@ const statusClassNames = {
   [STOCK_STATUS.IN_STOCK]: styles.statusInStock,
 };
 
-const statusIcons = {
-  [STOCK_STATUS.OUT_OF_STOCK]: <CloseCircleFilled aria-hidden="true" />,
-  [STOCK_STATUS.LOW_STOCK]: <ExclamationCircleFilled aria-hidden="true" />,
-  [STOCK_STATUS.IN_STOCK]: <CheckCircleFilled aria-hidden="true" />,
-};
-
 export function InventoryTable({
   ingredients,
   meta,
   page,
   limit,
+  search,
+  categoryId,
+  status,
   isLoading,
   onPageChange,
+  onSearch,
+  onCategoryChange,
+  onStatusChange,
+  onClearFilters,
   onRefresh,
   categories,
   onEdit,
@@ -55,19 +56,52 @@ export function InventoryTable({
     label: option.label,
   }));
 
+  const [query, setQuery] = useState(search);
+  const debouncedQuery = useDebounce(query, 300);
+  const hasFilters = Boolean(search || categoryId != null || status);
+
+  useEffect(() => {
+    const nextSearch = debouncedQuery.trim();
+    if (query.trim() !== nextSearch) return;
+    if (nextSearch !== search) onSearch(nextSearch);
+  }, [debouncedQuery, query, search, onSearch]);
+
   const columns = [
     {
       title: (
-        <ColumnFilter label="Ingredient" allLabel="All ingredients" options={ingredientOptions} />
+        <ColumnFilter
+          label="Ingredient"
+          allLabel="All ingredients"
+          options={ingredientOptions}
+          value={search || null}
+          onChange={(value) => {
+            const nextSearch = value || '';
+            setQuery(nextSearch);
+            onSearch(nextSearch);
+          }}
+        />
       ),
       dataIndex: 'name',
       key: 'name',
       render: (_, item) => (
-        <Typography.Text className={styles.ingredientName}>{item.name}</Typography.Text>
+        <div className={styles.ingredientCell}>
+          <Typography.Text className={styles.ingredientName}>{item.name}</Typography.Text>
+          <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
+            {item.code}
+          </Typography.Text>
+        </div>
       ),
     },
     {
-      title: <ColumnFilter label="Category" allLabel="All categories" options={categoryOptions} />,
+      title: (
+        <ColumnFilter
+          label="Category"
+          allLabel="All categories"
+          options={categoryOptions}
+          value={categoryId}
+          onChange={onCategoryChange}
+        />
+      ),
       dataIndex: 'category_name',
       key: 'category',
     },
@@ -81,20 +115,25 @@ export function InventoryTable({
       ),
     },
     {
-      title: 'Minimum stock',
+      title: 'Min.stock',
       key: 'minimum_stock',
       render: (_, item) => `${formatQuantity(item.minimum_stock)} ${item.unit}`,
     },
     {
-      title: <ColumnFilter label="Status" allLabel="All stock levels" options={statusOptions} />,
+      title: (
+        <ColumnFilter
+          label="Status"
+          allLabel="All stock levels"
+          options={statusOptions}
+          value={status}
+          onChange={onStatusChange}
+        />
+      ),
       key: 'status',
       render: (_, item) => {
         const stockStatus = getStockStatus(item.quantity, item.minimum_stock);
         return (
-          <Tag
-            className={`${styles.statusTag} ${statusClassNames[stockStatus.key]}`}
-            icon={statusIcons[stockStatus.key]}
-          >
+          <Tag className={`${styles.statusTag} ${statusClassNames[stockStatus.key]}`}>
             {stockStatus.label}
           </Tag>
         );
@@ -115,9 +154,9 @@ export function InventoryTable({
             title="Reload inventory"
             icon={<ReloadOutlined />}
             type="text"
-            size="small"
             loading={isLoading}
             onClick={onRefresh}
+            className={styles.reloadButton}
           />
         </div>
       ),
@@ -127,7 +166,7 @@ export function InventoryTable({
         <div className={styles.rowActions}>
           <Button
             type="default"
-            size="small"
+            className={styles.editButton}
             aria-label={`Edit ${item.name}`}
             title={`Edit ${item.name}`}
             icon={<EditOutlined />}
@@ -137,7 +176,7 @@ export function InventoryTable({
           <Button
             type="default"
             danger
-            size="small"
+            className={styles.deleteButton}
             aria-label={`Delete ${item.name}`}
             title={`Delete ${item.name}`}
             icon={<DeleteOutlined />}
@@ -154,14 +193,28 @@ export function InventoryTable({
 
   return (
     <div className={styles.tableRegion}>
-      <Input
-        className={styles.listSearch}
-        disabled
-        allowClear
-        prefix={<SearchOutlined aria-hidden="true" />}
-        placeholder="Search by ingredient name..."
-        aria-label="Search ingredients"
-      />
+      <div className={styles.searchToolbar}>
+        <Input
+          className={styles.listSearch}
+          allowClear
+          prefix={<SearchOutlined aria-hidden="true" />}
+          placeholder="Search by ingredient name..."
+          aria-label="Search ingredients by name"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        {hasFilters && (
+          <Button
+            icon={<ClearOutlined />}
+            onClick={() => {
+              setQuery('');
+              onClearFilters();
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
       <div className={styles.activeTableShell}>
         <Table
           size="middle"
@@ -173,12 +226,16 @@ export function InventoryTable({
           pagination={false}
           scroll={{ x: 900 }}
           locale={{
-            emptyText: <Typography.Text type="secondary">No ingredients found.</Typography.Text>,
+            emptyText: (
+              <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
+                {search ? `No ingredients match "${search}".` : 'No ingredients found.'}
+              </Typography.Text>
+            ),
           }}
         />
       </div>
       <div className={styles.paginationRow}>
-        <Typography.Text type="secondary">
+        <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
           Showing {start}–{end} of {meta.total} ingredients
         </Typography.Text>
         <TablePagination page={page} limit={limit} total={meta.total} onPageChange={onPageChange} />

@@ -25,7 +25,6 @@ export function InventoryPage() {
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState(null);
   const [categoryRefreshKey, setCategoryRefreshKey] = useState(0);
-  const [selectedTab, setSelectedTab] = useState('active');
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
@@ -33,10 +32,27 @@ export function InventoryPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [editError, setEditError] = useState(null);
   const [actionIngredientId, setActionIngredientId] = useState(null);
-  const { ingredients, meta, page, limit, isLoading, error, changePage, setPage, refetch } =
-    useInventory({
-      isDeleted: selectedTab === 'deleted',
-    });
+  const {
+    ingredients,
+    meta,
+    page,
+    limit,
+    search,
+    categoryId,
+    status,
+    selectedTab,
+    isLoading,
+    isLoadingNewList,
+    error,
+    changePage,
+    changeSearch,
+    changeCategory,
+    changeStatus,
+    changeTab,
+    clearFilters,
+    setPage,
+    refetch,
+  } = useInventory();
 
   useEffect(() => {
     let isCancelled = false;
@@ -85,16 +101,14 @@ export function InventoryPage() {
     try {
       const result = await createIngredients(rows);
       setIsAddOpen(false);
-      setSelectedTab('active');
-      setPage(1);
+      changeTab('active');
       refetch();
       message.success(result?.message || 'Ingredients created');
     } catch (requestError) {
       if (requestError?.partialData?.length) {
         const createdCount = requestError.partialData.length;
         setIsAddOpen(false);
-        setSelectedTab('active');
-        setPage(1);
+        changeTab('active');
         refetch();
         message.error(
           `${createdCount} ${createdCount === 1 ? 'ingredient was' : 'ingredients were'} added before the next request failed. ${requestError.message}`
@@ -163,11 +177,9 @@ export function InventoryPage() {
   };
 
   const confirmDelete = (ingredient) => {
-    const stockNote =
-      Number(ingredient.quantity) > 0 ? 'Its current stock will be set to 0. ' : '';
     modal.confirm({
       title: `Delete ${ingredient.name}?`,
-      content: `${stockNote}It will be hidden from the inventory list. You can restore it later from the Deleted tab.`,
+      content: `It will be hidden from the inventory list. You can restore it later from the Deleted tab.`,
       closable: true,
       okText: 'Delete',
       okButtonProps: { danger: true },
@@ -208,13 +220,8 @@ export function InventoryPage() {
     }
   };
 
-  const handleTabChange = (tab) => {
-    setSelectedTab(tab);
-    setPage(1);
-  };
-
   const renderTable = () => {
-    if (isLoading) return <PageLoader />;
+    if (isLoading && isLoadingNewList) return <PageLoader />;
     if (error) {
       return <ErrorState title="Could not load inventory" error={error} onRetry={refetch} />;
     }
@@ -225,14 +232,18 @@ export function InventoryPage() {
           meta={meta}
           page={page}
           limit={limit}
+          search={search}
+          key={`${selectedTab}:${search}`}
           isLoading={isLoading}
           onPageChange={changePage}
+          onSearch={changeSearch}
+          onClearFilters={clearFilters}
           onRestore={handleRestoreIngredient}
           actionIngredientId={actionIngredientId}
         />
       );
     }
-    if (meta.total === 0) {
+    if (meta.total === 0 && !search && !categoryId && !status && !isLoading) {
       return (
         <EmptyState
           description="Your inventory is empty."
@@ -247,8 +258,16 @@ export function InventoryPage() {
         meta={meta}
         page={page}
         limit={limit}
+        search={search}
+        categoryId={categoryId}
+        status={status}
+        key={`${selectedTab}:${search}`}
         isLoading={isLoading}
         onPageChange={changePage}
+        onSearch={changeSearch}
+        onCategoryChange={changeCategory}
+        onStatusChange={changeStatus}
+        onClearFilters={clearFilters}
         onRefresh={refetch}
         categories={categories}
         onEdit={openEditForm}
@@ -265,7 +284,7 @@ export function InventoryPage() {
           <Typography.Title level={2} className={styles.pageTitle}>
             Inventory
           </Typography.Title>
-          <Typography.Text type="secondary">
+          <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
             Manage ingredients, stock levels, and low-stock alerts.
           </Typography.Text>
         </div>
@@ -280,7 +299,7 @@ export function InventoryPage() {
         <Tabs
           className={styles.tabs}
           activeKey={selectedTab}
-          onChange={handleTabChange}
+          onChange={changeTab}
           items={[
             { key: 'active', label: 'Active' },
             { key: 'deleted', label: 'Deleted' },
