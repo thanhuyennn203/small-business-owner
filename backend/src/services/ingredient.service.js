@@ -1,17 +1,17 @@
-import pool from "../config/db.js";
-import AppError from "../utils/AppError.js";
-import { paginateMeta } from "../utils/response.js";
+import pool from '../config/db.js';
+import AppError from '../utils/AppError.js';
+import { paginateMeta } from '../utils/response.js';
 import {
   generateTemporaryIngredientCode,
   generateIngredientCode,
-} from "../utils/ingredientCode.js";
+} from '../utils/ingredientCode.js';
 
 const parsePositiveInteger = (value, defaultValue) => {
   if (value === undefined) {
     return defaultValue;
   }
 
-  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
     return NaN;
   }
 
@@ -60,15 +60,15 @@ export const getAll = async (query = {}) => {
   // Validate pagination
   if (!Number.isSafeInteger(page) || page < 1) {
     errors.push({
-      field: "page",
-      message: "Page must be a positive integer",
+      field: 'page',
+      message: 'Page must be a positive integer',
     });
   }
 
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
     errors.push({
-      field: "limit",
-      message: "Limit must be an integer between 1 and 100",
+      field: 'limit',
+      message: 'Limit must be an integer between 1 and 100',
     });
   }
 
@@ -80,64 +80,64 @@ export const getAll = async (query = {}) => {
       categoryId > 2147483647)
   ) {
     errors.push({
-      field: "category_id",
-      message: "Category ID must be a positive integer",
+      field: 'category_id',
+      message: 'Category ID must be a positive integer',
     });
   }
 
   // Validate search
-  if (query.search !== undefined && typeof query.search !== "string") {
+  if (query.search !== undefined && typeof query.search !== 'string') {
     errors.push({
-      field: "search",
-      message: "Search must be a string",
+      field: 'search',
+      message: 'Search must be a string',
     });
   }
 
   // Validate stock status
-  const validStatuses = ["out_of_stock", "low_stock", "in_stock"];
+  const validStatuses = ['out_of_stock', 'low_stock', 'in_stock'];
 
   if (query.status !== undefined && !validStatuses.includes(query.status)) {
     errors.push({
-      field: "status",
-      message: "Invalid status",
+      field: 'status',
+      message: 'Invalid status',
     });
   }
 
   // Validate soft-delete filter
   if (
     query.is_deleted !== undefined &&
-    query.is_deleted !== "true" &&
-    query.is_deleted !== "false"
+    query.is_deleted !== 'true' &&
+    query.is_deleted !== 'false'
   ) {
     errors.push({
-      field: "is_deleted",
-      message: "is_deleted must be true or false",
+      field: 'is_deleted',
+      message: 'is_deleted must be true or false',
     });
   }
 
   if (errors.length > 0) {
-    throw new AppError("Invalid query parameters", 400, errors);
+    throw new AppError('Invalid query parameters', 400, errors);
   }
 
   const offset = (page - 1) * limit;
 
   if (!Number.isSafeInteger(offset)) {
-    throw new AppError("Invalid query parameters", 400, [
+    throw new AppError('Invalid query parameters', 400, [
       {
-        field: "page",
-        message: "Page is too large",
+        field: 'page',
+        message: 'Page is too large',
       },
     ]);
   }
 
-  const isDeleted = query.is_deleted === "true" ? 1 : 0;
+  const isDeleted = query.is_deleted === 'true' ? 1 : 0;
   const status = query.status ?? null;
 
   // Escape LIKE wildcard characters so the keyword is literal
-  const keyword = query.search?.trim() || "";
+  const keyword = query.search?.trim() || '';
 
   const searchPattern = keyword
-    ? "%" + keyword.replace(/[!%_]/g, (char) => "!" + char) + "%"
+    ? '%' + keyword.replace(/[!%_]/g, (char) => '!' + char) + '%'
     : null;
 
   // Use the same filters for count and list queries
@@ -207,10 +207,10 @@ export const getById = async (ingredientId, db = pool) => {
 
   // Validate ingredient ID
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
-    throw new AppError("Invalid ingredient ID", 400, [
+    throw new AppError('Invalid ingredient ID', 400, [
       {
-        field: "id",
-        message: "Ingredient id must be an integer",
+        field: 'id',
+        message: 'Ingredient id must be an integer',
       },
     ]);
   }
@@ -231,7 +231,7 @@ export const getById = async (ingredientId, db = pool) => {
 
   // Handle ingredient not found
   if (rows.length === 0) {
-    throw new AppError("Ingredient not found", 404);
+    throw new AppError('Ingredient not found', 404);
   }
 
   return {
@@ -242,7 +242,7 @@ export const getById = async (ingredientId, db = pool) => {
 // Validate non-negative decimal values
 const isValidDecimal = (value) => {
   return (
-    typeof value === "number" &&
+    typeof value === 'number' &&
     Number.isFinite(value) &&
     value >= 0 &&
     value <= 99999999.99 &&
@@ -252,11 +252,11 @@ const isValidDecimal = (value) => {
 const validateIngredientInput = (body, { validateQuantity = true } = {}) => {
   const errors = [];
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new AppError("Invalid request body", 400, [
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new AppError('Invalid request body', 400, [
       {
-        field: "body",
-        message: "Request body must be an object",
+        field: 'body',
+        message: 'Request body must be an object',
       },
     ]);
   }
@@ -264,23 +264,23 @@ const validateIngredientInput = (body, { validateQuantity = true } = {}) => {
   const { name, category_id, quantity, unit, minimum_stock } = body;
 
   // Validate name
-  if (typeof name !== "string" || name.trim().length === 0) {
+  if (typeof name !== 'string' || name.trim().length === 0) {
     errors.push({
-      field: "name",
-      message: "Ingredient name is required",
+      field: 'name',
+      message: 'Ingredient name is required',
     });
   } else if (name.trim().length > 150) {
     errors.push({
-      field: "name",
-      message: "Ingredient name must be at most 150 characters",
+      field: 'name',
+      message: 'Ingredient name must be at most 150 characters',
     });
   }
 
   // Validate category ID
   if (category_id === undefined || category_id === null) {
     errors.push({
-      field: "category_id",
-      message: "Category is required",
+      field: 'category_id',
+      message: 'Category is required',
     });
   } else if (
     !Number.isSafeInteger(category_id) ||
@@ -288,52 +288,52 @@ const validateIngredientInput = (body, { validateQuantity = true } = {}) => {
     category_id > 2147483647
   ) {
     errors.push({
-      field: "category_id",
-      message: "Category ID must be a positive integer",
+      field: 'category_id',
+      message: 'Category ID must be a positive integer',
     });
   }
 
   // Validate quantity
   if (validateQuantity && !isValidDecimal(quantity)) {
     errors.push({
-      field: "quantity",
+      field: 'quantity',
       message:
-        typeof quantity !== "number" ||
+        typeof quantity !== 'number' ||
         !Number.isFinite(quantity) ||
         quantity < 0
-          ? "Quantity must be 0 or greater"
-          : "Quantity must not exceed 99999999.99 and must have at most 2 decimal places",
+          ? 'Quantity must be 0 or greater'
+          : 'Quantity must not exceed 99999999.99 and must have at most 2 decimal places',
     });
   }
 
   // Validate unit
-  if (typeof unit !== "string" || unit.trim().length === 0) {
+  if (typeof unit !== 'string' || unit.trim().length === 0) {
     errors.push({
-      field: "unit",
-      message: "Unit is required",
+      field: 'unit',
+      message: 'Unit is required',
     });
   } else if (unit.trim().length > 20) {
     errors.push({
-      field: "unit",
-      message: "Unit must be at most 20 characters",
+      field: 'unit',
+      message: 'Unit must be at most 20 characters',
     });
   }
 
   // Validate minimum stock
   if (!isValidDecimal(minimum_stock)) {
     errors.push({
-      field: "minimum_stock",
+      field: 'minimum_stock',
       message:
-        typeof minimum_stock !== "number" ||
+        typeof minimum_stock !== 'number' ||
         !Number.isFinite(minimum_stock) ||
         minimum_stock < 0
-          ? "Minimum stock must be 0 or greater"
-          : "Minimum stock must not exceed 99999999.99 and must have at most 2 decimal places",
+          ? 'Minimum stock must be 0 or greater'
+          : 'Minimum stock must not exceed 99999999.99 and must have at most 2 decimal places',
     });
   }
 
   if (errors.length > 0) {
-    throw new AppError("Invalid ingredient data", 400, errors);
+    throw new AppError('Invalid ingredient data', 400, errors);
   }
 
   return {
@@ -354,7 +354,7 @@ const validateUpdateInput = (body) => {
 // Validate authenticated user ID
 const validateUserId = (userId) => {
   if (!Number.isSafeInteger(userId) || userId < 1) {
-    throw new AppError("Unauthorized", 401);
+    throw new AppError('Unauthorized', 401);
   }
 };
 
@@ -367,12 +367,12 @@ const runIngredientTransaction = async (userId, operation) => {
 
     // Check user exists
     const [users] = await connection.query(
-      "SELECT id FROM users WHERE id = ? FOR SHARE",
+      'SELECT id FROM users WHERE id = ? FOR SHARE',
       [userId],
     );
 
     if (users.length === 0) {
-      throw new AppError("Unauthorized", 401);
+      throw new AppError('Unauthorized', 401);
     }
 
     const result = await operation(connection);
@@ -401,10 +401,10 @@ const getActiveCategory = async (connection, categoryId) => {
   );
 
   if (categories.length === 0) {
-    throw new AppError("Category not found", 400, [
+    throw new AppError('Category not found', 400, [
       {
-        field: "category_id",
-        message: "Category not found",
+        field: 'category_id',
+        message: 'Category not found',
       },
     ]);
   }
@@ -412,10 +412,10 @@ const getActiveCategory = async (connection, categoryId) => {
   const category = categories[0];
 
   if (category.is_deleted) {
-    throw new AppError("Category is deleted", 400, [
+    throw new AppError('Category is deleted', 400, [
       {
-        field: "category_id",
-        message: "Category is deleted",
+        field: 'category_id',
+        message: 'Category is deleted',
       },
     ]);
   }
@@ -484,12 +484,12 @@ const createOne = async (connection, ingredient, userId, category) => {
       [
         ingredientId,
         userId,
-        "IN",
+        'IN',
         ingredient.quantity,
         0,
         ingredient.quantity,
-        "purchase",
-        "Initial stock",
+        'purchase',
+        'Initial stock',
       ],
     );
   }
@@ -522,7 +522,7 @@ const addErrorIndex = (error, index) => {
       error.errors.map((item) => ({
         ...item,
         field:
-          item.field === "body"
+          item.field === 'body'
             ? `ingredients[${index}]`
             : `ingredients[${index}].${item.field}`,
       })),
@@ -543,10 +543,10 @@ export const createBulk = async (body, userId) => {
     body.ingredients.length === 0 ||
     body.ingredients.length > 100
   ) {
-    throw new AppError("Invalid bulk ingredient data", 400, [
+    throw new AppError('Invalid bulk ingredient data', 400, [
       {
-        field: "ingredients",
-        message: "Ingredients must contain between 1 and 100 items",
+        field: 'ingredients',
+        message: 'Ingredients must contain between 1 and 100 items',
       },
     ]);
   }
@@ -652,10 +652,10 @@ const validateIngredientId = (ingredientId) => {
   const id = parsePositiveInteger(ingredientId);
 
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
-    throw new AppError("Invalid ingredient ID", 400, [
+    throw new AppError('Invalid ingredient ID', 400, [
       {
-        field: "id",
-        message: "Ingredient id must be an integer",
+        field: 'id',
+        message: 'Ingredient id must be an integer',
       },
     ]);
   }
@@ -676,7 +676,7 @@ const getLockedIngredient = async (connection, id) => {
   );
 
   if (rows.length === 0) {
-    throw new AppError("Ingredient not found", 404);
+    throw new AppError('Ingredient not found', 404);
   }
 
   return rows[0];
@@ -697,7 +697,7 @@ export const update = async (ingredientId, body, userId) => {
     const current = await getLockedIngredient(connection, id);
 
     if (current.is_deleted) {
-      throw new AppError("Ingredient is deleted", 400);
+      throw new AppError('Ingredient is deleted', 400);
     }
 
     // Update allowed fields only
@@ -737,7 +737,7 @@ export const remove = async (ingredientId, userId) => {
 
     // Reject an already-deleted ingredient
     if (ingredient.is_deleted) {
-      throw new AppError("Ingredient not found", 404);
+      throw new AppError('Ingredient not found', 404);
     }
 
     const quantity = Number(ingredient.quantity);
@@ -761,12 +761,12 @@ export const remove = async (ingredientId, userId) => {
         [
           id,
           userId,
-          "OUT",
+          'OUT',
           quantity,
           quantity,
           0,
-          "deleted",
-          "Deleted ingredient",
+          'deleted',
+          'Deleted ingredient',
         ],
       );
     }
@@ -798,18 +798,18 @@ export const restore = async (ingredientId, userId) => {
 
   // Internal signal to retry if the category changes concurrently
   const categoryChanged = new Error(
-    "Ingredient category changed during restore",
+    'Ingredient category changed during restore',
   );
 
   for (let attempt = 0; attempt < 3; attempt++) {
     // Identify the category before obtaining row locks
     const [rows] = await pool.query(
-      "SELECT category_id FROM ingredients WHERE id = ?",
+      'SELECT category_id FROM ingredients WHERE id = ?',
       [id],
     );
 
     if (rows.length === 0) {
-      throw new AppError("Ingredient not found", 404);
+      throw new AppError('Ingredient not found', 404);
     }
 
     const categoryId = rows[0].category_id;
@@ -832,7 +832,7 @@ export const restore = async (ingredientId, userId) => {
 
         // Reject an active ingredient
         if (!ingredient.is_deleted) {
-          throw new AppError("Ingredient is not deleted", 400);
+          throw new AppError('Ingredient is not deleted', 400);
         }
 
         // Retry if another request changed its category
@@ -841,7 +841,7 @@ export const restore = async (ingredientId, userId) => {
         }
 
         if (categories.length === 0) {
-          throw new AppError("Category not found", 400);
+          throw new AppError('Category not found', 400);
         }
 
         // Restore the parent category if necessary
@@ -881,5 +881,5 @@ export const restore = async (ingredientId, userId) => {
     }
   }
 
-  throw new AppError("Ingredient category changed. Please retry", 409);
+  throw new AppError('Ingredient category changed. Please retry', 409);
 };

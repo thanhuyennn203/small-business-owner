@@ -5,8 +5,9 @@ import { getStockTransactions } from '../../../services/stockTransactionService'
 /**
  * filters: { ingredientId, type, reason, from, to, sort, order }.
  * Pagination resets to page 1 whenever a filter changes.
+ * When isEnabled is false (e.g. invalid date range), no request is sent.
  */
-export function useStockTransactions(filters = {}) {
+export function useStockTransactions(filters = {}, { isEnabled = true } = {}) {
   const filtersKey = JSON.stringify(filters);
   const [transactions, setTransactions] = useState([]);
   const [meta, setMeta] = useState({
@@ -16,51 +17,65 @@ export function useStockTransactions(filters = {}) {
     totalPages: 1,
   });
   const [pagination, setPagination] = useState({ page: DEFAULT_PAGE, limit: DEFAULT_LIMIT });
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [loadedKey, setLoadedKey] = useState(null);
 
   const [prevFiltersKey, setPrevFiltersKey] = useState(filtersKey);
   if (prevFiltersKey !== filtersKey) {
     setPrevFiltersKey(filtersKey);
     setPagination((prev) => ({ ...prev, page: DEFAULT_PAGE }));
-    setIsLoading(true);
   }
 
+  const effectivePagination =
+    prevFiltersKey !== filtersKey ? { ...pagination, page: DEFAULT_PAGE } : pagination;
+  const requestKey = isEnabled
+    ? JSON.stringify({ filtersKey, pagination: effectivePagination, refreshTick })
+    : null;
+
   useEffect(() => {
+    if (!requestKey) return undefined;
     let isCancelled = false;
 
-    getStockTransactions({ ...JSON.parse(filtersKey), ...pagination })
+    const { filtersKey: rawFilters, pagination: currentPagination } = JSON.parse(requestKey);
+
+    getStockTransactions({ ...JSON.parse(rawFilters), ...currentPagination })
       .then((result) => {
         if (isCancelled) return;
         setTransactions(result.data);
         setMeta(result.meta);
         setError(null);
+        setLoadedKey(requestKey);
       })
       .catch((err) => {
         if (isCancelled) return;
         setTransactions([]);
         setError(err);
-      })
-      .finally(() => {
-        if (!isCancelled) setIsLoading(false);
+        setLoadedKey(requestKey);
       });
 
     return () => {
       isCancelled = true;
     };
-  }, [filtersKey, pagination, refreshTick]);
+  }, [requestKey]);
 
   const handlePageChange = useCallback((page, limit) => {
-    setIsLoading(true);
     setPagination({ page, limit });
   }, []);
 
   const refetch = useCallback(() => {
-    setIsLoading(true);
     setError(null);
     setRefreshTick((prev) => prev + 1);
   }, []);
 
-  return { transactions, meta, isLoading, error, handlePageChange, refetch };
+  const isLoading = Boolean(requestKey && loadedKey !== requestKey);
+
+  return {
+    transactions,
+    meta,
+    isLoading,
+    error: isEnabled && !isLoading ? error : null,
+    handlePageChange,
+    refetch,
+  };
 }

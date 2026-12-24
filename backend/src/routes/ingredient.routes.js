@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router } from 'express';
 import {
   getIngredients,
   getIngredientById,
@@ -8,8 +8,8 @@ import {
   updateIngredient,
   deleteIngredient,
   restoreIngredient,
-} from "../controllers/ingredient.controller.js";
-import { authenticate } from "../middlewares/auth.middleware.js";
+} from '../controllers/ingredient.controller.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
 
 const router = Router();
 
@@ -17,21 +17,21 @@ const router = Router();
 router.use(authenticate);
 
 // View ingredients
-router.get("/", getIngredients);
-router.get("/:id/transactions", getIngredientWithTransactions);
-router.get("/:id", getIngredientById);
+router.get('/', getIngredients);
+router.get('/:id/transactions', getIngredientWithTransactions);
+router.get('/:id', getIngredientById);
 
 // Create ingredients
-router.post("/", createIngredient);
-router.post("/bulk", createIngredientsBulk);
+router.post('/', createIngredient);
+router.post('/bulk', createIngredientsBulk);
 
 // Update ingredient
-router.put("/:id", updateIngredient);
+router.put('/:id', updateIngredient);
 
 // Soft delete ingredient
-router.delete("/:id", deleteIngredient);
+router.delete('/:id', deleteIngredient);
 
 // Restore ingredient
-router.patch("/:id/restore", restoreIngredient);
+router.patch('/:id/restore', restoreIngredient);
 
 export default router;

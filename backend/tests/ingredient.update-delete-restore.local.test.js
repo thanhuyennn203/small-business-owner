@@ -1,9 +1,9 @@
-import "dotenv/config";
-import { test, before, after } from "node:test";
-import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import 'dotenv/config';
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 
-import pool from "../src/config/db.js";
+import pool from '../src/config/db.js';
 
 import {
   create,
@@ -13,7 +13,7 @@ import {
   getAll,
   getById,
   getWithTransactions,
-} from "../src/services/ingredient.service.js";
+} from '../src/services/ingredient.service.js';
 
 let userId;
 
@@ -25,26 +25,26 @@ const prefix = `SBO41_TEST_${randomUUID()}`;
 // Prepare local test data
 before(async () => {
   assert.ok(
-    ["localhost", "127.0.0.1"].includes(process.env.DB_HOST),
-    "Tests must run on a local database",
+    ['localhost', '127.0.0.1'].includes(process.env.DB_HOST),
+    'Tests must run on a local database',
   );
 
   assert.ok(
-    ["small_business_owner", "small_business_owner_sbo36_v2"].includes(
+    ['small_business_owner', 'small_business_owner_sbo36_v2'].includes(
       process.env.DB_NAME,
     ),
-    "Tests must run on an approved local database",
+    'Tests must run on an approved local database',
   );
 
-  const [databases] = await pool.query("SELECT DATABASE() AS db");
+  const [databases] = await pool.query('SELECT DATABASE() AS db');
 
   assert.equal(databases[0].db, process.env.DB_NAME);
 
-  const [users] = await pool.query("SELECT id FROM users WHERE email = ?", [
-    "linh@example.com",
+  const [users] = await pool.query('SELECT id FROM users WHERE email = ?', [
+    'linh@example.com',
   ]);
 
-  assert.ok(users.length > 0, "Seed user not found");
+  assert.ok(users.length > 0, 'Seed user not found');
 
   userId = users[0].id;
 });
@@ -56,7 +56,7 @@ const makeIngredient = async (suffix, quantity = 5, categoryId = 1) => {
       name: `${prefix}_${suffix}`,
       category_id: categoryId,
       quantity,
-      unit: "kg",
+      unit: 'kg',
       minimum_stock: 2,
     },
     userId,
@@ -94,8 +94,8 @@ const makeCategory = async () => {
 };
 
 // Test 1: Update information and preserve stock and code
-test("Update ingredient while preserving stock and code", async () => {
-  const ingredient = await makeIngredient("update");
+test('Update ingredient while preserving stock and code', async () => {
+  const ingredient = await makeIngredient('update');
 
   const beforeHistory = await getWithTransactions(String(ingredient.id));
 
@@ -104,22 +104,22 @@ test("Update ingredient while preserving stock and code", async () => {
     makeUpdateBody(ingredient, {
       name: `${prefix}_updated`,
       category_id: 3,
-      unit: "bags",
+      unit: 'bags',
       minimum_stock: 6,
       quantity: 999,
-      code: "INVALID-CODE",
+      code: 'INVALID-CODE',
     }),
     userId,
   );
 
   assert.equal(result.name, `${prefix}_updated`);
   assert.equal(result.category_id, 3);
-  assert.equal(result.category_name, "Dairy");
-  assert.equal(result.unit, "bags");
+  assert.equal(result.category_name, 'Dairy');
+  assert.equal(result.unit, 'bags');
   assert.equal(result.minimum_stock, 6);
   assert.equal(result.quantity, ingredient.quantity);
   assert.equal(result.code, ingredient.code);
-  assert.equal(result.status, "low_stock");
+  assert.equal(result.status, 'low_stock');
 
   const afterHistory = await getWithTransactions(String(ingredient.id));
 
@@ -130,9 +130,9 @@ test("Update ingredient while preserving stock and code", async () => {
 });
 
 // Test 2: Allow duplicate names during update
-test("Allow duplicate ingredient names during update", async () => {
-  const first = await makeIngredient("duplicate_a");
-  const second = await makeIngredient("duplicate_b");
+test('Allow duplicate ingredient names during update', async () => {
+  const first = await makeIngredient('duplicate_a');
+  const second = await makeIngredient('duplicate_b');
 
   const result = await update(
     String(second.id),
@@ -148,31 +148,31 @@ test("Allow duplicate ingredient names during update", async () => {
 });
 
 // Test 3: Reject invalid update data
-test("Reject invalid ingredient update fields", async () => {
-  const ingredient = await makeIngredient("invalid_update");
+test('Reject invalid ingredient update fields', async () => {
+  const ingredient = await makeIngredient('invalid_update');
 
   await assert.rejects(
     () =>
       update(
         String(ingredient.id),
         makeUpdateBody(ingredient, {
-          name: "",
-          unit: "",
+          name: '',
+          unit: '',
           minimum_stock: -5,
         }),
         userId,
       ),
     (error) =>
       error.statusCode === 400 &&
-      ["name", "unit", "minimum_stock"].every((field) =>
+      ['name', 'unit', 'minimum_stock'].every((field) =>
         error.errors?.some((item) => item.field === field),
       ),
   );
 });
 
 // Test 4: Reject creation of invalid category relationship
-test("Reject update to nonexistent category", async () => {
-  const ingredient = await makeIngredient("invalid_category");
+test('Reject update to nonexistent category', async () => {
+  const ingredient = await makeIngredient('invalid_category');
 
   await assert.rejects(
     () =>
@@ -188,12 +188,12 @@ test("Reject update to nonexistent category", async () => {
 });
 
 // Test 5: Reject update to deleted category
-test("Reject update to deleted category", async () => {
-  const ingredient = await makeIngredient("deleted_category");
+test('Reject update to deleted category', async () => {
+  const ingredient = await makeIngredient('deleted_category');
 
   const categoryId = await makeCategory();
 
-  await pool.query("UPDATE categories SET is_deleted = true WHERE id = ?", [
+  await pool.query('UPDATE categories SET is_deleted = true WHERE id = ?', [
     categoryId,
   ]);
 
@@ -207,26 +207,26 @@ test("Reject update to deleted category", async () => {
         userId,
       ),
     (error) =>
-      error.statusCode === 400 && error.message === "Category is deleted",
+      error.statusCode === 400 && error.message === 'Category is deleted',
   );
 });
 
 // Test 6: Reject update of deleted ingredient
-test("Reject update of a deleted ingredient", async () => {
-  const ingredient = await makeIngredient("deleted_update");
+test('Reject update of a deleted ingredient', async () => {
+  const ingredient = await makeIngredient('deleted_update');
 
   await remove(String(ingredient.id), userId);
 
   await assert.rejects(
     () => update(String(ingredient.id), makeUpdateBody(ingredient), userId),
     (error) =>
-      error.statusCode === 400 && error.message === "Ingredient is deleted",
+      error.statusCode === 400 && error.message === 'Ingredient is deleted',
   );
 });
 
 // Test 7: Soft delete ingredient with stock
-test("Soft delete ingredient and record OUT transaction", async () => {
-  const ingredient = await makeIngredient("delete_positive");
+test('Soft delete ingredient and record OUT transaction', async () => {
+  const ingredient = await makeIngredient('delete_positive');
 
   const result = await remove(String(ingredient.id), userId);
 
@@ -237,24 +237,24 @@ test("Soft delete ingredient and record OUT transaction", async () => {
   assert.equal(history.ingredient.is_deleted, true);
   assert.equal(history.ingredient.quantity, 0);
   assert.equal(history.ingredient.code, ingredient.code);
-  assert.equal(history.ingredient.status, "out_of_stock");
+  assert.equal(history.ingredient.status, 'out_of_stock');
   assert.equal(history.transactions.length, 2);
 
   const transaction = history.transactions[0];
 
-  assert.equal(transaction.type, "OUT");
+  assert.equal(transaction.type, 'OUT');
   assert.equal(transaction.quantity, 5);
   assert.equal(transaction.quantity_before, 5);
   assert.equal(transaction.quantity_after, 0);
   assert.equal(transaction.difference, -5);
-  assert.equal(transaction.reason, "deleted");
-  assert.equal(transaction.note, "Deleted ingredient");
+  assert.equal(transaction.reason, 'deleted');
+  assert.equal(transaction.note, 'Deleted ingredient');
   assert.equal(transaction.user_id, userId);
 });
 
 // Test 8: Delete ingredient with zero stock
-test("Soft delete zero-stock ingredient without transaction", async () => {
-  const ingredient = await makeIngredient("delete_zero", 0);
+test('Soft delete zero-stock ingredient without transaction', async () => {
+  const ingredient = await makeIngredient('delete_zero', 0);
 
   await remove(String(ingredient.id), userId);
 
@@ -265,12 +265,12 @@ test("Soft delete zero-stock ingredient without transaction", async () => {
   assert.equal(history.transactions.length, 0);
   assert.equal(history.ingredient.last_quantity, 0);
   assert.ok(history.ingredient.deleted_at);
-  assert.equal(history.ingredient.deleted_by_name, "Linh Tran");
+  assert.equal(history.ingredient.deleted_by_name, 'Linh Tran');
 });
 
 // Test 9: Reject repeated deletion
-test("Reject deletion of already-deleted ingredient", async () => {
-  const ingredient = await makeIngredient("delete_twice", 0);
+test('Reject deletion of already-deleted ingredient', async () => {
+  const ingredient = await makeIngredient('delete_twice', 0);
 
   await remove(String(ingredient.id), userId);
 
@@ -281,8 +281,8 @@ test("Reject deletion of already-deleted ingredient", async () => {
 });
 
 // Test 10: Restore ingredient without changing stock history
-test("Restore ingredient without creating stock transaction", async () => {
-  const ingredient = await makeIngredient("restore");
+test('Restore ingredient without creating stock transaction', async () => {
+  const ingredient = await makeIngredient('restore');
 
   await remove(String(ingredient.id), userId);
 
@@ -293,7 +293,7 @@ test("Restore ingredient without creating stock transaction", async () => {
   assert.equal(result.is_deleted, false);
   assert.equal(result.quantity, 0);
   assert.equal(result.code, ingredient.code);
-  assert.equal(result.status, "out_of_stock");
+  assert.equal(result.status, 'out_of_stock');
 
   const after = await getWithTransactions(String(ingredient.id));
 
@@ -304,18 +304,18 @@ test("Restore ingredient without creating stock transaction", async () => {
 });
 
 // Test 11: Restore deleted category and only requested ingredient
-test("Restore parent category without restoring other ingredients", async () => {
+test('Restore parent category without restoring other ingredients', async () => {
   const categoryId = await makeCategory();
 
-  const first = await makeIngredient("restore_parent_first", 5, categoryId);
+  const first = await makeIngredient('restore_parent_first', 5, categoryId);
 
-  const second = await makeIngredient("restore_parent_second", 0, categoryId);
+  const second = await makeIngredient('restore_parent_second', 0, categoryId);
 
   // Prepare a deleted category with deleted ingredients
   await remove(String(first.id), userId);
   await remove(String(second.id), userId);
 
-  await pool.query("UPDATE categories SET is_deleted = true WHERE id = ?", [
+  await pool.query('UPDATE categories SET is_deleted = true WHERE id = ?', [
     categoryId,
   ]);
 
@@ -323,7 +323,7 @@ test("Restore parent category without restoring other ingredients", async () => 
   const restored = await restore(String(first.id), userId);
 
   const [categories] = await pool.query(
-    "SELECT is_deleted FROM categories WHERE id = ?",
+    'SELECT is_deleted FROM categories WHERE id = ?',
     [categoryId],
   );
 
@@ -337,60 +337,60 @@ test("Restore parent category without restoring other ingredients", async () => 
 });
 
 // Test 12: Reject restore of active ingredient
-test("Reject restoration of active ingredient", async () => {
-  const ingredient = await makeIngredient("restore_active");
+test('Reject restoration of active ingredient', async () => {
+  const ingredient = await makeIngredient('restore_active');
 
   await assert.rejects(
     () => restore(String(ingredient.id), userId),
     (error) =>
-      error.statusCode === 400 && error.message === "Ingredient is not deleted",
+      error.statusCode === 400 && error.message === 'Ingredient is not deleted',
   );
 });
 // Test 13: Reject invalid ingredient IDs
-test("Reject invalid IDs for update, delete and restore", async () => {
-  const ingredient = await makeIngredient("invalid_id");
+test('Reject invalid IDs for update, delete and restore', async () => {
+  const ingredient = await makeIngredient('invalid_id');
 
   const body = makeUpdateBody(ingredient);
 
   await assert.rejects(
-    () => update("abc", body, userId),
+    () => update('abc', body, userId),
     (error) => error.statusCode === 400,
   );
 
   await assert.rejects(
-    () => remove("0", userId),
+    () => remove('0', userId),
     (error) => error.statusCode === 400,
   );
 
   await assert.rejects(
-    () => restore("-1", userId),
+    () => restore('-1', userId),
     (error) => error.statusCode === 400,
   );
 });
 
 // Test 14: Reject nonexistent ingredient
-test("Return 404 for nonexistent ingredient", async () => {
-  const ingredient = await makeIngredient("not_found");
+test('Return 404 for nonexistent ingredient', async () => {
+  const ingredient = await makeIngredient('not_found');
 
   await assert.rejects(
-    () => update("999999", makeUpdateBody(ingredient), userId),
+    () => update('999999', makeUpdateBody(ingredient), userId),
     (error) => error.statusCode === 404,
   );
 
   await assert.rejects(
-    () => remove("999999", userId),
+    () => remove('999999', userId),
     (error) => error.statusCode === 404,
   );
 
   await assert.rejects(
-    () => restore("999999", userId),
+    () => restore('999999', userId),
     (error) => error.statusCode === 404,
   );
 });
 
 // Test 15: Reject missing user authentication
-test("Reject unauthorized update, delete and restore", async () => {
-  const ingredient = await makeIngredient("unauthorized");
+test('Reject unauthorized update, delete and restore', async () => {
+  const ingredient = await makeIngredient('unauthorized');
 
   const id = String(ingredient.id);
 
@@ -410,8 +410,8 @@ test("Reject unauthorized update, delete and restore", async () => {
   );
 });
 // Test 16: Concurrent restore requests
-test("Allow only one concurrent restoration to succeed", async () => {
-  const ingredient = await makeIngredient("concurrent_restore", 0);
+test('Allow only one concurrent restoration to succeed', async () => {
+  const ingredient = await makeIngredient('concurrent_restore', 0);
 
   const id = String(ingredient.id);
 
@@ -422,9 +422,9 @@ test("Allow only one concurrent restoration to succeed", async () => {
     restore(id, userId),
   ]);
 
-  const fulfilled = results.filter((item) => item.status === "fulfilled");
+  const fulfilled = results.filter((item) => item.status === 'fulfilled');
 
-  const rejected = results.filter((item) => item.status === "rejected");
+  const rejected = results.filter((item) => item.status === 'rejected');
 
   assert.equal(fulfilled.length, 1);
   assert.equal(rejected.length, 1);
@@ -437,8 +437,8 @@ test("Allow only one concurrent restoration to succeed", async () => {
 });
 
 // Test 17: Concurrent delete requests
-test("Prevent duplicate OUT transactions during concurrent deletion", async () => {
-  const ingredient = await makeIngredient("concurrent_delete", 5);
+test('Prevent duplicate OUT transactions during concurrent deletion', async () => {
+  const ingredient = await makeIngredient('concurrent_delete', 5);
 
   const id = String(ingredient.id);
 
@@ -447,9 +447,9 @@ test("Prevent duplicate OUT transactions during concurrent deletion", async () =
     remove(id, userId),
   ]);
 
-  const fulfilled = results.filter((item) => item.status === "fulfilled");
+  const fulfilled = results.filter((item) => item.status === 'fulfilled');
 
-  const rejected = results.filter((item) => item.status === "rejected");
+  const rejected = results.filter((item) => item.status === 'rejected');
 
   assert.equal(fulfilled.length, 1);
   assert.equal(rejected.length, 1);
@@ -458,7 +458,7 @@ test("Prevent duplicate OUT transactions during concurrent deletion", async () =
   const history = await getWithTransactions(id);
 
   const outTransactions = history.transactions.filter(
-    (item) => item.type === "OUT",
+    (item) => item.type === 'OUT',
   );
 
   assert.equal(outTransactions.length, 1);
@@ -475,8 +475,8 @@ const withFailedIngredientUpdate = async (operation) => {
     const originalQuery = connection.query.bind(connection);
 
     connection.query = async (sql, ...params) => {
-      if (typeof sql === "string" && /UPDATE\s+ingredients\b/i.test(sql)) {
-        throw new Error("Simulated ingredient update failure");
+      if (typeof sql === 'string' && /UPDATE\s+ingredients\b/i.test(sql)) {
+        throw new Error('Simulated ingredient update failure');
       }
 
       return originalQuery(sql, ...params);
@@ -492,8 +492,8 @@ const withFailedIngredientUpdate = async (operation) => {
   }
 };
 // Test 18: Rollback OUT transaction if deletion fails
-test("Rollback stock transaction when soft deletion fails", async () => {
-  const ingredient = await makeIngredient("delete_rollback", 5);
+test('Rollback stock transaction when soft deletion fails', async () => {
+  const ingredient = await makeIngredient('delete_rollback', 5);
 
   const id = String(ingredient.id);
 
@@ -521,16 +521,16 @@ test("Rollback stock transaction when soft deletion fails", async () => {
 });
 
 // Test 19: Rollback category restoration if ingredient restore fails
-test("Rollback parent category when ingredient restoration fails", async () => {
+test('Rollback parent category when ingredient restoration fails', async () => {
   const categoryId = await makeCategory();
 
-  const ingredient = await makeIngredient("restore_rollback", 0, categoryId);
+  const ingredient = await makeIngredient('restore_rollback', 0, categoryId);
 
   const id = String(ingredient.id);
 
   await remove(id, userId);
 
-  await pool.query("UPDATE categories SET is_deleted = true WHERE id = ?", [
+  await pool.query('UPDATE categories SET is_deleted = true WHERE id = ?', [
     categoryId,
   ]);
 
@@ -542,7 +542,7 @@ test("Rollback parent category when ingredient restoration fails", async () => {
   });
 
   const [categories] = await pool.query(
-    "SELECT is_deleted FROM categories WHERE id = ?",
+    'SELECT is_deleted FROM categories WHERE id = ?',
     [categoryId],
   );
 
@@ -554,11 +554,11 @@ test("Rollback parent category when ingredient restoration fails", async () => {
 });
 
 // Test 20: Verify deletion metadata throughout the ingredient lifecycle
-test("Track deletion metadata across delete and restore", async () => {
-  const ingredient = await makeIngredient("deletion_metadata", 5);
+test('Track deletion metadata across delete and restore', async () => {
+  const ingredient = await makeIngredient('deletion_metadata', 5);
   const id = String(ingredient.id);
 
-  const [users] = await pool.query("SELECT name FROM users WHERE id = ?", [
+  const [users] = await pool.query('SELECT name FROM users WHERE id = ?', [
     userId,
   ]);
 
@@ -582,7 +582,7 @@ test("Track deletion metadata across delete and restore", async () => {
 
   // Verify stored user ID
   const [rows] = await pool.query(
-    "SELECT deleted_by FROM ingredients WHERE id = ?",
+    'SELECT deleted_by FROM ingredients WHERE id = ?',
     [ingredient.id],
   );
 
@@ -590,7 +590,7 @@ test("Track deletion metadata across delete and restore", async () => {
 
   // Verify the Deleted list used by the frontend
   const deletedList = await getAll({
-    is_deleted: "true",
+    is_deleted: 'true',
     search: ingredient.code,
   });
 
@@ -632,7 +632,7 @@ test("Track deletion metadata across delete and restore", async () => {
   assert.equal(history.transactions.length, 2);
 
   const outTransactions = history.transactions.filter(
-    (item) => item.type === "OUT",
+    (item) => item.type === 'OUT',
   );
 
   assert.equal(outTransactions.length, 1);
@@ -642,15 +642,15 @@ after(async () => {
   try {
     for (const id of createdIds) {
       await pool.query(
-        "DELETE FROM stock_transactions WHERE ingredient_id = ?",
+        'DELETE FROM stock_transactions WHERE ingredient_id = ?',
         [id],
       );
 
-      await pool.query("DELETE FROM ingredients WHERE id = ?", [id]);
+      await pool.query('DELETE FROM ingredients WHERE id = ?', [id]);
     }
 
     for (const id of createdCategoryIds) {
-      await pool.query("DELETE FROM categories WHERE id = ?", [id]);
+      await pool.query('DELETE FROM categories WHERE id = ?', [id]);
     }
   } finally {
     await pool.end();
