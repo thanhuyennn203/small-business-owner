@@ -28,9 +28,11 @@ export function CategoryDetailPage() {
   };
 
   const handleDeleteIngredient = (ingredient) => {
+    // Same warning as the Inventory page: deleting clears the stock
+    const stockNote = Number(ingredient.quantity) > 0 ? 'Its current stock will be set to 0. ' : '';
     modal.confirm({
       title: `Delete "${ingredient.name}"?`,
-      content: 'It moves to the Deleted tab in Inventory, where you can restore it.',
+      content: `${stockNote}It moves to the Deleted tab in Inventory, where you can restore it.`,
       okText: 'Delete',
       okButtonProps: { danger: true },
       onOk: async () => {
