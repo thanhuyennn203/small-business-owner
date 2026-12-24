@@ -5,8 +5,24 @@ info:
 
 http:
   method: PATCH
-  url: "{{baseUrl}}/categories/7/restore"
+  url: "{{baseUrl}}/categories/{{deletedTmpId}}/restore"
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("200 restores soft-deleted category with 0 active ingredients", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Category restored successfully");
+          expect(body.data.id).to.equal(Number(bru.getVar("deletedTmpId")));
+          expect(body.data.is_deleted).to.equal(false);
+          expect(body.data.ingredient_count).to.equal(0);
+          expect(body.data.ingredients).to.deep.equal([]);
+        });
 
 settings:
   encodeUrl: true

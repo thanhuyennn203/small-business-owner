@@ -1,19 +1,40 @@
 info:
   name: update category
   type: http
-  seq: 1
+  seq: 2
 
 http:
   method: PUT
-  url: "{{baseUrl}}/categories/6"
+  url: "{{baseUrl}}/categories/{{tmpId}}"
+  headers:
+    - name: Content-Type
+      value: application/json
   body:
     type: json
     data: |-
       {
-        "name": "Bakery new",
-        "description": "Updated description"
+        "name": "Renamed",
+        "description": "Updated"
       }
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("200 updates name and description while keeping code unchanged", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Category updated successfully");
+          expect(body.data.id).to.equal(Number(bru.getVar("tmpId")));
+          expect(body.data.code).to.equal(bru.getVar("tmpCode"));
+          expect(body.data.name).to.equal("Renamed");
+          expect(body.data.description).to.equal("Updated");
+          expect(body.data.is_deleted).to.equal(false);
+          expect(body.data.ingredients).to.be.an("array");
+        });
 
 settings:
   encodeUrl: true

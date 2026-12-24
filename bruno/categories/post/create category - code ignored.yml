@@ -1,0 +1,41 @@
+info:
+  name: create category - code ignored
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Test",
+        "code": "XXX-999",
+        "is_deleted": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 ignores client-sent code and is_deleted", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.code).to.not.equal("XXX-999");
+          expect(body.data.code).to.match(/^TES-\d{3,}$/);
+          expect(body.data.is_deleted).to.equal(false);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

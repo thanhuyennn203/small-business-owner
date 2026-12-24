@@ -4,7 +4,7 @@ import { success, paginateMeta } from '../utils/response.js';
 export const getCategories = async (req, res, next) => {
   try {
     const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 10;
+    const limit = Number(req.query.limit) || 6;
 
     const { items, total } = await categoryService.getAll({
       isDeleted: req.query.is_deleted === 'true',

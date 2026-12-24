@@ -1,0 +1,36 @@
+info:
+  name: update category - no token
+  type: http
+  seq: 1
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/categories/{{tmpId}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "No token"
+      }
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("401 Unauthorized without token", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

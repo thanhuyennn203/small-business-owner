@@ -1,0 +1,29 @@
+info:
+  name: create category - no body
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 (not 500) when request has no body", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.errors).to.be.an("array");
+          expect(body.errors.some((e) => e.field === "name")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

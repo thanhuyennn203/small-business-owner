@@ -1,0 +1,44 @@
+info:
+  name: create category - no description
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Ice"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 saves missing description as null", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.code).to.match(/^ICE-\d{3,}$/);
+          expect(body.data.name).to.equal("Ice");
+          expect(body.data.description).to.equal(null);
+          expect(body.data.is_deleted).to.equal(false);
+        });
+
+        if (res.getStatus() === 201 && body.data?.id) {
+          bru.setVar("activeTmpId", body.data.id);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
