@@ -12,21 +12,12 @@ export function getStockStatus(quantity, minimumStock) {
   const minimum = Number(minimumStock);
 
   if (current <= 0) {
-    return {
-      key: STOCK_STATUS.OUT_OF_STOCK,
-      label: 'Out of Stock',
-    };
+    return { key: STOCK_STATUS.OUT_OF_STOCK, label: 'Out of Stock', color: 'var(--color-error)' };
   }
   if (current <= minimum) {
-    return {
-      key: STOCK_STATUS.LOW_STOCK,
-      label: 'Low Stock',
-    };
+    return { key: STOCK_STATUS.LOW_STOCK, label: 'Low Stock', color: 'var(--color-warning)' };
   }
-  return {
-    key: STOCK_STATUS.IN_STOCK,
-    label: 'In Stock',
-  };
+  return { key: STOCK_STATUS.IN_STOCK, label: 'In Stock', color: 'var(--color-success)' };
 }
 
 export function formatQuantity(value) {

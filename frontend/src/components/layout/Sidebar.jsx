@@ -10,6 +10,10 @@ export function Sidebar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const inventoryAlertCount = useInventoryAlertCount();
+  // Child pages such as /categories/3 keep their parent menu item selected
+  const selectedKey = MENU_ITEMS.find(
+    (item) => pathname === item.key || pathname.startsWith(`${item.key}/`)
+  )?.key;
   const menuItems = MENU_ITEMS.map((item) =>
     item.key === ROUTES.INVENTORY
       ? {
@@ -56,7 +60,7 @@ export function Sidebar() {
       <Menu
         className={styles['sidebar-menu']}
         mode="inline"
-        selectedKeys={[pathname]}
+        selectedKeys={selectedKey ? [selectedKey] : []}
         items={menuItems}
         onClick={({ key }) => navigate(key)}
       />

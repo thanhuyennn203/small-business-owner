@@ -1,12 +1,14 @@
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
 import apiClient from './apiClient';
+import { notifyInventoryChanged } from './inventoryEvents';
 import {
   createMockCategory,
   deleteMockCategory,
   getMockCategories,
   updateMockCategory,
 } from './mock/categoriesMock';
+import { getMockCategory } from './mock/categoryDetailMock';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
@@ -17,7 +19,7 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
  * {
  *   success: true,
  *   message: "Success",
- *   data: [{ id, name, description, image, ingredient_count, created_at }],
+ *   data: [{ id, code, name, description, ingredient_count, created_at }],
  *   meta: { page, limit, total, totalPages }
  * }
  */
@@ -43,6 +45,12 @@ export async function getCategories({ page = DEFAULT_PAGE, limit = DEFAULT_LIMIT
     },
   };
 }
+
+/** GET /api/categories/:id (the category and its active ingredients) */
+export async function getCategory(id) {
+  return USE_MOCK ? getMockCategory(id) : apiClient.get(`${API_ENDPOINTS.CATEGORIES}/${id}`);
+}
+
 /** POST /api/categories */
 export async function createCategory(payload) {
   return USE_MOCK ? createMockCategory(payload) : apiClient.post(API_ENDPOINTS.CATEGORIES, payload);
@@ -55,7 +63,12 @@ export async function updateCategory(id, payload) {
     : apiClient.put(`${API_ENDPOINTS.CATEGORIES}/${id}`, payload);
 }
 
-//** DELETE /api/categories/:id */
+/** DELETE /api/categories/:id (also deletes its active ingredients) */
 export async function deleteCategory(id) {
-  return USE_MOCK ? deleteMockCategory(id) : apiClient.delete(`${API_ENDPOINTS.CATEGORIES}/${id}`);
+  const result = USE_MOCK
+    ? await deleteMockCategory(id)
+    : await apiClient.delete(`${API_ENDPOINTS.CATEGORIES}/${id}`);
+  // Its ingredients are gone too, so the sidebar's stock alert count must refresh
+  notifyInventoryChanged();
+  return result;
 }
