@@ -1,7 +1,7 @@
 info:
   name: POST Stock - Missing Reason
   type: http
-  seq: 4
+  seq: 5
 
 http:
   method: POST
@@ -12,7 +12,7 @@ http:
       {
         "type": "IN",
         "items": [
-          { "ingredient_id": 1, "quantity": 1 }
+          { "ingredient_id": {{stockTestIngredientId}}, "quantity": 1 }
         ]
       }
   auth:

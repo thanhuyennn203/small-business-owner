@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
 import pool from '../src/config/db.js';
-import { create, getById } from '../src/services/ingredient.service.js';
+import { create, getById, remove } from '../src/services/ingredient.service.js';
 import {
   createCounts,
   createTransactions,
@@ -12,6 +12,7 @@ import {
 } from '../src/services/stock-transaction.service.js';
 
 let userId;
+let categoryId;
 const createdIds = [];
 const prefix = `STOCK_TEST_${randomUUID()}`;
 
@@ -28,18 +29,21 @@ before(async () => {
   );
   const [databases] = await pool.query('SELECT DATABASE() AS db');
   assert.equal(databases[0].db, process.env.DB_NAME);
-  const [users] = await pool.query('SELECT id FROM users WHERE email = ?', [
-    'linh@example.com',
-  ]);
-  assert.ok(users.length, 'Seed user not found');
+  const [users] = await pool.query('SELECT id FROM users ORDER BY id ASC LIMIT 1');
+  assert.ok(users.length, 'Test user not found');
   userId = users[0].id;
+  const [categories] = await pool.query(
+    'SELECT id FROM categories WHERE is_deleted = false ORDER BY id ASC LIMIT 1',
+  );
+  assert.ok(categories.length, 'Active category not found');
+  categoryId = categories[0].id;
 });
 
 const makeIngredient = async (suffix, quantity = 0) => {
   const ingredient = await create(
     {
       name: `${prefix}_${suffix}`,
-      category_id: 3,
+      category_id: categoryId,
       quantity,
       unit: 'kg',
       minimum_stock: 2,
@@ -49,6 +53,163 @@ const makeIngredient = async (suffix, quantity = 0) => {
   createdIds.push(ingredient.id);
   return ingredient;
 };
+
+test('History filters, date bounds, sorting, pagination and deleted ingredients', async () => {
+  const ingredient = await makeIngredient('history_filters', 0);
+  const received = await createTransactions(
+    {
+      type: 'IN',
+      items: [{ ingredient_id: ingredient.id, quantity: 5, reason: 'purchase' }],
+    },
+    userId,
+  );
+  const used = await createTransactions(
+    {
+      type: 'OUT',
+      items: [{ ingredient_id: ingredient.id, quantity: 1, reason: 'usage' }],
+    },
+    userId,
+  );
+  const counted = await createCounts(
+    {
+      items: [
+        {
+          ingredient_id: ingredient.id,
+          counted_quantity: 4,
+          reason: 'correction',
+        },
+      ],
+    },
+    userId,
+  );
+
+  // Pin two records to opposite ends of one date to cover inclusive bounds.
+  await pool.query('UPDATE stock_transactions SET created_at = ? WHERE id = ?', [
+    '2025-01-02 00:00:00',
+    received[0].transaction_id,
+  ]);
+  await pool.query('UPDATE stock_transactions SET created_at = ? WHERE id = ?', [
+    '2025-01-02 23:59:59',
+    used[0].transaction_id,
+  ]);
+  await pool.query('UPDATE stock_transactions SET created_at = ? WHERE id = ?', [
+    '2025-01-03 12:00:00',
+    counted[0].transaction_id,
+  ]);
+
+  const onDay = await getAll({
+    ingredient_id: String(ingredient.id),
+    from: '2025-01-02',
+    to: '2025-01-02',
+    sort: 'created_at',
+    order: 'asc',
+    page: '1',
+    limit: '1',
+  });
+  assert.equal(onDay.meta.total, 2);
+  assert.equal(onDay.meta.totalPages, 2);
+  assert.equal(onDay.data.length, 1);
+  assert.equal(onDay.data[0].transaction_id, received[0].transaction_id);
+  assert.equal(onDay.data[0].difference, 5);
+  assert.equal(typeof onDay.data[0].user_name, 'string');
+  for (const field of [
+    'transaction_id',
+    'ingredient_id',
+    'ingredient_code',
+    'ingredient_name',
+    'unit',
+    'type',
+    'quantity',
+    'quantity_before',
+    'quantity_after',
+    'difference',
+    'reason',
+    'note',
+    'status',
+    'created_at',
+    'user_name',
+  ]) {
+    assert.ok(Object.hasOwn(onDay.data[0], field), `Missing history field ${field}`);
+  }
+
+  const secondPage = await getAll({
+    ingredient_id: String(ingredient.id),
+    from: '2025-01-02',
+    to: '2025-01-02',
+    sort: 'created_at',
+    order: 'asc',
+    page: '2',
+    limit: '1',
+  });
+  assert.equal(secondPage.data[0].transaction_id, used[0].transaction_id);
+  assert.equal(secondPage.meta.page, 2);
+
+  const defaultOrder = await getAll({
+    ingredient_id: String(ingredient.id),
+    limit: '100',
+  });
+  assert.deepEqual(
+    defaultOrder.data.map((row) => row.transaction_id),
+    [
+      counted[0].transaction_id,
+      used[0].transaction_id,
+      received[0].transaction_id,
+    ],
+  );
+
+  const combined = await getAll({
+    ingredient_id: String(ingredient.id),
+    type: 'IN',
+    reason: 'purchase',
+    from: '2025-01-02',
+    to: '2025-01-02',
+  });
+  assert.equal(combined.meta.total, 1);
+  assert.equal(combined.data[0].transaction_id, received[0].transaction_id);
+
+  const sortedByName = await getAll({
+    ingredient_id: String(ingredient.id),
+    sort: 'ingredient_name',
+    order: 'desc',
+    limit: '100',
+  });
+  assert.deepEqual(
+    sortedByName.data.map((row) => row.transaction_id),
+    [
+      counted[0].transaction_id,
+      used[0].transaction_id,
+      received[0].transaction_id,
+    ],
+  );
+
+  const noMatch = await getAll({ ingredient_id: String(ingredient.id + 1) });
+  assert.deepEqual(noMatch.data, []);
+  assert.equal(noMatch.meta.total, 0);
+  assert.equal(noMatch.meta.totalPages, 0);
+
+  await remove(String(ingredient.id), userId);
+  const deletedHistory = await getAll({ ingredient_id: String(ingredient.id) });
+  assert.equal(deletedHistory.meta.total, 4);
+  assert.equal(deletedHistory.data.some((row) => row.reason === 'deleted'), true);
+
+  const invalidCases = [
+    [{ ingredient_id: '-1' }, 'ingredient_id'],
+    [{ type: 'INVALID' }, 'type'],
+    [{ reason: 'invalid' }, 'reason'],
+    [{ from: '2025-02-30' }, 'from'],
+    [{ from: '2025-01-03', to: '2025-01-02' }, 'from'],
+    [{ sort: 'quantity' }, 'sort'],
+    [{ order: 'sideways' }, 'order'],
+  ];
+  for (const [query, field] of invalidCases) {
+    await assert.rejects(
+      () => getAll(query),
+      (error) =>
+        error.statusCode === 400 &&
+        error.errors?.some((item) => item.field === field),
+    );
+  }
+});
 
 test('IN, OUT and COUNT update stock and append the correct history', async () => {
   const ingredient = await makeIngredient('lifecycle', 5);

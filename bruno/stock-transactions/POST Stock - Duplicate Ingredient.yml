@@ -1,7 +1,7 @@
 info:
   name: POST Stock - Duplicate Ingredient
   type: http
-  seq: 6
+  seq: 7
 
 http:
   method: POST
@@ -12,8 +12,8 @@ http:
       {
         "type": "IN",
         "items": [
-          { "ingredient_id": 1, "quantity": 1, "reason": "purchase" },
-          { "ingredient_id": 1, "quantity": 2, "reason": "purchase" }
+          { "ingredient_id": {{stockTestIngredientId}}, "quantity": 1, "reason": "purchase" },
+          { "ingredient_id": {{stockTestIngredientId}}, "quantity": 2, "reason": "purchase" }
         ]
       }
   auth:

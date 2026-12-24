@@ -1,0 +1,48 @@
+info:
+  name: 01 - Create Test Ingredient
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ingredients"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Bruno Stock Test {{stockTestRunId}}",
+        "category_id": {{stockTestCategoryId}},
+        "quantity": 10,
+        "unit": "kg",
+        "minimum_stock": 2
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body.data?.id) {
+          bru.setVar("stockTestIngredientId", body.data.id);
+          bru.setVar("stockTestUnknownIngredientId", body.data.id + 1);
+        }
+    - type: tests
+      code: |-
+        test("A unique ingredient fixture is created", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.include("Bruno Stock Test");
+          expect(body.data.quantity).to.equal(10);
+          expect(body.data.id).to.be.a("number");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

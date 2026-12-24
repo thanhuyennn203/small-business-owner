@@ -1,7 +1,7 @@
 info:
   name: POST Stock COUNT
   type: http
-  seq: 3
+  seq: 4
 
 http:
   method: POST
@@ -11,7 +11,7 @@ http:
     data: |-
       {
         "items": [
-          { "ingredient_id": 1, "counted_quantity": 0 }
+          { "ingredient_id": {{stockTestIngredientId}}, "counted_quantity": 0 }
         ]
       }
   auth:
