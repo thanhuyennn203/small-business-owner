@@ -5,7 +5,7 @@ export const STOCK_STATUS = {
 };
 
 export const STOCK_STATUS_OPTIONS = [
-  { value: STOCK_STATUS.OUT_OF_STOCK, label: 'Out of stock' },
-  { value: STOCK_STATUS.LOW_STOCK, label: 'Low stock' },
-  { value: STOCK_STATUS.IN_STOCK, label: 'In stock' },
+  { value: STOCK_STATUS.OUT_OF_STOCK, label: 'Out of Stock' },
+  { value: STOCK_STATUS.LOW_STOCK, label: 'Low Stock' },
+  { value: STOCK_STATUS.IN_STOCK, label: 'In Stock' },
 ];

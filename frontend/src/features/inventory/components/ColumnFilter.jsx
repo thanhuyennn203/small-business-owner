@@ -2,16 +2,17 @@ import { CheckOutlined, DownOutlined } from '@ant-design/icons';
 import { Button, Dropdown } from 'antd';
 import styles from './ColumnFilter.module.css';
 
-export function ColumnFilter({ label, allLabel, options }) {
+export function ColumnFilter({ label, allLabel, options, value, onChange }) {
   const menuItems = [
     {
       key: '__all',
-      label: <DropdownOptionLabel label={allLabel} isSelected />,
-      className: styles.selectedMenuItem,
+      label: <DropdownOptionLabel label={allLabel} isSelected={value == null} />,
+      className: value == null ? styles.selectedMenuItem : undefined,
     },
     ...options.map((option) => ({
       key: option.key,
-      label: <DropdownOptionLabel label={option.label} />,
+      label: <DropdownOptionLabel label={option.label} isSelected={value === option.value} />,
+      className: value === option.value ? styles.selectedMenuItem : undefined,
     })),
   ];
 
@@ -22,7 +23,17 @@ export function ColumnFilter({ label, allLabel, options }) {
         classNames={{ root: styles.dropdown }}
         trigger={['click']}
         placement="bottomLeft"
-        menu={{ items: menuItems }}
+        menu={{
+          items: menuItems,
+          onClick: ({ key }) => {
+            if (key === '__all') {
+              onChange?.(null);
+              return;
+            }
+            const option = options.find((item) => item.key === key);
+            onChange?.(option?.value ?? null);
+          },
+        }}
       >
         <Button
           type="text"

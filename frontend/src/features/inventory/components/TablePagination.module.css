@@ -1,18 +1,7 @@
-.pageControls {
-  flex-wrap: wrap;
+.pagination {
+  margin: 0;
 }
 
-.pageNumber {
-  min-width: 2rem;
-  text-align: center;
-}
-
-.pageSize {
-  min-height: 2rem;
-  padding-inline: 0.5rem;
-  border: 1px solid var(--color-border-field);
-  border-radius: 0.5rem;
-  color: var(--color-text-default);
-  background: var(--color-bg-card);
-  font: inherit;
+.pagination :global(.ant-pagination-options-size-changer-select) {
+  width: 8rem;
 }
