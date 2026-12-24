@@ -32,6 +32,8 @@ export function useDeleteCategory(onDeleted) {
             onDeleted(category);
           } catch (deleteError) {
             message.error(deleteError.message);
+            // Keep the dialog open so the user can try again
+            throw deleteError;
           }
         },
       });
