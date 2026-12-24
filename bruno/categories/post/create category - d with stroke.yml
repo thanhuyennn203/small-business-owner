@@ -1,0 +1,38 @@
+info:
+  name: create category - d with stroke
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Đồ uống"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 maps Vietnamese đ/Đ to D in DOU prefix", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.equal("Đồ uống");
+          expect(body.data.code).to.match(/^DOU-\d{3,}$/);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

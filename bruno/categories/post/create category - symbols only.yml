@@ -1,0 +1,38 @@
+info:
+  name: create category - symbols only
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "123"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 falls back to CAT prefix when name has no letters", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.equal("123");
+          expect(body.data.code).to.match(/^CAT-\d{3,}$/);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

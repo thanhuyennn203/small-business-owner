@@ -1,0 +1,27 @@
+info:
+  name: delete category - no token
+  type: http
+  seq: 1
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/categories/{{deletedTmpId}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("401 Unauthorized without token", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,43 @@
+info:
+  name: create category - blank description
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Blank desc",
+        "description": "   "
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 converts whitespace-only description to null", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.equal("Blank desc");
+          expect(body.data.description).to.equal(null);
+        });
+
+        if (res.getStatus() === 201 && body.data?.id) {
+          bru.setVar("deletedTmpId", body.data.id);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

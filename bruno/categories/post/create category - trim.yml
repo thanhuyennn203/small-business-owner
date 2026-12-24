@@ -1,0 +1,40 @@
+info:
+  name: create category - trim
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "   Spaced   ",
+        "description": "   padded   "
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("201 trims leading and trailing spaces on name and description", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.equal("Spaced");
+          expect(body.data.description).to.equal("padded");
+          expect(body.data.code).to.match(/^SPA-\d{3,}$/);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

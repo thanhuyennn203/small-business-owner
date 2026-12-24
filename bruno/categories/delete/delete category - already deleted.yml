@@ -1,0 +1,28 @@
+info:
+  name: delete category - already deleted
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/categories/{{deletedTmpId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("404 when deleting an already soft-deleted category", function () {
+          expect(res.getStatus()).to.equal(404);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Category not found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,37 @@
+info:
+  name: update category - deleted
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/categories/{{deletedTmpId}}"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Try edit"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 rejects updating a soft-deleted category", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Category is deleted");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

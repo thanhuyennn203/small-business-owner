@@ -28,7 +28,7 @@ const buildPrefix = (name) => {
 export const getAll = async ({
   isDeleted = false,
   page = 1,
-  limit = 10,
+  limit = 6,
 } = {}) => {
   const offset = (page - 1) * limit;
 

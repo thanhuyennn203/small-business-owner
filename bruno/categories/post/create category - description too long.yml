@@ -1,0 +1,37 @@
+info:
+  name: create category - description too long
+  type: http
+  seq: 16
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: "{}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: 'req.setBody({ name: "Long desc", description: "a".repeat(256) });'
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("400 when description exceeds 255 characters", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.errors).to.be.an("array");
+          expect(body.errors.some((e) => e.field === "description" && e.message === "Description must be at most 255 characters")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
