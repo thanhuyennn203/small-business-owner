@@ -20,7 +20,6 @@ const previewTheme = {
   },
 };
 const cardStyle = {
-  marginLeft: 28,
   background: 'var(--color-bg-card)',
   border: '1px solid var(--color-border)',
   borderRadius: 10,

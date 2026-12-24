@@ -1,0 +1,10 @@
+/* Same card look as the Inventory page */
+.card {
+  border-color: var(--color-border);
+  border-radius: 0.875rem;
+  box-shadow: var(--shadow-card);
+}
+
+.card :global(.ant-card-body) {
+  padding: 1rem;
+}

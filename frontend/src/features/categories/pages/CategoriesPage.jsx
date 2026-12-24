@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../../constants/routes';
 import { CategoryFormModal } from '../components/CategoryFormModal';
+import styles from './CategoriesPage.module.css';
 
 export function CategoriesPage() {
   const navigate = useNavigate();
@@ -89,7 +90,7 @@ export function CategoriesPage() {
         }
       />
 
-      <Card>{renderContent()}</Card>
+      <Card className={styles.card}>{renderContent()}</Card>
 
       <CategoryFormModal
         isOpen={isFormOpen}
