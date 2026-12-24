@@ -1,42 +1,45 @@
 import { DeleteOutlined } from '@ant-design/icons';
-import { Button, Empty, Table, Tag } from 'antd';
+import { Button, Pagination, Table, Tag, Typography } from 'antd';
+import { useState } from 'react';
 import { STOCK_STATUS } from '../../../constants/stockStatus';
 import { formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
+import styles from './CategoryIngredientsTable.module.css';
 
 const INGREDIENT_PAGE_SIZE = 10;
 
-const STATUS_TAG_STYLES = {
-  [STOCK_STATUS.OUT_OF_STOCK]: {
-    color: 'var(--color-error)',
-    background: 'var(--color-status-out-bg)',
-  },
-  [STOCK_STATUS.LOW_STOCK]: {
-    color: 'var(--color-status-low-text)',
-    background: 'var(--color-status-low-bg)',
-  },
-  [STOCK_STATUS.IN_STOCK]: {
-    color: 'var(--color-status-in-text)',
-    background: 'var(--color-status-in-bg)',
-  },
+const STATUS_TAG_CLASSES = {
+  [STOCK_STATUS.OUT_OF_STOCK]: styles.statusOutOfStock,
+  [STOCK_STATUS.LOW_STOCK]: styles.statusLowStock,
+  [STOCK_STATUS.IN_STOCK]: styles.statusInStock,
 };
-
+// With onDelete: the detail page table (actions, paging). Without: the read-only preview in the list
 export function CategoryIngredientsTable({ ingredients, onDelete }) {
+  const [page, setPage] = useState(1);
+  const isPreview = !onDelete;
   const columns = [
     {
       title: 'Ingredient',
       dataIndex: 'name',
       key: 'name',
-      render: (name) => <strong>{name}</strong>,
+      render: (name) => <span className={styles.name}>{name}</span>,
     },
     {
       title: 'Quantity',
       key: 'quantity',
-      render: (_, item) => `${formatQuantity(item.quantity)} ${item.unit}`,
+      render: (_, item) => (
+        <span className={styles.quantity}>
+          {formatQuantity(item.quantity)} <span>{item.unit}</span>
+        </span>
+      ),
     },
     {
       title: 'Min. stock',
       key: 'minimum_stock',
-      render: (_, item) => `${formatQuantity(item.minimum_stock)} ${item.unit}`,
+      render: (_, item) => (
+        <span className={styles.secondary}>
+          {formatQuantity(item.minimum_stock)} {item.unit}
+        </span>
+      ),
     },
     {
       title: 'Status',
@@ -44,7 +47,7 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
       render: (_, item) => {
         const stockStatus = getStockStatus(item.quantity, item.minimum_stock);
         return (
-          <Tag variant="filled" style={STATUS_TAG_STYLES[stockStatus.key]}>
+          <Tag className={`${styles.statusTag} ${STATUS_TAG_CLASSES[stockStatus.key]}`}>
             {stockStatus.label}
           </Tag>
         );
@@ -52,14 +55,14 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
     },
   ];
 
-  // Without onDelete (the preview in the list) the table is read-only
-  if (onDelete) {
+  // Only the detail page table can delete ingredients
+  if (!isPreview) {
     columns.push({
       title: 'Actions',
       key: 'actions',
       render: (_, item) => (
         <Button
-          danger
+          className={styles.deleteButton}
           icon={<DeleteOutlined />}
           title={`Delete ${item.name}`}
           aria-label={`Delete ${item.name}`}
@@ -69,19 +72,52 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
     });
   }
 
-  // The API returns every ingredient at once, so the table pages them here
-  return (
+  // The API returns every ingredient at once, so the page is cut here.
+  // After a delete the list can shrink, so the page never goes past the last one.
+  const total = ingredients.length;
+  const lastPage = Math.max(1, Math.ceil(total / INGREDIENT_PAGE_SIZE));
+  const current = Math.min(page, lastPage);
+  const startIndex = (current - 1) * INGREDIENT_PAGE_SIZE;
+  const pageItems = ingredients.slice(startIndex, startIndex + INGREDIENT_PAGE_SIZE);
+  const start = total === 0 ? 0 : startIndex + 1;
+  const end = startIndex + pageItems.length;
+
+  const table = (
     <Table
+      className={isPreview ? `${styles.table} ${styles.compact}` : styles.table}
       rowKey="id"
       columns={columns}
-      dataSource={ingredients}
-      size={onDelete ? 'middle' : 'small'}
-      locale={{ emptyText: <Empty description="No ingredients in this category yet." /> }}
-      pagination={{
-        pageSize: INGREDIENT_PAGE_SIZE,
-        hideOnSinglePage: true,
-        showTotal: (total, range) => `Showing ${range[0]}-${range[1]} of ${total} ingredients`,
+      dataSource={isPreview ? ingredients : pageItems}
+      pagination={false}
+      locale={{
+        emptyText: (
+          <Typography.Text className={styles.empty}>
+            No ingredients in this category yet.
+          </Typography.Text>
+        ),
       }}
     />
+  );
+
+  if (isPreview) {
+    return table;
+  }
+
+  return (
+    <>
+      <div className={styles.tableShell}>{table}</div>
+      <div className={styles.footer}>
+        <Typography.Text className={styles.footerText}>
+          Showing {start}–{end} of {total} ingredients
+        </Typography.Text>
+        <Pagination
+          current={current}
+          pageSize={INGREDIENT_PAGE_SIZE}
+          total={total}
+          showSizeChanger={false}
+          onChange={setPage}
+        />
+      </div>
+    </>
   );
 }
