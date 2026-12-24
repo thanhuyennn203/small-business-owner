@@ -8,3 +8,10 @@
 .card :global(.ant-card-body) {
   padding: 1rem;
 }
+
+.addButton {
+  height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 0.625rem;
+  font-weight: 500;
+}

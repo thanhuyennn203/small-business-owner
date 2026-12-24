@@ -81,8 +81,10 @@ export function CategoryDetailPage() {
             </span>
 
             <div className={styles.info}>
-              <span className={styles.code}>{category.code}</span>
-              <h1 className={styles.name}>{category.name}</h1>
+              <div className={styles.titleGroup}>
+                <span className={styles.code}>{category.code}</span>
+                <h1 className={styles.name}>{category.name}</h1>
+              </div>
               <p className={styles.description}>{category.description || 'No description yet.'}</p>
               <dl className={styles.facts}>
                 <div className={styles.fact}>

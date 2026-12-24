@@ -84,7 +84,12 @@ export function CategoriesPage() {
         title="Categories"
         description="Group ingredients so they are easier to filter and report on."
         actions={
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+          <Button
+            type="primary"
+            className={styles.addButton}
+            icon={<PlusOutlined />}
+            onClick={handleAdd}
+          >
             Add Category
           </Button>
         }

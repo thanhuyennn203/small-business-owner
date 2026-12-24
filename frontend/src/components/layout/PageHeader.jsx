@@ -15,7 +15,11 @@ export function PageHeader({ title, description, actions }) {
         <Typography.Title level={3} style={{ margin: 0 }}>
           {title}
         </Typography.Title>
-        {description && <Typography.Text type="secondary">{description}</Typography.Text>}
+        {description && (
+          <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
+            {description}
+          </Typography.Text>
+        )}
       </div>
       {actions && <Space>{actions}</Space>}
     </div>
