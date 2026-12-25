@@ -1,0 +1,46 @@
+info:
+  name: Get Stock Movement - Ignore Query Params
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/dashboard/stock-movement?page=2&limit=1"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: page
+      value: "2"
+      type: query
+    - name: limit
+      value: "1"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Note: Endpoint takes no query params; stray pagination params are ignored
+        // and all 7 days are always returned without `meta`.
+        const body = res.getBody();
+
+        test("Ignores stray query params and still returns all 7 daily entries without meta", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.data).to.be.an("array").with.lengthOf(7);
+          expect(body).to.not.have.property("meta");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Movement - Ignore Query Params
+
+  Verifies `GET /api/dashboard/stock-movement` is not paginated: passing query parameters such as `?page=2&limit=1` still returns HTTP `200` with the full 7-day array and no `meta` object.

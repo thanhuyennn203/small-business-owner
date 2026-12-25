@@ -1,0 +1,38 @@
+info:
+  name: Get Stock Movement - Unauthorized
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/dashboard/stock-movement"
+  headers:
+    - name: Accept
+      value: application/json
+  auth:
+    type: bearer
+    token: ""
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("Missing Bearer token returns 401 in standard error format", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Movement - Unauthorized (Missing Token)
+
+  Overrides collection-level `{{token}}` with an empty token so `401 Unauthorized` can be tested even after logging in.
