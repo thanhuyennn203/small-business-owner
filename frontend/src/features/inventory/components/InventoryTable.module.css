@@ -49,6 +49,11 @@
   color: var(--color-text-default);
 }
 
+.table :global(.ant-table-thead > tr > th::before) {
+  display: none;
+}
+
+
 .table :global(.ant-table-thead > tr > th) {
   box-sizing: border-box;
   height: 2.8125rem;
