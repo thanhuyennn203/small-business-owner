@@ -1,0 +1,81 @@
+info:
+  name: Get Stock Movement
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/dashboard/stock-movement"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Precondition: Run `auth > login` first to populate {{token}}.
+        // Recommended DB state: mix of IN, OUT (usage/spoiled), COUNT, and OUT (reason='deleted')
+        // transactions in the last 7 Vietnam days (UTC+7), plus at least one empty day.
+        const body = res.getBody();
+
+        test("Returns 200 with standard envelope, 7 daily entries, and no pagination meta", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Success");
+          expect(body.data).to.be.an("array").with.lengthOf(7);
+          expect(body).to.not.have.property("meta");
+        });
+
+        test("Entries cover the exact last 7 days in Vietnam time (UTC+7), oldest first, today included", function () {
+          const vnOffsetMs = 7 * 60 * 60 * 1000;
+          const dayMs = 24 * 60 * 60 * 1000;
+          const vnNow = new Date(Date.now() + vnOffsetMs);
+          const todayVnMs = Date.UTC(
+            vnNow.getUTCFullYear(),
+            vnNow.getUTCMonth(),
+            vnNow.getUTCDate()
+          );
+
+          const formatDate = (ms) => {
+            const d = new Date(ms);
+            const y = d.getUTCFullYear();
+            const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+            const day = String(d.getUTCDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+          };
+
+          const expectedDates = Array.from({ length: 7 }, (_, index) =>
+            formatDate(todayVnMs - (6 - index) * dayMs)
+          );
+
+          const actualDates = body.data.map((entry) => entry.date);
+          expect(actualDates).to.deep.equal(expectedDates);
+        });
+
+        test("Each entry has exact keys (date, in_count, out_count) with non-negative integer row counts", function () {
+          const expectedKeys = ["date", "in_count", "out_count"];
+
+          for (const entry of body.data) {
+            expect(Object.keys(entry).sort()).to.deep.equal(expectedKeys);
+            expect(entry.date).to.match(/^\d{4}-\d{2}-\d{2}$/);
+            expect(Number.isInteger(entry.in_count) && entry.in_count >= 0).to.equal(true);
+            expect(Number.isInteger(entry.out_count) && entry.out_count >= 0).to.equal(true);
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Movement (`GET /api/dashboard/stock-movement`)
+
+  **Note for testers:**
+  - Run `auth > login` first so `{{token}}` is available.
+  - Works on any database seed (including 0 transactions, where all 7 days return `in_count: 0` and `out_count: 0`).
+  - To verify exclusion rules on your local DB, ensure `stock_transactions` includes `IN`, `OUT` (`usage`/`spoiled`), `COUNT`, and `OUT` (`reason = 'deleted'`) rows within the last 7 days (`UTC+7`). Only `IN` and non-deleted `OUT` rows are counted, and decimal quantities (e.g. `2.5` kg) never produce decimal counts because rows are counted rather than summed.

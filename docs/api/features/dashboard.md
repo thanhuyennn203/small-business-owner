@@ -113,7 +113,7 @@ Arrays `restock.items` and `recent_activities` are shortened in this example.
 
 ## Stock movement response
 
-`GET /api/dashboard/stock-movement` → `200`. Rules 3 to 6 apply. Example is shortened.
+`GET /api/dashboard/stock-movement` → `200`. Rules 3 to 6 apply. Always returns exactly 7 daily entries (`today - 6 days` through `today` in Vietnam time `UTC+7`, oldest first) with no `meta` field; any query parameters are ignored. Each Vietnam calendar day `D` spans `[D 00:00:00+07:00, D+1 00:00:00+07:00)` (i.e. `[D-1 17:00:00Z, D 17:00:00Z)`), independent of the server or MySQL session time zone. Historical `IN` and non-deleted `OUT` rows of ingredients that were later soft-deleted remain included.
 
 ```json
 {
@@ -121,7 +121,12 @@ Arrays `restock.items` and `recent_activities` are shortened in this example.
   "message": "Success",
   "data": [
     { "date": "2026-12-11", "in_count": 5, "out_count": 2 },
-    { "date": "2026-12-12", "in_count": 4, "out_count": 2 }
+    { "date": "2026-12-12", "in_count": 4, "out_count": 2 },
+    { "date": "2026-12-13", "in_count": 0, "out_count": 0 },
+    { "date": "2026-12-14", "in_count": 3, "out_count": 1 },
+    { "date": "2026-12-15", "in_count": 2, "out_count": 4 },
+    { "date": "2026-12-16", "in_count": 6, "out_count": 3 },
+    { "date": "2026-12-17", "in_count": 4, "out_count": 2 }
   ]
 }
 ```
@@ -165,14 +170,17 @@ Arrays `restock.items` and `recent_activities` are shortened in this example.
 
 - No ingredients: all KPIs are `0`, `restock.items` is `[]`.
 - No transactions: `stock-movement` returns 7 items with `0`, `recent_activities` is `[]`.
+- Transactions older than `today - 6 days` (`00:00:00` UTC+7) are excluded from `stock-movement`.
 - `minimum_stock = 0` and `quantity = 0`: `out_of_stock` (avoid divide by zero when sorting).
 
 ## Test cases
 
 - `total_active` = `in_stock` + `low_stock` + `out_of_stock`.
 - `in_7d` equals the sum of `in_count` from `stock-movement`; same for `out_7d`.
+- `stock-movement` always returns 7 consecutive `YYYY-MM-DD` entries (oldest first, today in UTC+7 last) with `0` on days without transactions and no `meta`.
+- A transaction with decimal quantity (e.g. `2.5` kg) increments `in_count` or `out_count` by `1` (counts rows, not quantities).
 - A `COUNT` row or a `deleted` row does not change transaction KPIs or the chart.
-- A transaction at `2026-12-16T18:00:00Z` is counted on `2026-12-17`.
+- A transaction at `2026-12-16T18:00:00Z` is counted on `2026-12-17`; a transaction before `today - 6 days` (`00:00:00` UTC+7) is excluded.
 - A deleted ingredient is not in KPIs or `restock.items`.
 - With 7 restock ingredients: `total` is 7, `items` has 5.
 - Missing token returns `401`.

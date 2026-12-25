@@ -1,0 +1,18 @@
+info:
+  name: dashboard
+  type: folder
+
+request:
+  auth: inherit
+
+docs: |-
+  ### Dashboard Stock Movement Bruno Tests (`GET /api/dashboard/stock-movement`)
+
+  **Prerequisites before running:**
+  1. Select the **`local`** environment (`baseUrl = http://localhost:5000/api`).
+  2. Run **`auth > login > login - success`** first so `{{token}}` is set.
+  3. Tests only use `GET` requests and do **not** hardcode transaction counts so they pass on any teammate's database seed (including an empty `stock_transactions` table).
+  4. **Recommended DB data in `stock_transactions` for full manual/review coverage:**
+     - `IN` (`purchase` / `other`) and `OUT` (`usage` / `spoiled` / `other`) rows within the last 7 days (Vietnam time `UTC+7`), ideally including a timestamp between `00:00` and `06:59` Vietnam time (`17:00Z`–`23:59Z` previous UTC day) to verify `UTC+7` grouping.
+     - At least 1 `COUNT` row (`daily_count` / `correction`) and 1 `OUT` row with `reason = 'deleted'` within the last 7 days to verify both are excluded.
+     - At least 1 day within the last 7 days with no transactions to verify zero-filling (`in_count: 0`, `out_count: 0`).
