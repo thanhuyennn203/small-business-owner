@@ -3,13 +3,12 @@ import { CoffeeOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MENU_ITEMS } from '../../constants/menuItems.jsx';
 import { ROUTES } from '../../constants/routes';
-import { useInventoryAlertCount } from '../../features/inventory/hooks/useInventoryAlertCount';
+import { StockAlertBadge } from '../../features/stock-alerts/components/StockAlertBadge';
 import styles from './Sidebar.module.css';
 
 export function Sidebar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const inventoryAlertCount = useInventoryAlertCount();
   // Child pages such as /categories/3 keep their parent menu item selected
   const selectedKey = MENU_ITEMS.find(
     (item) => pathname === item.key || pathname.startsWith(`${item.key}/`)
@@ -21,15 +20,7 @@ export function Sidebar() {
           label: (
             <span className={styles.menuItemLabel}>
               <span>Inventory</span>
-              {inventoryAlertCount > 0 && (
-                <span
-                  className={styles.inventoryAlertCount}
-                  aria-label={`${inventoryAlertCount} ingredients need restocking`}
-                  title={`${inventoryAlertCount} ingredients need restocking`}
-                >
-                  {inventoryAlertCount}
-                </span>
-              )}
+              <StockAlertBadge />
             </span>
           ),
         }

@@ -1,6 +1,5 @@
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../constants/pagination';
-import { STOCK_STATUS } from '../constants/stockStatus';
 import apiClient, { ApiError } from './apiClient';
 import { notifyInventoryChanged } from './inventoryEvents';
 import {
@@ -49,15 +48,6 @@ export async function getIngredients({
         },
       });
   return normalizeList(payload, page, limit);
-}
-
-export async function getInventoryAlertCount() {
-  const [outOfStock, lowStock] = await Promise.all([
-    getIngredients({ limit: 1, status: STOCK_STATUS.OUT_OF_STOCK }),
-    getIngredients({ limit: 1, status: STOCK_STATUS.LOW_STOCK }),
-  ]);
-
-  return outOfStock.meta.total + lowStock.meta.total;
 }
 
 export async function createIngredient(ingredient) {
