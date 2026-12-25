@@ -233,7 +233,6 @@ export function InventoryPage() {
           page={page}
           limit={limit}
           search={search}
-          key={`${selectedTab}:${search}`}
           isLoading={isLoading}
           onPageChange={changePage}
           onSearch={changeSearch}
@@ -261,7 +260,6 @@ export function InventoryPage() {
         search={search}
         categoryId={categoryId}
         status={status}
-        key={`${selectedTab}:${search}`}
         isLoading={isLoading}
         onPageChange={changePage}
         onSearch={changeSearch}
