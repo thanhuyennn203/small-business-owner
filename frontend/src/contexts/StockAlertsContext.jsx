@@ -7,12 +7,12 @@ import { StockAlertsContext } from '../hooks/useStockAlerts';
 export function StockAlertsProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false);
   const alertList = useStockAlertList();
-  const { total, refresh } = alertList;
+  const { total, retry } = alertList;
 
   const openStockAlerts = useCallback(() => {
     setIsOpen(true);
-    refresh();
-  }, [refresh]);
+    retry();
+  }, [retry]);
 
   const value = useMemo(() => ({ total, openStockAlerts }), [total, openStockAlerts]);
 

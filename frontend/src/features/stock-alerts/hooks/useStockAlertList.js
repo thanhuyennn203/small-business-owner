@@ -43,19 +43,24 @@ export function useStockAlertList() {
     return () => window.removeEventListener(INVENTORY_CHANGED_EVENT, refresh);
   }, [refresh]);
 
+  /** Reloads page 1 without the old error: shows the last list, or the loader if there is none. */
   const retry = useCallback(() => {
-    setAlerts(null);
     setError(null);
     refresh();
   }, [refresh]);
 
   const loadMore = async () => {
+    if (isLoadingMore || !alerts) return;
+    const refreshId = latestRefreshId.current;
     setIsLoadingMore(true);
     setLoadMoreError(null);
     try {
       const nextPage = await getStockAlerts({ page: alerts.page + 1 });
+      // Stock changed while this page was loading, so it belongs to the old list
+      if (refreshId !== latestRefreshId.current) return;
       setAlerts((current) => appendPage(current, nextPage));
     } catch (requestError) {
+      if (refreshId !== latestRefreshId.current) return;
       setLoadMoreError(requestError);
     } finally {
       setIsLoadingMore(false);
@@ -70,7 +75,6 @@ export function useStockAlertList() {
     error,
     isLoadingMore,
     loadMoreError,
-    refresh,
     retry,
     loadMore,
   };
