@@ -1,0 +1,113 @@
+info:
+  name: Get Stock Alerts
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-alerts"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Precondition: Run `auth > login` first to populate {{token}}.
+        // Recommended DB state: active ingredients in both `out_of_stock` (quantity <= 0)
+        // and `low_stock` (0 < quantity <= minimum_stock) states.
+        const body = res.getBody();
+
+        test("Returns 200 with standard envelope and default pagination meta (page=1, limit=10)", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Success");
+          expect(body.data).to.be.an("object");
+
+          expect(body.meta).to.deep.equal({
+            page: 1,
+            limit: 10,
+            total: body.data.total,
+            totalPages: Math.ceil(body.data.total / 10),
+          });
+        });
+
+        test("Summary counts are valid integers and total equals out_of_stock + low_stock", function () {
+          const { total, out_of_stock, low_stock, items } = body.data;
+          expect(Number.isInteger(total) && total >= 0).to.equal(true);
+          expect(Number.isInteger(out_of_stock) && out_of_stock >= 0).to.equal(true);
+          expect(Number.isInteger(low_stock) && low_stock >= 0).to.equal(true);
+          expect(total).to.equal(out_of_stock + low_stock);
+          expect(items).to.be.an("array");
+
+          if (total === 0) {
+            expect(out_of_stock).to.equal(0);
+            expect(low_stock).to.equal(0);
+            expect(items).to.deep.equal([]);
+            expect(body.meta.totalPages).to.equal(0);
+          } else {
+            expect(items.length).to.equal(Math.min(10, total));
+          }
+        });
+
+        test("Each item has exact required fields, numeric decimals, and valid alert status", function () {
+          const expectedKeys = [
+            "ingredient_id",
+            "ingredient_code",
+            "ingredient_name",
+            "quantity",
+            "minimum_stock",
+            "unit",
+            "status",
+          ].sort();
+
+          for (const item of body.data.items) {
+            expect(Object.keys(item).sort()).to.deep.equal(expectedKeys);
+            expect(item.ingredient_id).to.be.a("number");
+            expect(item.ingredient_code).to.be.a("string");
+            expect(item.ingredient_name).to.be.a("string");
+            expect(item.quantity).to.be.a("number");
+            expect(item.minimum_stock).to.be.a("number");
+            expect(item.unit).to.be.a("string");
+
+            if (item.quantity <= 0) {
+              expect(item.status).to.equal("out_of_stock");
+            } else {
+              expect(item.quantity).to.be.at.most(item.minimum_stock);
+              expect(item.status).to.equal("low_stock");
+            }
+          }
+        });
+
+        test("Items are sorted with out_of_stock first, then quantity / minimum_stock ascending", function () {
+          const items = body.data.items;
+          const rankOf = (x) => (x.status === "out_of_stock" ? 0 : 1);
+          const ratioOf = (x) =>
+            x.minimum_stock <= 0 ? 0 : x.quantity / x.minimum_stock;
+
+          for (let i = 1; i < items.length; i++) {
+            const prev = items[i - 1];
+            const curr = items[i];
+
+            expect(rankOf(prev)).to.be.at.most(rankOf(curr));
+            if (rankOf(prev) === rankOf(curr)) {
+              expect(ratioOf(prev)).to.be.at.most(ratioOf(curr) + 1e-9);
+            }
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Alerts (Default `page=1`, `limit=10`)
+
+  **Note for testers:**
+  - Run `auth > login` first so `{{token}}` is available.
+  - Works on any seed data (including `0` alerts). To exercise all sorting and status branches, ensure the DB has active ingredients (`is_deleted = 0`) with `quantity <= 0` (`out_of_stock`) and `0 < quantity <= minimum_stock` (`low_stock`).

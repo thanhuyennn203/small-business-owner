@@ -57,7 +57,7 @@ export function InventoryTable({
   }));
 
   const [query, setQuery] = useState(search);
-  const debouncedQuery = useDebounce(query, 300);
+  const debouncedQuery = useDebounce(query, 500);
   const hasFilters = Boolean(search || categoryId != null || status);
 
   useEffect(() => {

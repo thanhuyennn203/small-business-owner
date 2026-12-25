@@ -1,0 +1,69 @@
+info:
+  name: Get Stock Alerts - Max Limit
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-alerts?page=1&limit=100"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: page
+      value: "1"
+      type: query
+    - name: limit
+      value: "100"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Note: Tests max allowed limit=100 and verifies summary counts match
+        // the full list when total alerts <= 100, with no duplicate IDs.
+        const body = res.getBody();
+
+        test("Accepts maximum allowed limit=100 and returns 200", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.meta.page).to.equal(1);
+          expect(body.meta.limit).to.equal(100);
+          expect(body.meta.total).to.equal(body.data.total);
+          expect(body.meta.totalPages).to.equal(Math.ceil(body.data.total / 100));
+        });
+
+        test("No duplicate ingredient IDs and counts match returned statuses when total <= 100", function () {
+          const { total, out_of_stock, low_stock, items } = body.data;
+          const ids = items.map((item) => item.ingredient_id);
+          expect(new Set(ids).size).to.equal(ids.length);
+
+          // Every returned item must be out_of_stock or low_stock (never in_stock)
+          for (const item of items) {
+            expect(["out_of_stock", "low_stock"]).to.include(item.status);
+          }
+
+          if (total <= 100) {
+            const outCount = items.filter((x) => x.status === "out_of_stock").length;
+            const lowCount = items.filter((x) => x.status === "low_stock").length;
+            expect(items.length).to.equal(total);
+            expect(outCount).to.equal(out_of_stock);
+            expect(lowCount).to.equal(low_stock);
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Alerts - Max Limit (`limit=100`)
+
+  **Note for testers:**
+  - Verifies the upper boundary `limit=100` succeeds (`200`).
+  - When the database has at most 100 alert ingredients, confirms that `out_of_stock` and `low_stock` counts match the exact number of items of each status and no `in_stock` or duplicate items appear.

@@ -1,0 +1,18 @@
+info:
+  name: stock-alerts
+  type: folder
+
+request:
+  auth: inherit
+
+docs: |-
+  ### Stock Alerts Bruno Tests (`GET /api/stock-alerts`)
+
+  **Prerequisites before running:**
+  1. Select the **`local`** environment (`baseUrl = http://localhost:5000/api`).
+  2. Run **`auth > login > login - success`** first so `{{token}}` is set.
+  3. Tests do **not** hardcode IDs, names, or exact counts so they work across any teammate's database seed (including an empty alert state).
+  4. **Recommended DB data for full coverage:**
+     - At least 2 active `out_of_stock` ingredients (`is_deleted = 0`, `quantity <= 0`), ideally including one with `minimum_stock = 0`.
+     - At least 3 active `low_stock` ingredients (`is_deleted = 0`, `0 < quantity <= minimum_stock`), including two with the same `quantity / minimum_stock` ratio and one where `quantity = minimum_stock`.
+     - At least 1 active `in_stock` ingredient (`quantity > minimum_stock`) and 1 soft-deleted ingredient (`is_deleted = 1`, `quantity = 0`) to verify exclusion.

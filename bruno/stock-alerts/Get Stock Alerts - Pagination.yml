@@ -1,0 +1,75 @@
+info:
+  name: Get Stock Alerts - Pagination
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-alerts?page=1&limit=2"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: page
+      value: "1"
+      type: query
+    - name: limit
+      value: "2"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        if (res.getStatus() === 200 && body.data) {
+          bru.setVar("alertPage1Total", body.data.total);
+          bru.setVar("alertPage1Out", body.data.out_of_stock);
+          bru.setVar("alertPage1Low", body.data.low_stock);
+          bru.setVar(
+            "alertPage1Ids",
+            JSON.stringify(body.data.items.map((item) => item.ingredient_id))
+          );
+          if (body.data.items.length > 0) {
+            bru.setVar(
+              "alertPage1LastItem",
+              JSON.stringify(body.data.items[body.data.items.length - 1])
+            );
+          }
+        }
+    - type: tests
+      code: |-
+        // Note: To verify multi-page behavior, ensure DB has at least 3 active
+        // ingredients with quantity <= minimum_stock (or quantity <= 0).
+        const body = res.getBody();
+
+        test("Returns first page slice (limit=2) while counts reflect ALL pages", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+
+          const { total, out_of_stock, low_stock, items } = body.data;
+          expect(total).to.equal(out_of_stock + low_stock);
+          expect(items.length).to.equal(Math.min(2, total));
+
+          expect(body.meta).to.deep.equal({
+            page: 1,
+            limit: 2,
+            total,
+            totalPages: Math.ceil(total / 2),
+          });
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Alerts - Pagination (`?page=1&limit=2`)
+
+  **Note for testers:**
+  - Prepare at least **3 active ingredients** with `quantity <= minimum_stock` (or `quantity <= 0`) in your DB so `total > limit` (`totalPages >= 2`).
+  - Saves Page 1 metadata into runtime variables so running **`Get Stock Alerts - Pagination Next Page`** right after will verify cross-page count consistency, non-overlapping IDs, and continuous sorting.

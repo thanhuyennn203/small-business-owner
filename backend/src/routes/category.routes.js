@@ -12,8 +12,11 @@ import {
   validateCategoryBody,
   validateCategoryQuery,
 } from '../middlewares/validate.middleware.js';
+import { authenticate } from '../middlewares/auth.middleware.js';
 
 const router = Router();
+
+router.use(authenticate);
 
 router.get('/', validateCategoryQuery, getCategories);
 router.post('/', validateCategoryBody, createCategory);
