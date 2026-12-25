@@ -1,0 +1,109 @@
+info:
+  name: SBO46 - Create Search Filter Fixtures
+  type: http
+  seq: 1001
+
+http:
+  method: POST
+  url: http://localhost:5000/api/ingredients/bulk
+  body:
+    type: json
+    data: |-
+      {
+        "ingredients": [
+          {
+            "name": "SBO46 Coffee A",
+            "category_id": 1,
+            "quantity": 20,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Coffee B",
+            "category_id": 1,
+            "quantity": 3,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Coffee C",
+            "category_id": 1,
+            "quantity": 5,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Coffee D",
+            "category_id": 1,
+            "quantity": 0,
+            "unit": "kg",
+            "minimum_stock": 0
+          },
+          {
+            "name": "SBO46 Coffee E",
+            "category_id": 2,
+            "quantity": 2,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Tea",
+            "category_id": 1,
+            "quantity": 10,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Syrup 10%",
+            "category_id": 1,
+            "quantity": 10,
+            "unit": "liter",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Syrup 10X",
+            "category_id": 1,
+            "quantity": 10,
+            "unit": "liter",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Sugar_Test",
+            "category_id": 1,
+            "quantity": 10,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 SugarXTest",
+            "category_id": 1,
+            "quantity": 10,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 Bang!Test",
+            "category_id": 1,
+            "quantity": 10,
+            "unit": "kg",
+            "minimum_stock": 5
+          },
+          {
+            "name": "SBO46 BangTest",
+            "category_id": 1,
+            "quantity": 10,
+            "unit": "kg",
+            "minimum_stock": 5
+          }
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

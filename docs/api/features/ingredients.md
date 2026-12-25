@@ -4,9 +4,9 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 ## Implementation scope
 
-- SBO-36: ingredient listing, details, transaction history,
-  single and bulk creation.
+- SBO-36: ingredient listing, details, transaction history, single and bulk creation.
 - SBO-41: ingredient update, soft delete and restore.
+- SBO-46: ingredient search and filtering, combined filters with pagination, query validation and empty result handling.
 
 ## Endpoints
 
@@ -38,6 +38,26 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 10. `IN`, `OUT` and `COUNT` on a deleted ingredient return `400` (stock-transactions.md).
 
 FE note: every delete needs a confirmation dialog. The Trash screen has two tabs (ingredients and categories) with a Restore button. Restoring an ingredient whose category is deleted should say that the category comes back too.
+
+## Ingredient search and filters (SBO-46)
+
+`GET /api/ingredients` supports the following optional query parameters:
+
+- `search`: case-insensitive partial matching against ingredient name
+  or code. Leading and trailing whitespace is trimmed.
+- Characters `%`, `_` and `!` in the search keyword are treated
+  as literal characters.
+- `category_id`: filter by a positive integer category ID.
+- `status`: filter by `in_stock`, `low_stock` or `out_of_stock`.
+- Search and filters can be combined using AND conditions.
+- Pagination is applied after filtering.
+- `meta.total` counts only ingredients matching all filters.
+- Results are sorted by `created_at` DESC and `id` DESC.
+- When no ingredients match, return 200 with `data: []`,
+  `meta.total: 0` and `meta.totalPages: 0`.
+- Invalid filter values return 400 using the standard error
+  response with `errors[]`.
+- Soft-deleted ingredients are excluded by default.
 
 ## Responses
 
@@ -144,6 +164,27 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - Missing or invalid token → `401`.
 - Two parallel restores of the same ingredient → one `200`, one `400`.
 
+### SBO-46 additional test cases
+
+- Search by ingredient name or code, regardless of letter case.
+- Treat `%`, `_` and `!` as literal search characters.
+- Filter ingredients by category and stock status.
+- Combine search, category and stock status with pagination.
+- Verify filtered totals and different ingredients across pages.
+- Return 200 with an empty list when combined filters have no match.
+- Return 400 with field-level errors for invalid filter values.
+- Verify stock status when quantity equals minimum stock, including when both values are zero.
+
+### SBO-46 Bruno test setup
+
+- Run the ingredient login request before testing.
+- Ensure categories with IDs 1 and 2 exist and are active.
+- Run `SBO46 - Create Search Filter Fixtures` only once on a test database without existing active SBO46 fixtures.
+- The setup creates 12 test ingredients.
+- If the correct fixtures already exist, skip the setup request and run the search and filter requests directly.
+- Running the setup multiple times creates additional matching ingredients and may cause pagination assertions to fail.
+- Verify combined filters, pagination and empty results using the SBO46 Bruno requests.
+
 ## Bulk ingredient creation
 
 `POST /api/ingredients/bulk`
@@ -209,3 +250,17 @@ The migration adds three nullable columns to `ingredients`:
 The API returns `deleted_by_name` by joining the users table.
 
 Existing deleted ingredients may have null deletion metadata.
+
+### SBO-46 Bruno test setup
+
+- Run the ingredient login request before testing.
+- Ensure categories with IDs 1 and 2 exist and are active.
+- Run `SBO46 - Create Search Filter Fixtures` only once on a
+  test database without existing active SBO46 fixtures.
+- The setup creates 12 test ingredients.
+- If the correct fixtures already exist, skip the setup request
+  and run the search and filter requests directly.
+- Running the setup multiple times creates additional matching
+  ingredients and may cause pagination assertions to fail.
+- Verify combined filters, pagination and empty results using
+  the SBO46 Bruno requests.
