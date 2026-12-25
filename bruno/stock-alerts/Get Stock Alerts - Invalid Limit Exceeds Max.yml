@@ -1,0 +1,42 @@
+info:
+  name: Get Stock Alerts - Invalid Limit Exceeds Max
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-alerts?limit=101"
+  headers:
+    - name: Accept
+      value: application/json
+  params:
+    - name: limit
+      value: "101"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("limit above 100 returns 400 in standard error format", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.be.a("string");
+          expect(body.errors).to.be.an("array");
+          expect(body.errors.some((e) => e.field === "limit")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Stock Alerts - Invalid Limit Exceeds Max (`?limit=101`)
+
+  Verifies `limit > 100` is rejected with HTTP `400` and a field-level validation error on `limit`.
