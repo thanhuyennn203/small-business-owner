@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Card, Space, Tag } from 'antd';
-import { useState } from 'react';
+import { App, Button, Card, Space, Tag } from 'antd';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
@@ -18,6 +18,7 @@ const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK === 'true';
 
 export function DashboardPage() {
   const navigate = useNavigate();
+  const { message } = App.useApp();
   const { user } = useAuth();
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
   const [isUpdateStockOpen, setIsUpdateStockOpen] = useState(false);
@@ -25,10 +26,18 @@ export function DashboardPage() {
   const { kpis, restock, recentActivities, isLoading, hasLoadedOnce, error, refetch } =
     useDashboardSummary();
 
+  useEffect(() => {
+    if (error && hasLoadedOnce) {
+      message.error(error.message || 'Could not refresh dashboard data.');
+    }
+  }, [error, hasLoadedOnce, message]);
+
+  const handleOpenAddIngredient = () =>
+    navigate(ROUTES.INVENTORY, { state: { openAddModal: true } });
+
   const greeting = `${getGreetingByHour()}, ${getDisplayFirstName(user)}`;
   const isEmptyShop =
     hasLoadedOnce &&
-    !error &&
     kpis.total_active === 0 &&
     kpis.transactions_7d === 0 &&
     recentActivities.length === 0;
@@ -38,7 +47,7 @@ export function DashboardPage() {
       return <PageLoader />;
     }
 
-    if (error) {
+    if (error && !hasLoadedOnce) {
       return (
         <Card className={styles.stateCard}>
           <ErrorState title="Failed to load dashboard" error={error} onRetry={refetch} />
@@ -54,7 +63,7 @@ export function DashboardPage() {
             <EmptyState
               description="No inventory data yet. Add your first ingredient to start tracking stock."
               actionText="Add ingredient"
-              onAction={() => navigate(ROUTES.INVENTORY)}
+              onAction={handleOpenAddIngredient}
             />
           </Card>
         </>
@@ -90,7 +99,7 @@ export function DashboardPage() {
         <Space wrap className={styles.headerActions}>
           {IS_MOCK_MODE && <Tag color="gold">Mock Mode</Tag>}
           <Button onClick={() => setIsUpdateStockOpen(true)}>Update stock</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(ROUTES.INVENTORY)}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenAddIngredient}>
             Add Ingredient
           </Button>
         </Space>

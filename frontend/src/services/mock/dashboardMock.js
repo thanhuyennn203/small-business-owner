@@ -27,21 +27,21 @@ const MOCK_DASHBOARD_SUMMARY = {
     total: 7,
     items: [
       {
-        ingredient_id: 6,
-        ingredient_code: 'DAI-003-000006',
-        ingredient_name: 'Fresh Milk',
-        quantity: 0,
-        minimum_stock: 10,
-        unit: 'liters',
-        status: STOCK_STATUS.OUT_OF_STOCK,
-      },
-      {
         ingredient_id: 2,
         ingredient_code: 'COF-001-000002',
         ingredient_name: 'Espresso Blend',
         quantity: 0,
         minimum_stock: 3,
         unit: 'kg',
+        status: STOCK_STATUS.OUT_OF_STOCK,
+      },
+      {
+        ingredient_id: 6,
+        ingredient_code: 'DAI-003-000006',
+        ingredient_name: 'Fresh Milk',
+        quantity: 0,
+        minimum_stock: 10,
+        unit: 'liters',
         status: STOCK_STATUS.OUT_OF_STOCK,
       },
       {
@@ -63,8 +63,8 @@ const MOCK_DASHBOARD_SUMMARY = {
         status: STOCK_STATUS.LOW_STOCK,
       },
       {
-        ingredient_id: 8,
-        ingredient_code: 'DAI-003-000008',
+        ingredient_id: 5,
+        ingredient_code: 'DAI-003-000005',
         ingredient_name: 'Whipping Cream',
         quantity: 2,
         minimum_stock: 4,

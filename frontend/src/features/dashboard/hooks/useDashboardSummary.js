@@ -26,6 +26,7 @@ const EMPTY_SUMMARY = {
  */
 export function useDashboardSummary() {
   const [summary, setSummary] = useState(EMPTY_SUMMARY);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [loadedTick, setLoadedTick] = useState(-1);
@@ -42,6 +43,7 @@ export function useDashboardSummary() {
       .then((data) => {
         if (isCancelled) return;
         setSummary(data);
+        setHasLoadedOnce(true);
         setError(null);
         setLoadedTick(refreshTick);
       })
@@ -69,7 +71,7 @@ export function useDashboardSummary() {
     restock: summary.restock,
     recentActivities: summary.recent_activities,
     isLoading,
-    hasLoadedOnce: loadedTick >= 0,
+    hasLoadedOnce,
     error: !isLoading ? error : null,
     refetch,
   };
