@@ -5,20 +5,15 @@ import {
   ReloadOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
-import { Button, Input, Table, Tag, Typography } from 'antd';
+import { Button, Input, Table, Typography } from 'antd';
 import { useEffect, useState } from 'react';
-import { STOCK_STATUS, STOCK_STATUS_OPTIONS } from '../../../constants/stockStatus';
-import { formatInventoryDate, formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
+import { StockStatusTag } from '../../../components/common/StockStatusTag';
+import { STOCK_STATUS_OPTIONS } from '../../../constants/stockStatus';
+import { formatInventoryDate, formatQuantity } from '../../../utils/stockHelpers';
 import { useDebounce } from '../../../hooks/useDebounce';
 import styles from './InventoryTable.module.css';
 import { TablePagination } from './TablePagination';
 import { ColumnFilter } from './ColumnFilter';
-
-const statusClassNames = {
-  [STOCK_STATUS.OUT_OF_STOCK]: styles.statusOutOfStock,
-  [STOCK_STATUS.LOW_STOCK]: styles.statusLowStock,
-  [STOCK_STATUS.IN_STOCK]: styles.statusInStock,
-};
 
 export function InventoryTable({
   ingredients,
@@ -130,14 +125,9 @@ export function InventoryTable({
         />
       ),
       key: 'status',
-      render: (_, item) => {
-        const stockStatus = getStockStatus(item.quantity, item.minimum_stock);
-        return (
-          <Tag className={`${styles.statusTag} ${statusClassNames[stockStatus.key]}`}>
-            {stockStatus.label}
-          </Tag>
-        );
-      },
+      render: (_, item) => (
+        <StockStatusTag quantity={item.quantity} minimumStock={item.minimum_stock} />
+      ),
     },
     {
       title: 'Updated',

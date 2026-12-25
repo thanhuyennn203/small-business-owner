@@ -53,7 +53,6 @@
   display: none;
 }
 
-
 .table :global(.ant-table-thead > tr > th) {
   box-sizing: border-box;
   height: 2.8125rem;
@@ -139,34 +138,6 @@
 .ingredientName {
   color: var(--color-text-default);
   font-weight: 500;
-}
-
-.statusTag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-inline-end: 0;
-  border: 0;
-  border-radius: 0.375rem;
-  padding: 0.1875rem 0.5rem;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.statusOutOfStock {
-  color: var(--color-status-out-text);
-  background: var(--color-status-out-bg);
-}
-
-.statusLowStock {
-  color: var(--color-status-low-text);
-  background: var(--color-status-low-bg);
-}
-
-.statusInStock {
-  color: var(--color-status-in-text);
-  background: var(--color-status-in-bg);
 }
 
 .paginationRow {
