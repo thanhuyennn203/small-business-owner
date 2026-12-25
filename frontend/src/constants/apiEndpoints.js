@@ -6,4 +6,7 @@ export const API_ENDPOINTS = {
   INGREDIENTS: '/ingredients',
   STOCK_TRANSACTIONS: '/stock-transactions',
   STOCK_COUNTS: '/stock-counts',
+  DASHBOARD_SUMMARY: '/dashboard/summary',
+  DASHBOARD_STOCK_MOVEMENT: '/dashboard/stock-movement',
+  STOCK_ALERTS: '/stock-alerts',
 };

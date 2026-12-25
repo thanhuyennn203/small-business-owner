@@ -8,8 +8,8 @@ import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { CategoriesPage } from '../features/categories/pages/CategoriesPage';
 import { CategoryDetailPage } from '../features/categories/pages/CategoryDetailPage';
+import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
 import { InventoryPage } from '../features/inventory/pages/InventoryPage';
-import { NavigationPlaceholderPage } from '../features/navigation/pages/NavigationPlaceholderPage';
 import { NotFoundPage } from '../features/not-found/pages/NotFoundPage';
 import { StockHistoryPage } from '../features/stock-history/pages/StockHistoryPage';
 import { useAuth } from '../hooks/useAuth';
@@ -72,15 +72,7 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
-          <Route
-            path={ROUTES.DASHBOARD}
-            element={
-              <NavigationPlaceholderPage
-                title="Dashboard"
-                description="A quick overview of your shop and inventory."
-              />
-            }
-          />
+          <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
           <Route path={ROUTES.INVENTORY} element={<InventoryPage />} />
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
           <Route path={ROUTES.CATEGORY_DETAIL} element={<CategoryDetailPage />} />

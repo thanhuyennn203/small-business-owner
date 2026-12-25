@@ -1,6 +1,7 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Card, Form, Space, Tabs, Typography } from 'antd';
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
@@ -20,12 +21,15 @@ import styles from './InventoryPage.module.css';
 
 export function InventoryPage() {
   const { message, modal } = App.useApp();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const shouldOpenAddOnMount = Boolean(location.state?.openAddModal);
   const [form] = Form.useForm();
   const [editForm] = Form.useForm();
   const [categories, setCategories] = useState([]);
   const [categoryError, setCategoryError] = useState(null);
   const [categoryRefreshKey, setCategoryRefreshKey] = useState(0);
-  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isAddOpen, setIsAddOpen] = useState(shouldOpenAddOnMount);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [editingIngredient, setEditingIngredient] = useState(null);
@@ -71,6 +75,13 @@ export function InventoryPage() {
       isCancelled = true;
     };
   }, [categoryRefreshKey]);
+
+  useEffect(() => {
+    if (!shouldOpenAddOnMount) return;
+    form.resetFields();
+    form.setFieldsValue({ ingredients: [{ minimum_stock: 0 }] });
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [shouldOpenAddOnMount, form, navigate, location.pathname, location.search]);
 
   const openAddForm = () => {
     form.resetFields();
