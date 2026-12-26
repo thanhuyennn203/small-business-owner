@@ -4,7 +4,7 @@ import { getCategories } from '../../../services/categoryService';
 
 const CATEGORY_PAGE_SIZE = 6;
 
-export function useCategories() {
+export function useCategories({ isDeleted = false } = {}) {
   const [categories, setCategories] = useState([]);
   const [meta, setMeta] = useState({
     page: DEFAULT_PAGE,
@@ -21,7 +21,7 @@ export function useCategories() {
   useEffect(() => {
     let isCancelled = false;
 
-    getCategories({ page, limit })
+    getCategories({ page, limit, isDeleted })
       .then((result) => {
         if (isCancelled) return;
         setCategories(result.data);
@@ -41,7 +41,7 @@ export function useCategories() {
     return () => {
       isCancelled = true;
     };
-  }, [page, limit, refreshTick]);
+  }, [page, limit, isDeleted, refreshTick]);
 
   const handlePageChange = useCallback((nextPage, nextLimit) => {
     setIsLoading(true);
