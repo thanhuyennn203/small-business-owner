@@ -9,11 +9,24 @@ import { DeletedCategoryTable } from '../components/DeletedCategoryTable';
 import { useCategories } from '../hooks/useCategories';
 import { useDeleteCategory } from '../hooks/useDeleteCategory';
 import { useRestoreCategory } from '../hooks/useRestoreCategory';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../../constants/routes';
+import { getCategories } from '../../../services/categoryService';
 import { CategoryFormModal } from '../components/CategoryFormModal';
 import styles from './CategoriesPage.module.css';
+
+//The list is paged by the API, so ask where the restored category sits now
+async function findActivePage(id, limit) {
+  try {
+    const result = await getCategories({ page: 1, limit: 100 });
+    const index = result.data.findIndex((category) => category.id === id);
+    return index < 0 ? 1 : Math.floor(index / limit) + 1;
+  } catch {
+    // The restore already worked; just open the first page
+    return 1;
+  }
+}
 
 export function CategoriesPage() {
   const navigate = useNavigate();
@@ -21,7 +34,7 @@ export function CategoriesPage() {
 
   const deleted = useCategories({ isDeleted: true }); //  data for the Deleted tab
   const [tab, setTab] = useState('active'); //  'active' or 'deleted'
-
+  const [highlightId, setHighlightId] = useState(null); //id of the row to highlight
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
 
@@ -51,15 +64,26 @@ export function CategoriesPage() {
   });
 
   // After a restore: reload both tabs (step 4 will also jump to its row)
-  const handleRestore = useRestoreCategory(() => {
+  const handleRestore = useRestoreCategory(async (category) => {
     const isLastOnPage = deleted.categories.length === 1 && deleted.meta.page > 1;
     if (isLastOnPage) {
       deleted.handlePageChange(deleted.meta.page - 1, deleted.meta.limit);
     } else {
       deleted.refetch();
     }
+    const page = await findActivePage(category.id, meta.limit);
+    setTab('active');
+    handlePageChange(page, meta.limit);
     refetch();
+    setHighlightId(category.id);
   });
+
+  // The highlight fades after 3 seconds, like the mockup
+  useEffect(() => {
+    if (!highlightId) return undefined;
+    const timer = setTimeout(() => setHighlightId(null), 3000);
+    return () => clearTimeout(timer);
+  }, [highlightId]);
 
   // Temporary: replaced when the detail page is ready
   const handleView = (category) => navigate(`${ROUTES.CATEGORIES}/${category.id}`);
@@ -126,6 +150,7 @@ export function CategoriesPage() {
         onView={handleView}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        highlightId={highlightId}
       />
     );
   };

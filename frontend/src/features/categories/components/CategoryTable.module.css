@@ -129,3 +129,8 @@
 .footerText {
   color: var(--color-text-secondary);
 }
+
+.table :global(.ant-table-tbody) > .highlight > td {
+  background: #fdf3e1;
+  transition: background 0.6s;
+}

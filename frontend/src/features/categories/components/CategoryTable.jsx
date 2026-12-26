@@ -19,6 +19,7 @@ export function CategoryTable({
   onView,
   onEdit,
   onDelete,
+  highlightId,
 }) {
   // Only one category is open at a time
   const [openId, setOpenId] = useState(null);
@@ -111,6 +112,7 @@ export function CategoryTable({
           dataSource={categories}
           loading={isLoading}
           pagination={false}
+          rowClassName={(category) => (category.id === highlightId ? styles.highlight : '')}
           expandable={{
             expandedRowKeys: openId ? [openId] : [],
             showExpandColumn: false,
