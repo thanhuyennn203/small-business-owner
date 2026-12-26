@@ -1,0 +1,74 @@
+info:
+  name: GET Stock History - Prepare Filter Context
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-transactions?ingredient_id={{stockTestIngredientId}}&type=IN&reason=purchase&page=1&limit=100"
+  params:
+    - name: page
+      value: "1"
+      type: query
+    - name: ingredient_id
+      value: "{{stockTestIngredientId}}"
+      type: query
+    - name: type
+      value: IN
+      type: query
+    - name: reason
+      value: purchase
+      type: query
+    - name: limit
+      value: "100"
+      type: query
+    - name: sort
+      value: created_at
+      type: query
+    - name: order
+      value: desc
+      type: query
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const row = body.data?.[0];
+        if (res.getStatus() === 200 && row) {
+          const date = new Date(row.created_at);
+          const from = new Date(date);
+          const to = new Date(date);
+          from.setUTCDate(from.getUTCDate() - 1);
+          to.setUTCDate(to.getUTCDate() + 1);
+          bru.setVar("historyIngredientId", row.ingredient_id);
+          bru.setVar("historyNewestTransactionId", row.transaction_id);
+          bru.setVar("historyType", "IN");
+          bru.setVar("historyReason", "purchase");
+          bru.setVar("historyFrom", from.toISOString().slice(0, 10));
+          bru.setVar("historyTo", to.toISOString().slice(0, 10));
+        }
+    - type: tests
+      code: |-
+        test("History context is available for filter tests", function () {
+          expect(res.getStatus()).to.equal(200);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.data).to.be.an("array");
+          expect(body.data.length).to.be.greaterThan(0);
+          expect(body.data[0].ingredient_id).to.be.a("number");
+          expect(body.data.length).to.equal(2);
+          expect(body.data[0].type).to.equal("IN");
+          expect(body.data[0].reason).to.equal("purchase");
+          expect(body.data[0].transaction_id).to.be.greaterThan(body.data[1].transaction_id);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

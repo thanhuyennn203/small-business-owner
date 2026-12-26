@@ -9,6 +9,9 @@ http:
   auth: inherit
 
 runtime:
+  variables:
+    - name: deletedTmpId
+      value: "2"
   scripts:
     - type: tests
       code: |-

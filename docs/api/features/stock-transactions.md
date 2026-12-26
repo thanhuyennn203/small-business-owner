@@ -365,3 +365,13 @@ History query:
 - `?sort=quantity` or `?order=up` → `400`. `?from=2026-12-20&to=2026-12-10` → `400`.
 - `?ingredient_id=9999` → `200`, `data: []`, `meta.total: 0`.
 - A soft-deleted ingredient's history is still returned.
+
+### Bruno stock transaction requests
+
+- Run the login request first so Bruno has a `token` variable.
+- Run the `stock-transactions` folder in sequence. `00 - Select Test Category` reads an active category from the local API, then `01 - Create Test Ingredient` creates a uniquely named ingredient and stores its generated ID. The POST tests use that ID instead of assuming ingredient IDs such as `1` or `2`.
+- `GET Stock History - Prepare Filter Context` reads the test ingredient's history and stores its values for `GET Stock History - Combined Filters`.
+- `GET Stock History - Combined Filters` and `GET Stock History - Combined Filters Page 2` verify AND-combined filters, `ingredient_name` sort, the ID tie-breaker and page metadata.
+- The invalid-filter, invalid-date-range and unauthorized requests do not depend on fixture contents. The unknown-ingredient requests use the next generated ID after setup, so run them after `01 - Create Test Ingredient`.
+- `16 - Clean Up Test Ingredient` soft-deletes the zero-stock test ingredient at the end. Stock history is append-only, so the transaction rows remain in the local database; use a local test database if you want to discard them later.
+- The folder no longer assumes fixed category IDs or requires pre-existing transaction rows. It still requires an active category and a working login account.

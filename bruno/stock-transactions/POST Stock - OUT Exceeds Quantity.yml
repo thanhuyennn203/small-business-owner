@@ -1,7 +1,7 @@
 info:
   name: POST Stock - OUT Exceeds Quantity
   type: http
-  seq: 5
+  seq: 6
 
 http:
   method: POST
@@ -13,7 +13,7 @@ http:
         "type": "OUT",
         "items": [
           {
-            "ingredient_id": 4,
+            "ingredient_id": {{stockTestIngredientId}},
             "quantity": 999,
             "reason": "usage"
           }

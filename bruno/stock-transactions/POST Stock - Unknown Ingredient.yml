@@ -1,7 +1,7 @@
 info:
   name: POST Stock - Unknown Ingredient
   type: http
-  seq: 7
+  seq: 8
 
 http:
   method: POST
@@ -12,7 +12,7 @@ http:
       {
         "type": "IN",
         "items": [
-          { "ingredient_id": 2147483647, "quantity": 1, "reason": "purchase" }
+          { "ingredient_id": {{stockTestUnknownIngredientId}}, "quantity": 1, "reason": "purchase" }
         ]
       }
   auth:

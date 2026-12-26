@@ -280,10 +280,106 @@ export const getAll = async (query = {}) => {
       message: 'Limit must be an integer between 1 and 100',
     });
 
+  const ingredientId =
+    query.ingredient_id === undefined
+      ? null
+      : parseIntParam('ingredient_id');
+  if (
+    ingredientId !== null &&
+    (!Number.isSafeInteger(ingredientId) ||
+      ingredientId < 1 ||
+      ingredientId > 2147483647)
+  ) {
+    errors.push({
+      field: 'ingredient_id',
+      message: 'Ingredient id must be a positive integer',
+    });
+  }
+
+  if (query.type !== undefined && !TYPES.includes(query.type)) {
+    errors.push({ field: 'type', message: 'Type must be IN, OUT or COUNT' });
+  }
+
+  const validReasons = [...new Set(Object.values(REASONS).flat())];
+  if (query.reason !== undefined && !validReasons.includes(query.reason)) {
+    errors.push({ field: 'reason', message: 'Invalid reason' });
+  }
+
+  const isValidDate = (value) => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return false;
+    }
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day
+    );
+  };
+  for (const field of ['from', 'to']) {
+    if (query[field] !== undefined && !isValidDate(query[field])) {
+      errors.push({
+        field,
+        message: `${field} must be a valid date in YYYY-MM-DD format`,
+      });
+    }
+  }
+  if (
+    query.from !== undefined &&
+    query.to !== undefined &&
+    isValidDate(query.from) &&
+    isValidDate(query.to) &&
+    query.from > query.to
+  ) {
+    errors.push({ field: 'from', message: 'From date cannot be after to date' });
+  }
+
+  const sort = query.sort ?? 'created_at';
+  const order = query.order ?? 'desc';
+  if (!['created_at', 'ingredient_name'].includes(sort)) {
+    errors.push({ field: 'sort', message: 'Invalid sort field' });
+  }
+  if (!['asc', 'desc'].includes(order)) {
+    errors.push({ field: 'order', message: 'Order must be asc or desc' });
+  }
+
   if (errors.length) invalid(errors);
 
+  const where = [];
+  const params = [];
+  if (ingredientId !== null) {
+    where.push('st.ingredient_id = ?');
+    params.push(ingredientId);
+  }
+  if (query.type !== undefined) {
+    where.push('st.type = ?');
+    params.push(query.type);
+  }
+  if (query.reason !== undefined) {
+    where.push('st.reason = ?');
+    params.push(query.reason);
+  }
+  if (query.from !== undefined) {
+    where.push('st.created_at >= ?');
+    params.push(query.from);
+  }
+  if (query.to !== undefined) {
+    where.push('st.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
+    params.push(query.to);
+  }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const sortColumn =
+    sort === 'ingredient_name' ? 'i.name' : 'st.created_at';
+  const direction = order === 'asc' ? 'ASC' : 'DESC';
+
   const [countRows] = await pool.query(
-    'SELECT COUNT(*) AS total FROM stock_transactions',
+    `SELECT COUNT(*) AS total
+     FROM stock_transactions st
+     JOIN ingredients i ON i.id = st.ingredient_id
+     JOIN users u ON u.id = st.user_id
+     ${whereSql}`,
+    params,
   );
   const total = Number(countRows[0].total);
   const offset = (page - 1) * limit;
@@ -301,9 +397,10 @@ export const getAll = async (query = {}) => {
      FROM stock_transactions st
      JOIN ingredients i ON i.id = st.ingredient_id
      JOIN users u ON u.id = st.user_id
-     ORDER BY st.created_at DESC, st.id DESC
+     ${whereSql}
+     ORDER BY ${sortColumn} ${direction}, st.id ${direction}
      LIMIT ? OFFSET ?`,
-    [limit, offset],
+    [...params, limit, offset],
   );
   return { data: rows, meta: paginateMeta({ page, limit, total }) };
 };

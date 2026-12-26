@@ -1,7 +1,7 @@
 info:
   name: POST Stock OUT
   type: http
-  seq: 2
+  seq: 3
 
 http:
   method: POST
@@ -13,7 +13,7 @@ http:
         "type": "OUT",
         "items": [
           {
-            "ingredient_id": 2,
+            "ingredient_id": {{stockTestIngredientId}},
             "quantity": 1,
             "reason": "usage"
           }
