@@ -131,7 +131,7 @@
 }
 
 .deleteButton {
-  border-color: #f0c6c5;
+  border-color: var(--color-btn-delete-border);
   color: var(--color-accent);
 }
 
