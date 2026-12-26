@@ -9,4 +9,5 @@ export const API_ENDPOINTS = {
   DASHBOARD_SUMMARY: '/dashboard/summary',
   DASHBOARD_STOCK_MOVEMENT: '/dashboard/stock-movement',
   STOCK_ALERTS: '/stock-alerts',
+  UPLOADS: '/uploads',
 };
