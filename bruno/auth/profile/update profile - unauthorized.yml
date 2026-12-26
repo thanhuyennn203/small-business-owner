@@ -1,0 +1,41 @@
+info:
+  name: update profile - unauthorized
+  type: http
+  seq: 10
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/auth/me"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Owner"
+      }
+  auth:
+    type: bearer
+    token: ""
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("Missing token on PUT /auth/me returns 401 before body validation", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,41 @@
+info:
+  name: update profile - optional phone omitted
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/auth/me"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Owner"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("Omitting optional phone succeeds with phone set to null", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.equal("Owner");
+          expect(body.data.phone).to.equal(null);
+          expect(body.data).to.not.have.property("password");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
