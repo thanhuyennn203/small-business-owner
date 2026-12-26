@@ -348,3 +348,14 @@ export async function createMockStockCounts({ items }) {
   const data = await saveBatch(TRANSACTION_TYPES.COUNT, items, 'counted_quantity');
   return { success: true, message: 'Stock count saved', data };
 }
+
+const INITIAL_TRANSACTION_COUNT = mockTransactions.length;
+
+/** Read-only snapshot for dashboardMock so Stock IN updates Dashboard live in mock mode. */
+export function getMockStockSnapshot() {
+  return {
+    ingredients: mockIngredients.map(withStatus),
+    transactions: mockTransactions.map((row) => ({ ...row })),
+    initialTransactionCount: INITIAL_TRANSACTION_COUNT,
+  };
+}

@@ -65,3 +65,53 @@ export function formatRestockBannerSummary(restock) {
   const baseText = parts.join(' · ');
   return remaining > 0 ? `${baseText} and ${remaining} more` : baseText;
 }
+
+/**
+ * Formats Recent Activities subtitle per docs/api/features/dashboard.md:
+ *   "note · by user_name", or "by user_name" when note is null/empty.
+ */
+export function formatActivitySubtitle(note, userName) {
+  const trimmedNote = typeof note === 'string' ? note.trim() : '';
+  const trimmedUser = typeof userName === 'string' ? userName.trim() : '';
+
+  if (trimmedNote && trimmedUser) return `${trimmedNote} · by ${trimmedUser}`;
+  if (trimmedUser) return `by ${trimmedUser}`;
+  return trimmedNote || '—';
+}
+
+function isSameLocalDay(left, right) {
+  return (
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate()
+  );
+}
+
+/**
+ * Formats Recent Activities timestamp per docs/api/features/dashboard.md:
+ *   HH:mm for today, "Yesterday" for yesterday, otherwise a short date.
+ */
+export function formatActivityTime(value, now = new Date()) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+
+  if (isSameLocalDay(date, now)) {
+    return new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(date);
+  }
+
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (isSameLocalDay(date, yesterday)) {
+    return 'Yesterday';
+  }
+
+  const options =
+    date.getFullYear() === now.getFullYear()
+      ? { day: 'numeric', month: 'short' }
+      : { day: 'numeric', month: 'short', year: 'numeric' };
+  return new Intl.DateTimeFormat('en-GB', options).format(date);
+}

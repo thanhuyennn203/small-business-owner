@@ -6,26 +6,37 @@ import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { ROUTES } from '../../../constants/routes';
+import { TRANSACTION_TYPES } from '../../../constants/stockTransaction';
 import { useAuth } from '../../../hooks/useAuth';
+import { useStockAlerts } from '../../../hooks/useStockAlerts';
 import { getDisplayFirstName, getGreetingByHour } from '../../../utils/dashboardHelpers';
 import { StockTransactionModal } from '../../stock-history/components/StockTransactionModal';
 import { DashboardAlertBanner } from '../components/DashboardAlertBanner';
 import { DashboardKpiCards } from '../components/DashboardKpiCards';
+import { LowStockPriorityCard } from '../components/LowStockPriorityCard';
+import { RecentActivitiesCard } from '../components/RecentActivitiesCard';
 import { StockMovementChart } from '../components/StockMovementChart';
 import { StockStatusChart } from '../components/StockStatusChart';
 import chartStyles from '../components/DashboardCharts.module.css';
+import listStyles from '../components/DashboardLists.module.css';
 import styles from '../components/Dashboard.module.css';
 import { useDashboardSummary } from '../hooks/useDashboardSummary';
 import { useStockMovement } from '../hooks/useStockMovement';
 
 const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK === 'true';
+const CLOSED_STOCK_MODAL = {
+  open: false,
+  initialType: undefined,
+  initialIngredientId: undefined,
+};
 
 export function DashboardPage() {
   const navigate = useNavigate();
   const { message } = App.useApp();
   const { user } = useAuth();
+  const { openStockAlerts } = useStockAlerts();
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
-  const [isUpdateStockOpen, setIsUpdateStockOpen] = useState(false);
+  const [stockModalState, setStockModalState] = useState(CLOSED_STOCK_MODAL);
 
   const { kpis, restock, recentActivities, isLoading, hasLoadedOnce, error, refetch } =
     useDashboardSummary();
@@ -39,6 +50,22 @@ export function DashboardPage() {
 
   const handleOpenAddIngredient = () =>
     navigate(ROUTES.INVENTORY, { state: { openAddModal: true } });
+
+  const handleOpenUpdateStock = () =>
+    setStockModalState({
+      open: true,
+      initialType: undefined,
+      initialIngredientId: undefined,
+    });
+
+  const handleOpenStockIn = (item) =>
+    setStockModalState({
+      open: true,
+      initialType: TRANSACTION_TYPES.IN,
+      initialIngredientId: item.ingredient_id,
+    });
+
+  const handleCloseStockModal = () => setStockModalState(CLOSED_STOCK_MODAL);
 
   const greeting = `${getGreetingByHour()}, ${getDisplayFirstName(user)}`;
   const isEmptyShop =
@@ -95,7 +122,14 @@ export function DashboardPage() {
           <StockStatusChart kpis={kpis} />
         </div>
 
-        {/* TODO(SBO-73): Add Low Stock Priority and Recent Activities lists (reuse `restock`, `recentActivities`) */}
+        <section className={listStyles.listsGrid} aria-label="Restock priority and recent activity">
+          <LowStockPriorityCard
+            items={restock.items}
+            onStockIn={handleOpenStockIn}
+            onViewAll={openStockAlerts}
+          />
+          <RecentActivitiesCard activities={recentActivities} />
+        </section>
       </>
     );
   };
@@ -112,7 +146,7 @@ export function DashboardPage() {
 
         <Space wrap className={styles.headerActions}>
           {IS_MOCK_MODE && <Tag color="gold">Mock Mode</Tag>}
-          <Button onClick={() => setIsUpdateStockOpen(true)}>Update stock</Button>
+          <Button onClick={handleOpenUpdateStock}>Update stock</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenAddIngredient}>
             Add Ingredient
           </Button>
@@ -122,9 +156,11 @@ export function DashboardPage() {
       {renderContent()}
 
       <StockTransactionModal
-        open={isUpdateStockOpen}
-        onClose={() => setIsUpdateStockOpen(false)}
-        onSuccess={() => setIsUpdateStockOpen(false)}
+        open={stockModalState.open}
+        initialType={stockModalState.initialType}
+        initialIngredientId={stockModalState.initialIngredientId}
+        onClose={handleCloseStockModal}
+        onSuccess={handleCloseStockModal}
       />
     </main>
   );
