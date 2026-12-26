@@ -10,3 +10,12 @@ export const getStockMovement = async (req, res, next) => {
     next(error);
   }
 };
+
+export const getSummary = async (req, res, next) => {
+  try {
+    const data = await dashboardService.getDashboardSummary();
+    return success(res, { data });
+  } catch (error) {
+    next(error);
+  }
+};

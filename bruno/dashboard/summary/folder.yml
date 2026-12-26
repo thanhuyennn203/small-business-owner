@@ -1,0 +1,14 @@
+info:
+  name: summary
+  type: folder
+  seq: 1
+
+request:
+  auth: inherit
+
+docs: |-
+  ### Dashboard Summary (`GET /api/dashboard/summary`)
+
+  **Prerequisites:**
+  1. Select the **`local`** environment (`baseUrl = http://localhost:5000/api`).
+  2. Run **`auth > login > login - success`** first so `{{token}}` is set.

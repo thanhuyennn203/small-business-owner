@@ -1,0 +1,78 @@
+info:
+  name: Get Dashboard Summary
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/dashboard/summary"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Precondition: Run `auth > login` first to populate {{token}}.
+        const body = res.getBody();
+
+        test("Returns 200 with the dashboard summary envelope", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Success");
+          expect(body.data).to.have.all.keys("kpis", "restock", "recent_activities");
+        });
+
+        test("KPI values are non-negative integers and transaction totals add up", function () {
+          const { kpis } = body.data;
+          const fields = [
+            "total_active", "category_count", "in_stock", "low_stock",
+            "out_of_stock", "transactions_7d", "in_7d", "out_7d"
+          ];
+          for (const field of fields) {
+            expect(Number.isInteger(kpis[field]) && kpis[field] >= 0).to.equal(true);
+          }
+          expect(kpis.total_active).to.equal(kpis.in_stock + kpis.low_stock + kpis.out_of_stock);
+          expect(kpis.transactions_7d).to.equal(kpis.in_7d + kpis.out_7d);
+        });
+
+        test("Restock contains at most 5 active low or out-of-stock ingredients", function () {
+          const { kpis, restock } = body.data;
+          expect(restock.total).to.equal(kpis.low_stock + kpis.out_of_stock);
+          expect(restock.items).to.be.an("array").with.length.at.most(5);
+          expect(restock.total).to.be.at.least(restock.items.length);
+          for (const item of restock.items) {
+            expect(["low_stock", "out_of_stock"]).to.include(item.status);
+          }
+        });
+
+        test("Recent activity contains at most 6 non-deleted IN/OUT rows, newest first", function () {
+          const rows = body.data.recent_activities;
+          expect(rows).to.be.an("array").with.length.at.most(6);
+          for (let index = 0; index < rows.length; index += 1) {
+            const row = rows[index];
+            expect(["IN", "OUT"]).to.include(row.type);
+            expect(row).to.include.all.keys(
+              "transaction_id", "ingredient_id", "ingredient_name", "quantity",
+              "unit", "note", "user_name", "created_at"
+            );
+            if (index > 0) {
+              expect(new Date(rows[index - 1].created_at).getTime())
+                .to.be.at.least(new Date(row.created_at).getTime());
+            }
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Dashboard Summary (`GET /api/dashboard/summary`)
+
+  Returns active ingredient KPIs, the first five stock alerts in the same order as `GET /api/stock-alerts`, and the six latest non-deleted IN/OUT activities. Transaction KPIs use the last seven Vietnam calendar days and exclude COUNT and `reason = deleted` rows. Historical activities for soft-deleted ingredients remain included.
