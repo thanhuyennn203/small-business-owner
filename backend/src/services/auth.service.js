@@ -99,7 +99,7 @@ export const login = async ({ email, password }) => {
 
 export const getProfile = async (userId) => {
   const [rows] = await pool.query(
-    'SELECT id, name, email, phone, created_at FROM users WHERE id = ?',
+    'SELECT id, name, email, phone, image, created_at FROM users WHERE id = ?',
     [userId],
   );
 

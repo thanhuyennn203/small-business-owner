@@ -56,6 +56,7 @@ Successful response (`200`):
     "name": "Coffee Owner",
     "email": "owner@example.com",
     "phone": "0901234567",
+    "image": null,
     "created_at": "2026-12-20T14:56:33.000Z"
   }
 }
@@ -80,6 +81,7 @@ Successful response (`200`):
     "name": "Coffee Owner",
     "email": "owner@example.com",
     "phone": "0901234567",
+    "image": null,
     "created_at": "2026-12-20T14:56:33.000Z"
   }
 }
@@ -133,7 +135,7 @@ Wrong current password (`400`):
 8. Missing, malformed, invalid, expired, or unrecognized-user tokens produce `401`. The FE clears the stored token and redirects to `/login` when an authenticated request receives `401`.
 9. Do not reveal whether an email exists during login. Unknown email and incorrect password both return `401` with `Invalid email or password`.
 10. Registration with an already-used email returns `409` and a field error for `email`.
-11. `GET /api/auth/me` returns `{ id, name, email, phone, created_at }` for the user identified by the JWT (`phone` is `null` if not set). It never returns `password`.
+11. `GET /api/auth/me` returns `{ id, name, email, phone, image, created_at }` for the user identified by the JWT (`phone` and `image` are `null` if not set). It never returns `password`.
 12. `PUT /api/auth/me` updates only the user identified by the JWT (`req.user.id`). It performs a full update of `{ name, phone }`:
     - `name` is trimmed before validation and saving.
     - `phone` is optional: omitting `phone`, sending `null`, or sending an empty/whitespace-only string sets `phone` to `NULL`; otherwise all whitespace is removed and the remaining string must be 10 digits starting with `0` (saved without spaces).
@@ -181,7 +183,7 @@ Validation failures return `400`, `message: "Validation failed"` (or `"Current p
 - Login with valid credentials and confirm `200`, token and user profile.
 - Login with wrong password and unknown email; both return the same `401` message.
 - Login with missing email or password; confirm `400` field errors.
-- `GET /api/auth/me` returns `200` with `{ id, name, email, phone, created_at }` and no `password`.
+- `GET /api/auth/me` returns `200` with `{ id, name, email, phone, image, created_at }` and no `password`.
 - `PUT /api/auth/me` trims `name`, strips spaces from `phone`, ignores `email` in the body, and allows clearing `phone` to `null`.
 - `PUT /api/auth/me` rejects blank/over-100 `name` and invalid `phone` formats with `400` and field errors.
 - `PATCH /api/auth/me/password` rejects missing fields, `new_password` < 8 or > 72 bytes, `new_password === current_password`, and wrong `current_password` with `400` and field errors.
@@ -190,4 +192,4 @@ Validation failures return `400`, `message: "Validation failed"` (or `"Current p
 
 ## Database migration
 
-For existing databases created before `phone` was added to `schema.sql`, apply `backend/db/migrations/005-add-user-phone.sql` to add the nullable `phone` (`VARCHAR(15)`) column to `users`.
+For existing databases created before `phone` and `image` were added to `schema.sql`, apply `backend/db/migrations/005-add-user-phone.sql` to add the nullable `phone` (`VARCHAR(15)`) and `image` (`VARCHAR(255)`) columns to `users`.

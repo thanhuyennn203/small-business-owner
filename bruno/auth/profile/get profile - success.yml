@@ -30,7 +30,7 @@ runtime:
           expect(body.message).to.equal("Success");
 
           expect(Object.keys(body.data).sort()).to.deep.equal(
-            ["id", "name", "email", "phone", "created_at"].sort()
+            ["id", "name", "email", "phone", "image", "created_at"].sort()
           );
           expect(body.data).to.not.have.property("password");
           expect(body.data.id).to.be.a("number");
@@ -38,6 +38,9 @@ runtime:
           expect(body.data.email).to.be.a("string");
           expect(
             body.data.phone === null || typeof body.data.phone === "string"
+          ).to.equal(true);
+          expect(
+            body.data.image === null || typeof body.data.image === "string"
           ).to.equal(true);
           expect(body.data.created_at).to.be.a("string");
         });
