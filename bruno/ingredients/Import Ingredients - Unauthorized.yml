@@ -1,0 +1,31 @@
+info:
+  name: Import Ingredients - Unauthorized
+  type: http
+  seq: 65
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ingredients/import"
+  body:
+    type: multipart-form
+    data: []
+  auth:
+    type: none
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Requires authentication", function () {
+          expect(res.getStatus()).to.equal(401);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

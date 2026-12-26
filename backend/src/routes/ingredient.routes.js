@@ -3,6 +3,8 @@ import {
   getIngredients,
   getIngredientById,
   getIngredientWithTransactions,
+  getIngredientImportTemplate,
+  importIngredients,
   createIngredient,
   createIngredientsBulk,
   updateIngredient,
@@ -10,6 +12,7 @@ import {
   restoreIngredient,
 } from '../controllers/ingredient.controller.js';
 import { authenticate } from '../middlewares/auth.middleware.js';
+import { uploadIngredientImport } from '../middlewares/ingredient-import.middleware.js';
 
 const router = Router();
 
@@ -18,10 +21,12 @@ router.use(authenticate);
 
 // View ingredients
 router.get('/', getIngredients);
+router.get('/import/template', getIngredientImportTemplate);
 router.get('/:id/transactions', getIngredientWithTransactions);
 router.get('/:id', getIngredientById);
 
 // Create ingredients
+router.post('/import', uploadIngredientImport, importIngredients);
 router.post('/', createIngredient);
 router.post('/bulk', createIngredientsBulk);
 

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import ExcelJS from 'exceljs';
 
 import pool from '../src/config/db.js';
 import {
@@ -9,6 +10,10 @@ import {
   createBulk,
   getWithTransactions,
 } from '../src/services/ingredient.service.js';
+import {
+  createIngredientImportTemplate,
+  importIngredientsFromWorkbook,
+} from '../src/services/ingredient-import.service.js';
 
 let userId;
 const createdIds = [];
@@ -22,6 +27,18 @@ const makeBody = (suffix, quantity) => ({
   unit: 'kg',
   minimum_stock: 2,
 });
+
+const makeWorkbook = async (rows, header) => {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Ingredients');
+
+  worksheet.addRow(
+    header ?? ['name', 'category_code', 'quantity', 'unit', 'minimum_stock'],
+  );
+  for (const row of rows) worksheet.addRow(row);
+
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+};
 
 // Prepare local test data
 before(async () => {
@@ -567,6 +584,185 @@ test('Rollback entire bulk when second stock transaction fails', async () => {
   );
 
   assert.equal(transactions.length, 0);
+});
+
+test('Build the import template with headers and an example row', async () => {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(Buffer.from(await createIngredientImportTemplate()));
+
+  const worksheet = workbook.getWorksheet('Ingredients');
+  assert.deepEqual(worksheet.getRow(1).values.slice(1), [
+    'name',
+    'category_code',
+    'quantity',
+    'unit',
+    'minimum_stock',
+  ]);
+  assert.equal(worksheet.getRow(2).getCell(1).value, 'Example ingredient');
+});
+
+test('Import ingredients using category codes and bulk creation rules', async () => {
+  const [categories] = await pool.query(
+    'SELECT code FROM categories WHERE id = ?',
+    [3],
+  );
+  assert.ok(categories.length > 0, 'Test category not found');
+
+  const name = `${prefix}_import_duplicate`;
+  const buffer = await makeWorkbook([
+    [name, categories[0].code, 4.5, 'kg', 2],
+    [name, categories[0].code, 0, 'kg', 2],
+  ]);
+  const ingredients = await importIngredientsFromWorkbook(buffer, userId);
+
+  createdIds.push(...ingredients.map((ingredient) => ingredient.id));
+
+  assert.equal(ingredients.length, 2);
+  assert.equal(ingredients[0].name, ingredients[1].name);
+  assert.notEqual(ingredients[0].code, ingredients[1].code);
+
+  const [transactions] = await pool.query(
+    `SELECT ingredient_id, quantity, reason
+     FROM stock_transactions
+     WHERE ingredient_id IN (?, ?)`,
+    ingredients.map((ingredient) => ingredient.id),
+  );
+  assert.equal(transactions.length, 1);
+  assert.equal(transactions[0].ingredient_id, ingredients[0].id);
+  assert.equal(transactions[0].quantity, 4.5);
+  assert.equal(transactions[0].reason, 'purchase');
+});
+
+test('Report every spreadsheet validation issue and save no rows', async () => {
+  const firstName = `${prefix}_import_rollback_valid`;
+  const invalidName = `${prefix}_import_rollback_invalid`;
+  const buffer = await makeWorkbook([
+    [firstName, 'COF-001', 1, 'kg', 0],
+    [invalidName, 'UNKNOWN-CODE', -1, '', -2],
+  ]);
+
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(buffer, userId),
+    (error) => {
+      assert.equal(error.statusCode, 400);
+      assert.deepEqual(
+        error.errors.map(({ row, column }) => [row, column]),
+        [
+          [3, 'category_code'],
+          [3, 'quantity'],
+          [3, 'unit'],
+          [3, 'minimum_stock'],
+        ],
+      );
+      return true;
+    },
+  );
+
+  const [rows] = await pool.query(
+    'SELECT id FROM ingredients WHERE name IN (?, ?)',
+    [firstName, invalidName],
+  );
+  assert.equal(rows.length, 0);
+});
+
+test('Report unknown and deleted category codes by spreadsheet row', async () => {
+  const deletedCode = `TST-${randomUUID().slice(0, 12)}`;
+  const [result] = await pool.query(
+    `INSERT INTO categories (code, name, is_deleted)
+     VALUES (?, ?, true)`,
+    [deletedCode, `${prefix}_import_deleted_category`],
+  );
+
+  try {
+    const buffer = await makeWorkbook([
+      [`${prefix}_unknown_category`, 'UNKNOWN-CODE', 1, 'kg', 0],
+      [`${prefix}_deleted_category`, deletedCode, 1, 'kg', 0],
+    ]);
+
+    await assert.rejects(
+      () => importIngredientsFromWorkbook(buffer, userId),
+      (error) => {
+        assert.equal(error.statusCode, 400);
+        assert.deepEqual(
+          error.errors.map(({ row, column, message }) => [
+            row,
+            column,
+            message,
+          ]),
+          [
+            [2, 'category_code', 'Category code not found'],
+            [3, 'category_code', 'Category is deleted'],
+          ],
+        );
+        return true;
+      },
+    );
+  } finally {
+    await pool.query('DELETE FROM categories WHERE id = ?', [result.insertId]);
+  }
+});
+
+test('Preserve spreadsheet cell types for bulk field validation', async () => {
+  const buffer = await makeWorkbook([[123, 1, 0, 456, 0]]);
+
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(buffer, userId),
+    (error) => {
+      assert.equal(error.statusCode, 400);
+      assert.deepEqual(
+        error.errors.map(({ row, column, message }) => [row, column, message]),
+        [
+          [2, 'name', 'Ingredient name is required'],
+          [2, 'category_code', 'Category code must be text'],
+          [2, 'unit', 'Unit is required'],
+        ],
+      );
+      return true;
+    },
+  );
+});
+
+test('Reject missing, unreadable, and incorrectly headed workbooks', async () => {
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(undefined, userId),
+    (error) => error.statusCode === 400,
+  );
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(Buffer.from('not an xlsx'), userId),
+    (error) => error.statusCode === 400,
+  );
+
+  const wrongHeader = await makeWorkbook(
+    [['Example', 'COF-001', 0, 'kg', 0]],
+    ['name', 'category_id', 'quantity', 'unit', 'minimum_stock'],
+  );
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(wrongHeader, userId),
+    (error) =>
+      error.statusCode === 400 && error.message.includes('Spreadsheet headers'),
+  );
+
+  const emptyWorkbook = await makeWorkbook([]);
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(emptyWorkbook, userId),
+    (error) =>
+      error.statusCode === 400 && error.message.includes('no ingredient rows'),
+  );
+
+  const oversizedWorkbook = await makeWorkbook(
+    Array.from({ length: 101 }, (_, index) => [
+      `Over limit ${index}`,
+      'COF-001',
+      0,
+      'kg',
+      0,
+    ]),
+  );
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(oversizedWorkbook, userId),
+    (error) =>
+      error.statusCode === 400 && error.message.includes('more than 100'),
+  );
 });
 
 // Clean up temporary test records

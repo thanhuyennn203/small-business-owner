@@ -13,7 +13,7 @@ Shared rules for every endpoint in **Small Business Owner**. Feature-specific bu
 | Item | Rule |
 | :---- | :---- |
 | Base URL | `http://localhost:5000/api` |
-| Format | JSON only. Request header `Content-Type: application/json` |
+| Format | JSON with `Content-Type: application/json`, except documented file uploads, which use `multipart/form-data` |
 | Auth | `Authorization: Bearer <jwt>` on every endpoint except `POST /api/auth/register` and `POST /api/auth/login` |
 | Resource names | Plural, lowercase, kebab-case nouns: `/api/ingredients`, `/api/stock-transactions` |
 | Verbs | `GET` read · `POST` create · `PUT` full update · `PATCH` partial update or action · `DELETE` remove |
@@ -119,6 +119,8 @@ Every response uses this shape.
 | | `PATCH /api/categories/:id/restore` | — | Restores the category only |
 | Ingredients | `GET /api/ingredients` | `search, category_id, status, is_deleted, page, limit` | Returns `code`, `category_name`. `search` matches `name` or `code` |
 | | `GET /api/ingredients/:id` | — | |
+| | `GET /api/ingredients/import/template` | — | Downloads the ingredient import `.xlsx` template |
+| | `POST /api/ingredients/import` | Multipart field `file` (`.xlsx`) | Imports 1–100 ingredients atomically; rules: [`features/ingredients.md`](features/ingredients.md) |
 | | `POST /api/ingredients` | `{ name, category_id, quantity, unit, minimum_stock }` | `code` is generated. If `quantity > 0`, also log an initial `IN` with `reason` `purchase` |
 | | `PUT /api/ingredients/:id` | `{ name, category_id, unit, minimum_stock }` | No `quantity`, no `code`. `400` if deleted |
 | | `DELETE /api/ingredients/:id` | — | Soft delete. If `quantity > 0`, logs an `OUT` row with `reason` `deleted` first |
