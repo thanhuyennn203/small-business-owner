@@ -1,0 +1,95 @@
+.badge {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  color: var(--color-primary);
+  background: var(--color-status-out-bg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.badge:hover {
+  color: var(--color-bg-card);
+  background: var(--color-accent);
+}
+
+.badge:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.content {
+  max-height: 65vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-row-divider);
+  border-left: 4px solid var(--alert-color);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.ingredient,
+.stock {
+  display: flex;
+  flex-direction: column;
+}
+
+.ingredient {
+  flex: 1;
+  min-width: 0;
+}
+
+.stock {
+  text-align: right;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.name,
+.quantity {
+  color: var(--color-text-default);
+  font-weight: 500;
+}
+
+.code,
+.minimum {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.status {
+  width: 88px;
+  flex-shrink: 0;
+  text-align: right;
+}
