@@ -11,8 +11,12 @@ import { getDisplayFirstName, getGreetingByHour } from '../../../utils/dashboard
 import { StockTransactionModal } from '../../stock-history/components/StockTransactionModal';
 import { DashboardAlertBanner } from '../components/DashboardAlertBanner';
 import { DashboardKpiCards } from '../components/DashboardKpiCards';
+import { StockMovementChart } from '../components/StockMovementChart';
+import { StockStatusChart } from '../components/StockStatusChart';
+import chartStyles from '../components/DashboardCharts.module.css';
 import styles from '../components/Dashboard.module.css';
 import { useDashboardSummary } from '../hooks/useDashboardSummary';
+import { useStockMovement } from '../hooks/useStockMovement';
 
 const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK === 'true';
 
@@ -25,6 +29,7 @@ export function DashboardPage() {
 
   const { kpis, restock, recentActivities, isLoading, hasLoadedOnce, error, refetch } =
     useDashboardSummary();
+  const stockMovement = useStockMovement();
 
   useEffect(() => {
     if (error && hasLoadedOnce) {
@@ -80,7 +85,16 @@ export function DashboardPage() {
 
         <DashboardKpiCards kpis={kpis} />
 
-        {/* TODO(SBO-72): Add Stock IN vs OUT bar chart and Stock status donut chart (reuse `kpis`) */}
+        <div className={chartStyles.chartGrid}>
+          <StockMovementChart
+            days={stockMovement.days}
+            isLoading={stockMovement.isLoading}
+            error={stockMovement.error}
+            onRetry={stockMovement.refetch}
+          />
+          <StockStatusChart kpis={kpis} />
+        </div>
+
         {/* TODO(SBO-73): Add Low Stock Priority and Recent Activities lists (reuse `restock`, `recentActivities`) */}
       </>
     );

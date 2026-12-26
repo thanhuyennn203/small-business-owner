@@ -1,9 +1,10 @@
 /**
- * Mock data for GET /api/dashboard/summary (docs/api/features/dashboard.md).
+ * Mock data for GET /api/dashboard/summary and GET /api/dashboard/stock-movement (docs/api/features/dashboard.md).
  * Numbers strictly satisfy all dashboard invariants and match Figma screen 04 Dashboard:
  * - total_active (14) = in_stock (7) + low_stock (5) + out_of_stock (2)
  * - transactions_7d (38) = in_7d (24) + out_7d (14)
  * - restock.total (7) = low_stock (5) + out_of_stock (2); restock.items capped at 5
+ * - stock-movement has 7 days ending today (UTC+7); its totals match in_7d and out_7d
  * - recent_activities has 6 latest IN/OUT rows (no COUNT, no deleted)
  */
 import { STOCK_STATUS } from '../../constants/stockStatus';
@@ -142,6 +143,36 @@ const MOCK_DASHBOARD_SUMMARY = {
     },
   ],
 };
+
+/** Oldest first, today last */
+const MOCK_DAILY_COUNTS = [
+  { in_count: 4, out_count: 2 },
+  { in_count: 2, out_count: 3 },
+  { in_count: 6, out_count: 1 },
+  { in_count: 3, out_count: 4 },
+  { in_count: 5, out_count: 2 },
+  { in_count: 1, out_count: 1 },
+  { in_count: 3, out_count: 1 },
+];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export async function getMockStockMovement() {
+  await delay();
+  const vietnamNow = Date.now() + VIETNAM_OFFSET_MS;
+  return {
+    success: true,
+    message: 'Success',
+    data: MOCK_DAILY_COUNTS.map((counts, index) => {
+      const daysAgo = MOCK_DAILY_COUNTS.length - 1 - index;
+      return {
+        date: new Date(vietnamNow - daysAgo * DAY_MS).toISOString().slice(0, 10),
+        ...counts,
+      };
+    }),
+  };
+}
 
 export async function getMockDashboardSummary() {
   await delay();

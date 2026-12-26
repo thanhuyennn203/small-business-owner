@@ -1,0 +1,224 @@
+.chartGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.chartCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.chartHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chartTitle {
+  margin: 0;
+  color: var(--color-text-default);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.chartSubtitle {
+  margin: 2px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.periodTag {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--color-surface-accent);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Stock IN vs OUT */
+.barArea {
+  position: relative;
+}
+
+.barChart {
+  width: 100%;
+  height: 250px;
+}
+
+.emptyWeek {
+  position: absolute;
+  inset: 0 0 40px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.emptyWeek span {
+  padding: 4px 12px;
+  background: var(--color-bg-card);
+}
+
+.barLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  list-style: none;
+}
+
+.barLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.barKey {
+  width: 18px;
+  height: 8px;
+  flex: 0 0 18px;
+  border-radius: 4px;
+}
+
+.tooltip {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.tooltipTitle {
+  margin: 0 0 6px;
+  color: var(--color-text-default);
+  font-weight: 500;
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.tooltipRow strong {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--color-text-default);
+}
+
+/* Stock status */
+.statusBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+
+.donut {
+  position: relative;
+  width: 170px;
+  height: 170px;
+  margin: 0 auto;
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.donutCenter strong {
+  color: var(--color-text-default);
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.statusList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-default);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  list-style: none;
+}
+
+.statusList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.statusDot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+}
+
+.statusLabel {
+  flex: 1;
+}
+
+.statusPercent {
+  width: 40px;
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1120px) {
+  .chartGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .chartCard {
+    padding: 16px;
+  }
+}

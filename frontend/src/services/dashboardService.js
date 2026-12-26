@@ -4,7 +4,7 @@
  */
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import apiClient from './apiClient';
-import { getMockDashboardSummary } from './mock/dashboardMock';
+import { getMockDashboardSummary, getMockStockMovement } from './mock/dashboardMock';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
@@ -42,6 +42,15 @@ function normalizeSummary(raw) {
   };
 }
 
+function normalizeStockMovement(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((day) => ({
+    date: day.date,
+    in_count: Number(day.in_count ?? 0),
+    out_count: Number(day.out_count ?? 0),
+  }));
+}
+
 /** GET /api/dashboard/summary */
 export async function getDashboardSummary() {
   const payload = USE_MOCK
@@ -49,4 +58,13 @@ export async function getDashboardSummary() {
     : await apiClient.get(API_ENDPOINTS.DASHBOARD_SUMMARY);
 
   return normalizeSummary(payload?.data);
+}
+
+/** GET /api/dashboard/stock-movement: 7 days, oldest first. Counts transactions, not quantities. */
+export async function getStockMovement() {
+  const payload = USE_MOCK
+    ? await getMockStockMovement()
+    : await apiClient.get(API_ENDPOINTS.DASHBOARD_STOCK_MOVEMENT);
+
+  return normalizeStockMovement(payload?.data);
 }
