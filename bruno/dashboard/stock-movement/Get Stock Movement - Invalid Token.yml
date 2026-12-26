@@ -11,7 +11,7 @@ http:
       value: application/json
   auth:
     type: bearer
-    token: invalid-jwt-token
+    token: "invalid-jwt-token"
 
 runtime:
   scripts:

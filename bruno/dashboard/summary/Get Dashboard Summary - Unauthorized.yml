@@ -1,0 +1,34 @@
+info:
+  name: Get Dashboard Summary - Unauthorized
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/dashboard/summary"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: none
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("Missing token returns standard 401 error response", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Verifies `GET /api/dashboard/summary` requires a Bearer token.
