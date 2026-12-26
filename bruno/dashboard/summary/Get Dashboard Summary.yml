@@ -1,7 +1,7 @@
 info:
   name: Get Dashboard Summary
   type: http
-  seq: 2
+  seq: 1
 
 http:
   method: GET
@@ -39,8 +39,8 @@ runtime:
         });
 
         test("Restock contains at most 5 active low or out-of-stock ingredients", function () {
-          const { restock } = body.data;
-          expect(restock.total).to.be.a("number").and.at.least(0);
+          const { kpis, restock } = body.data;
+          expect(restock.total).to.equal(kpis.low_stock + kpis.out_of_stock);
           expect(restock.items).to.be.an("array").with.length.at.most(5);
           expect(restock.total).to.be.at.least(restock.items.length);
           for (const item of restock.items) {

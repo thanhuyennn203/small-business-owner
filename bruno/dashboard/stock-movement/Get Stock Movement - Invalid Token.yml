@@ -1,17 +1,17 @@
 info:
-  name: Get Dashboard Summary - Invalid Token
+  name: Get Stock Movement - Invalid Token
   type: http
   seq: 4
 
 http:
   method: GET
-  url: "{{baseUrl}}/dashboard/summary"
+  url: "{{baseUrl}}/dashboard/stock-movement"
   headers:
     - name: Accept
       value: application/json
-    - name: Authorization
-      value: Bearer invalid-token
-  auth: none
+  auth:
+    type: bearer
+    token: "invalid-jwt-token"
 
 runtime:
   scripts:
@@ -19,10 +19,10 @@ runtime:
       code: |-
         const body = res.getBody();
 
-        test("Invalid token returns standard 401 error response", function () {
+        test("Invalid Bearer token returns 401 in standard error format", function () {
           expect(res.getStatus()).to.equal(401);
           expect(body.success).to.equal(false);
-          expect(body.message).to.be.a("string");
+          expect(body.message).to.equal("Unauthorized");
         });
 
 settings:
@@ -33,4 +33,6 @@ settings:
   forwardAuthorizationHeader: true
 
 docs: |-
-  Verifies `GET /api/dashboard/summary` rejects an invalid Bearer token.
+  ### Get Stock Movement - Invalid Token
+
+  Verifies a malformed/invalid JWT returns HTTP `401` in standard error format.

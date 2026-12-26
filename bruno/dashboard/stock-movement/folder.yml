@@ -1,0 +1,15 @@
+info:
+  name: stock-movement
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit
+
+docs: |-
+  ### Dashboard Stock Movement (`GET /api/dashboard/stock-movement`)
+
+  **Prerequisites:**
+  1. Select the **`local`** environment (`baseUrl = http://localhost:5000/api`).
+  2. Run **`auth > login > login - success`** first so `{{token}}` is set.
+  3. Tests only use `GET` requests and do **not** hardcode transaction counts so they pass on any teammate's database seed (including an empty `stock_transactions` table).
