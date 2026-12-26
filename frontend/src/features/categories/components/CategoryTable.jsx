@@ -7,6 +7,7 @@ import {
 } from '@ant-design/icons';
 import { Button, Empty, Pagination, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
+import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import { formatDate } from '../../../utils/formatDate';
 import { CategoryIngredientsPreview } from './CategoryIngredientsPreview';
 import styles from './CategoryTable.module.css';
@@ -133,7 +134,8 @@ export function CategoryTable({
           current={meta.page}
           pageSize={meta.limit}
           total={meta.total}
-          showSizeChanger={false}
+          showSizeChanger
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
           onChange={onPageChange}
         />
       </div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_PAGE } from '../../../constants/pagination';
 import { getCategories } from '../../../services/categoryService';
 
-const CATEGORY_PAGE_SIZE = 6;
+const CATEGORY_PAGE_SIZE = 5;
 
 export function useCategories({ isDeleted = false } = {}) {
   const [categories, setCategories] = useState([]);
