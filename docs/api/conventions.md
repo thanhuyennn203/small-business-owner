@@ -13,7 +13,7 @@ Shared rules for every endpoint in **Small Business Owner**. Feature-specific bu
 | Item | Rule |
 | :---- | :---- |
 | Base URL | `http://localhost:5000/api` |
-| Format | JSON only. Request header `Content-Type: application/json` |
+| Format | JSON only. Request header `Content-Type: application/json`. The only exception is `POST /api/uploads`, which uses `multipart/form-data` |
 | Auth | `Authorization: Bearer <jwt>` on every endpoint except `POST /api/auth/register` and `POST /api/auth/login` |
 | Resource names | Plural, lowercase, kebab-case nouns: `/api/ingredients`, `/api/stock-transactions` |
 | Verbs | `GET` read · `POST` create · `PUT` full update · `PATCH` partial update or action · `DELETE` remove |
@@ -21,6 +21,7 @@ Shared rules for every endpoint in **Small Business Owner**. Feature-specific bu
 | Dates | ISO 8601 UTC string, e.g. `2026-12-17T08:30:00.000Z` |
 | Decimals | Return `quantity` and `minimum_stock` as JSON **numbers**, not strings (set `decimalNumbers: true` in the `mysql2` pool) |
 | IDs | Integer, in the URL: `/api/ingredients/12` |
+| Image paths | `image` is a path on the backend server, e.g. `/uploads/ingredients/<uuid>.jpg`, **not** under `/api`. It is `null` when there is no image. The client adds the server origin to show it |
 
 ## 2. Response envelope
 
@@ -59,9 +60,9 @@ Every response uses this shape.
 | Code | Use for |
 | :---- | :---- |
 | `200` | Successful `GET`, `PUT`, `PATCH`, `DELETE` |
-| `201` | Successful `POST` that creates a resource |
-| `400` | Validation error, bad input, business rule broken (e.g. stock `OUT` greater than current quantity, editing a deleted record) |
-| `401` | Missing, invalid, or expired token; wrong email or password |
+| `201` | Successful `POST` that creates a resource (including a successful image upload) |
+| `400` | Validation error, bad input, business rule broken (e.g. stock `OUT` greater than current quantity, editing a deleted record, wrong `current_password` on change password, invalid image file or `image` value) |
+| `401` | Missing, invalid, or expired token; wrong email or password **at login**. Never use `401` for a wrong `current_password` on change password (use `400`), because the client treats every `401` as an expired session and logs the user out |
 | `404` | Resource not found |
 | `409` | Conflict: duplicate unique value (email) |
 | `500` | Unexpected server error |
@@ -103,6 +104,8 @@ Every response uses this shape.
 - A stock transaction runs in **one DB transaction**: lock the ingredient row, check stock, update `ingredients.quantity`, insert the log with `quantity_before` and `quantity_after`. Roll back on any error. A request can hold many items (max 100); all items run in one DB transaction, all or nothing.
 - Business rules of stock `IN`, `OUT` and `COUNT`: [`features/stock-transactions.md`](features/stock-transactions.md).
 - Lock order when a request touches both: the category first, then its ingredients in ascending `id`.
+- Users: `/api/auth/me` endpoints act only on the user in the token (never an id from the URL or body). A user can only change `name`, `phone`, `image` and their own password; `email`, `role` and `created_at` are never editable. Responses never include the password hash or `role`. Rules: [`features/auth.md`](features/auth.md).
+- Images: users, categories, ingredients and stock transactions have an optional `image` column. The client first uploads the file with `POST /api/uploads` and then sends the returned `url` as `image` in the normal JSON endpoint. The server accepts only its own upload URLs, of the right folder, that no other record uses. On `PUT`, a missing `image` keeps the current one and `null` removes it. The `image` of a stock transaction is set only when the row is created and is never changed or deleted. Rules: [`features/upload.md`](features/upload.md).
 
 ## 7. Endpoints
 
@@ -110,22 +113,25 @@ Every response uses this shape.
 | :---- | :---- | :---- | :---- |
 | Auth | `POST /api/auth/register` | `{ name, email, password }` | `409` if email exists; hash with bcrypt |
 | | `POST /api/auth/login` | `{ email, password }` | Returns `{ token, user: { id, name, email } }` |
-| | `GET /api/auth/me` | — | Current user |
-| Categories | `GET /api/categories` | `is_deleted, page, limit` | Paginated. Includes `code`, `is_deleted`, `created_at`, `updated_at`, `ingredient_count` |
+| | `GET /api/auth/me` | — | Current user: `id`, `name`, `email`, `phone`, `image`, `created_at`. Never the password |
+| | `PUT /api/auth/me` | `{ name, phone?, image? }` | Updates the current user only. `email` in the body is ignored. Missing `phone` is saved as `null`; missing `image` keeps the current one. Returns the same fields as `GET` |
+| | `PATCH /api/auth/me/password` | `{ current_password, new_password }` | Hash with bcrypt. `400` (not `401`) if `current_password` is wrong. Returns `data: null` |
+| Uploads | `POST /api/uploads` | `multipart/form-data`: `file`, `purpose` | `purpose`: `user`, `category`, `ingredient` or `transaction`. JPG, PNG, WebP; max 2 MB (`transaction`: 5 MB). Returns `201` with `{ url }`. Rules: [`features/upload.md`](features/upload.md) |
+| Categories | `GET /api/categories` | `is_deleted, page, limit` | Paginated. Includes `code`, `image`, `is_deleted`, `created_at`, `updated_at`, `ingredient_count` |
 | | `GET /api/categories/:id` | — | Category with its active ingredients. Works for deleted categories too |
-| | `POST /api/categories` | `{ name, description? }` | `code` is generated by the server |
-| | `PUT /api/categories/:id` | `{ name, description? }` | No `code`. `400` if deleted |
+| | `POST /api/categories` | `{ name, description?, image? }` | `code` is generated by the server |
+| | `PUT /api/categories/:id` | `{ name, description?, image? }` | No `code`. `400` if deleted. Missing `image` keeps the current one, `null` removes it |
 | | `DELETE /api/categories/:id` | — | Soft delete, also soft-deletes its ingredients |
 | | `PATCH /api/categories/:id/restore` | — | Restores the category only |
-| Ingredients | `GET /api/ingredients` | `search, category_id, status, is_deleted, page, limit` | Returns `code`, `category_name`. `search` matches `name` or `code` |
+| Ingredients | `GET /api/ingredients` | `search, category_id, status, is_deleted, page, limit` | Returns `code`, `category_name`, `image`. `search` matches `name` or `code` |
 | | `GET /api/ingredients/:id` | — | |
-| | `POST /api/ingredients` | `{ name, category_id, quantity, unit, minimum_stock }` | `code` is generated. If `quantity > 0`, also log an initial `IN` with `reason` `purchase` |
-| | `PUT /api/ingredients/:id` | `{ name, category_id, unit, minimum_stock }` | No `quantity`, no `code`. `400` if deleted |
+| | `POST /api/ingredients` | `{ name, category_id, quantity, unit, minimum_stock, image? }` | `code` is generated. If `quantity > 0`, also log an initial `IN` with `reason` `purchase` |
+| | `PUT /api/ingredients/:id` | `{ name, category_id, unit, minimum_stock, image? }` | No `quantity`, no `code`. `400` if deleted. Missing `image` keeps the current one, `null` removes it |
 | | `DELETE /api/ingredients/:id` | — | Soft delete. If `quantity > 0`, logs an `OUT` row with `reason` `deleted` first |
 | | `PATCH /api/ingredients/:id/restore` | — | Also restores its category if deleted. Quantity stays 0 |
-| Stock | `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | Returns `ingredient_code`, `ingredient_name`, `unit`, `user_name`, `reason`, `quantity_before`, `quantity_after`, `difference` |
-| | `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note }] }` | `type`: `IN` or `OUT` only; many items per request; `400` if any `OUT` is more than stock |
-| | `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }` | Daily count; many items per request; one `COUNT` row per item; all or nothing |
+| Stock | `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | Returns `ingredient_code`, `ingredient_name`, `unit`, `user_name`, `reason`, `quantity_before`, `quantity_after`, `difference`, `image` (proof photo) |
+| | `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note, image? }] }` | `type`: `IN` or `OUT` only; many items per request; `400` if any `OUT` is more than stock. `image` is the proof photo of that item |
+| | `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note, image? }] }` | Daily count; many items per request; one `COUNT` row per item; all or nothing |
 | Dashboard | `GET /api/dashboard/summary` | — | KPI cards, top 5 restock items, 6 recent activities. Rules: [`features/dashboard.md`](features/dashboard.md) |
 | | `GET /api/dashboard/stock-movement` | — | `IN`/`OUT` row counts per day, last 7 days |
 | Stock alerts | `GET /api/stock-alerts` | — | All low and out-of-stock ingredients with counts, for the badge and alert list. Not paginated |
@@ -138,6 +144,7 @@ Every response uses this shape.
 - Wrap async controllers so errors reach the error middleware.
 - Validate input at the start of the service or in `validate.middleware.js`. Return `400` with `errors[]`.
 - Never log or return passwords or `JWT_SECRET`.
+- File upload (multipart) is handled only by `POST /api/uploads`. Check the file type from its content, name the file with a UUID, never use the client's file name, and serve `uploads/` as static files. Do not put uploaded files in git.
 
 ## 9. Feature business rules template
 
