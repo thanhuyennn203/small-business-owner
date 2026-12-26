@@ -10,17 +10,17 @@ Shared rules for every endpoint in **Small Business Owner**. Feature-specific bu
 
 ## 1. Basics
 
-| Item | Rule |
-| :---- | :---- |
-| Base URL | `http://localhost:5000/api` |
-| Format | JSON only. Request header `Content-Type: application/json` |
-| Auth | `Authorization: Bearer <jwt>` on every endpoint except `POST /api/auth/register` and `POST /api/auth/login` |
-| Resource names | Plural, lowercase, kebab-case nouns: `/api/ingredients`, `/api/stock-transactions` |
-| Verbs | `GET` read · `POST` create · `PUT` full update · `PATCH` partial update or action · `DELETE` remove |
-| Naming in JSON | `snake_case`, same as DB columns (`category_id`, `minimum_stock`, `created_at`). `meta` keys are `camelCase` |
-| Dates | ISO 8601 UTC string, e.g. `2026-12-17T08:30:00.000Z` |
-| Decimals | Return `quantity` and `minimum_stock` as JSON **numbers**, not strings (set `decimalNumbers: true` in the `mysql2` pool) |
-| IDs | Integer, in the URL: `/api/ingredients/12` |
+| Item           | Rule                                                                                                                                                                        |
+| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base URL       | `http://localhost:5000/api`                                                                                                                                                 |
+| Format         | JSON by default. Request header `Content-Type: application/json`. Exception: `POST /api/uploads` accepts `multipart/form-data`. Uploaded images are served as static files. |
+| Auth           | `Authorization: Bearer <jwt>` on every endpoint except `POST /api/auth/register` and `POST /api/auth/login`                                                                 |
+| Resource names | Plural, lowercase, kebab-case nouns: `/api/ingredients`, `/api/stock-transactions`                                                                                          |
+| Verbs          | `GET` read · `POST` create · `PUT` full update · `PATCH` partial update or action · `DELETE` remove                                                                         |
+| Naming in JSON | `snake_case`, same as DB columns (`category_id`, `minimum_stock`, `created_at`). `meta` keys are `camelCase`                                                                |
+| Dates          | ISO 8601 UTC string, e.g. `2026-12-17T08:30:00.000Z`                                                                                                                        |
+| Decimals       | Return `quantity` and `minimum_stock` as JSON **numbers**, not strings (set `decimalNumbers: true` in the `mysql2` pool)                                                    |
+| IDs            | Integer, in the URL: `/api/ingredients/12`                                                                                                                                  |
 
 ## 2. Response envelope
 
@@ -56,15 +56,15 @@ Every response uses this shape.
 
 ## 3. HTTP status codes
 
-| Code | Use for |
-| :---- | :---- |
-| `200` | Successful `GET`, `PUT`, `PATCH`, `DELETE` |
-| `201` | Successful `POST` that creates a resource |
+| Code  | Use for                                                                                                                      |
+| :---- | :--------------------------------------------------------------------------------------------------------------------------- |
+| `200` | Successful `GET`, `PUT`, `PATCH`, `DELETE`                                                                                   |
+| `201` | Successful `POST` that creates a resource                                                                                    |
 | `400` | Validation error, bad input, business rule broken (e.g. stock `OUT` greater than current quantity, editing a deleted record) |
-| `401` | Missing, invalid, or expired token; wrong email or password |
-| `404` | Resource not found |
-| `409` | Conflict: duplicate unique value (email) |
-| `500` | Unexpected server error |
+| `401` | Missing, invalid, or expired token; wrong email or password                                                                  |
+| `404` | Resource not found                                                                                                           |
+| `409` | Conflict: duplicate unique value (email)                                                                                     |
+| `500` | Unexpected server error                                                                                                      |
 
 ## 4. Pagination, search, filter
 
@@ -78,11 +78,11 @@ Every response uses this shape.
 
 ## 5. Stock status (FE and BE use the same rule)
 
-| Status | Rule |
-| :---- | :---- |
-| `out_of_stock` | `quantity <= 0` |
-| `low_stock` | `quantity > 0` and `quantity <= minimum_stock` |
-| `in_stock` | `quantity > minimum_stock` |
+| Status         | Rule                                           |
+| :------------- | :--------------------------------------------- |
+| `out_of_stock` | `quantity <= 0`                                |
+| `low_stock`    | `quantity > 0` and `quantity <= minimum_stock` |
+| `in_stock`     | `quantity > minimum_stock`                     |
 
 `GET /api/ingredients?status=` accepts these three values.
 
@@ -106,29 +106,30 @@ Every response uses this shape.
 
 ## 7. Endpoints
 
-| Group | Endpoint | Query / Body | Notes |
-| :---- | :---- | :---- | :---- |
-| Auth | `POST /api/auth/register` | `{ name, email, password }` | `409` if email exists; hash with bcrypt |
-| | `POST /api/auth/login` | `{ email, password }` | Returns `{ token, user: { id, name, email } }` |
-| | `GET /api/auth/me` | — | Current user |
-| Categories | `GET /api/categories` | `is_deleted, page, limit` | Paginated. Includes `code`, `is_deleted`, `created_at`, `updated_at`, `ingredient_count` |
-| | `GET /api/categories/:id` | — | Category with its active ingredients. Works for deleted categories too |
-| | `POST /api/categories` | `{ name, description? }` | `code` is generated by the server |
-| | `PUT /api/categories/:id` | `{ name, description? }` | No `code`. `400` if deleted |
-| | `DELETE /api/categories/:id` | — | Soft delete, also soft-deletes its ingredients |
-| | `PATCH /api/categories/:id/restore` | — | Restores the category only |
-| Ingredients | `GET /api/ingredients` | `search, category_id, status, is_deleted, page, limit` | Returns `code`, `category_name`. `search` matches `name` or `code` |
-| | `GET /api/ingredients/:id` | — | |
-| | `POST /api/ingredients` | `{ name, category_id, quantity, unit, minimum_stock }` | `code` is generated. If `quantity > 0`, also log an initial `IN` with `reason` `purchase` |
-| | `PUT /api/ingredients/:id` | `{ name, category_id, unit, minimum_stock }` | No `quantity`, no `code`. `400` if deleted |
-| | `DELETE /api/ingredients/:id` | — | Soft delete. If `quantity > 0`, logs an `OUT` row with `reason` `deleted` first |
-| | `PATCH /api/ingredients/:id/restore` | — | Also restores its category if deleted. Quantity stays 0 |
-| Stock | `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | Returns `ingredient_code`, `ingredient_name`, `unit`, `user_name`, `reason`, `quantity_before`, `quantity_after`, `difference` |
-| | `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note }] }` | `type`: `IN` or `OUT` only; many items per request; `400` if any `OUT` is more than stock |
-| | `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }` | Daily count; many items per request; one `COUNT` row per item; all or nothing |
-| Dashboard | `GET /api/dashboard/summary` | — | KPI cards, top 5 restock items, 6 recent activities. Rules: [`features/dashboard.md`](features/dashboard.md) |
-| | `GET /api/dashboard/stock-movement` | — | `IN`/`OUT` row counts per day, last 7 days |
-| Stock alerts | `GET /api/stock-alerts` | — | All low and out-of-stock ingredients with counts, for the badge and alert list. Not paginated |
+| Group        | Endpoint                             | Query / Body                                                      | Notes                                                                                                                          |
+| :----------- | :----------------------------------- | :---------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| Auth         | `POST /api/auth/register`            | `{ name, email, password }`                                       | `409` if email exists; hash with bcrypt                                                                                        |
+|              | `POST /api/auth/login`               | `{ email, password }`                                             | Returns `{ token, user: { id, name, email } }`                                                                                 |
+|              | `GET /api/auth/me`                   | —                                                                 | Current user                                                                                                                   |
+| Categories   | `GET /api/categories`                | `is_deleted, page, limit`                                         | Paginated. Includes `code`, `is_deleted`, `created_at`, `updated_at`, `ingredient_count`                                       |
+|              | `GET /api/categories/:id`            | —                                                                 | Category with its active ingredients. Works for deleted categories too                                                         |
+|              | `POST /api/categories`               | `{ name, description? }`                                          | `code` is generated by the server                                                                                              |
+|              | `PUT /api/categories/:id`            | `{ name, description? }`                                          | No `code`. `400` if deleted                                                                                                    |
+|              | `DELETE /api/categories/:id`         | —                                                                 | Soft delete, also soft-deletes its ingredients                                                                                 |
+|              | `PATCH /api/categories/:id/restore`  | —                                                                 | Restores the category only                                                                                                     |
+| Ingredients  | `GET /api/ingredients`               | `search, category_id, status, is_deleted, page, limit`            | Returns `code`, `category_name`. `search` matches `name` or `code`                                                             |
+|              | `GET /api/ingredients/:id`           | —                                                                 |                                                                                                                                |
+|              | `POST /api/ingredients`              | `{ name, category_id, quantity, unit, minimum_stock }`            | `code` is generated. If `quantity > 0`, also log an initial `IN` with `reason` `purchase`                                      |
+|              | `PUT /api/ingredients/:id`           | `{ name, category_id, unit, minimum_stock }`                      | No `quantity`, no `code`. `400` if deleted                                                                                     |
+|              | `DELETE /api/ingredients/:id`        | —                                                                 | Soft delete. If `quantity > 0`, logs an `OUT` row with `reason` `deleted` first                                                |
+|              | `PATCH /api/ingredients/:id/restore` | —                                                                 | Also restores its category if deleted. Quantity stays 0                                                                        |
+| Stock        | `GET /api/stock-transactions`        | `ingredient_id, type, reason, from, to, sort, order, page, limit` | Returns `ingredient_code`, `ingredient_name`, `unit`, `user_name`, `reason`, `quantity_before`, `quantity_after`, `difference` |
+|              | `POST /api/stock-transactions`       | `{ type, items: [{ ingredient_id, quantity, reason, note }] }`    | `type`: `IN` or `OUT` only; many items per request; `400` if any `OUT` is more than stock                                      |
+|              | `POST /api/stock-counts`             | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }`  | Daily count; many items per request; one `COUNT` row per item; all or nothing                                                  |
+| Dashboard    | `GET /api/dashboard/summary`         | —                                                                 | KPI cards, top 5 restock items, 6 recent activities. Rules: [`features/dashboard.md`](features/dashboard.md)                   |
+|              | `GET /api/dashboard/stock-movement`  | —                                                                 | `IN`/`OUT` row counts per day, last 7 days                                                                                     |
+| Stock alerts | `GET /api/stock-alerts`              | —                                                                 | All low and out-of-stock ingredients with counts, for the badge and alert list. Not paginated                                  |
+| Uploads      | `POST /api/uploads`                  | `multipart/form-data`: `file, purpose`                            | Returns `{ url }`. Rules: [`features/uploads.md`](features/uploads.md)                                                         |
 
 ## 8. Backend implementation rules
 
@@ -147,17 +148,22 @@ Copy this into `docs/api/features/<feature>.md` before coding a feature.
 # <Feature name>
 
 ## Endpoints
+
 (link to rows in conventions.md §7, or list new ones)
 
 ## Business rules
+
 1. ...
 
 ## Validation
+
 | Field | Rule | Error message |
 
 ## Edge cases
+
 - ...
 
 ## Test cases
+
 - ...
 ```

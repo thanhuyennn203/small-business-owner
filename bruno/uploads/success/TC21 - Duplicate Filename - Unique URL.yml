@@ -1,0 +1,45 @@
+info:
+  name: TC21 - Duplicate Filename - Unique URL
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: "{{baseUrl}}/uploads"
+  body:
+    type: multipart-form
+    data:
+      - name: purpose
+        type: text
+        value: "ingredient"
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - uploads/fixtures/valid.png
+        contentType: File
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+        
+        test("TC21 - Duplicate Filename - Unique URL", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.be.a("string");
+          expect(body.data.url).to.be.a("string");
+          expect(body.data.url).to.match(new RegExp("^/uploads/ingredient/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.png$", "i"));
+          const firstUrl = bru.getVar("sbo80FirstUploadUrl");
+          expect(firstUrl).to.be.a("string");
+          expect(body.data.url).not.to.equal(firstUrl);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
