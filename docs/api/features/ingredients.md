@@ -22,6 +22,8 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 | `PATCH /api/ingredients/:id/restore`    | —                                                      | `404` if not found, `400` if not deleted                                                   |
 | `GET /api/ingredients/:id/transactions` | —                                                      | Returns ingredient details and related transaction history                                 |
 | `POST /api/ingredients/bulk`            | `{ ingredients: [...] }`                               | `201`. Atomic creation of 1–100 ingredients                                                |
+| `GET /api/ingredients/import/template`  | —                                                      | Downloads an `.xlsx` template with the import columns and one example row                  |
+| `POST /api/ingredients/import`          | Multipart form field `file` (`.xlsx`)                  | `201`. Imports 1–100 ingredients atomically                                                |
 
 ## Business rules
 
@@ -184,6 +186,69 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - If the correct fixtures already exist, skip the setup request and run the search and filter requests directly.
 - Running the setup multiple times creates additional matching ingredients and may cause pagination assertions to fail.
 - Verify combined filters, pagination and empty results using the SBO46 Bruno requests.
+
+### Spreadsheet import Bruno setup
+
+- Run the ingredient login request first.
+- Run `Get Ingredient Import Template`, then save the downloaded workbook as
+  `bruno/ingredients/ingredient-import.xlsx`.
+- Add at least one row using an active category code before running
+  `Import Ingredients - Success`.
+- `ingredientImportFile` in `bruno/environments/local.yml` uses a path relative
+  to the Bruno collection root and points to this file.
+- `Import Ingredients - Unauthorized` verifies the JWT requirement without
+  needing an upload fixture.
+
+## Spreadsheet import
+
+`GET /api/ingredients/import/template` and `POST /api/ingredients/import`
+require authentication.
+
+- The template is an `.xlsx` workbook with one worksheet named `Ingredients`,
+  a header row, and one example row.
+- The exact required headers are `name`, `category_code`, `quantity`, `unit`,
+  and `minimum_stock`, in that order.
+- Import accepts a multipart form field named `file` containing an `.xlsx`
+  workbook. It reads the first worksheet; row 1 must contain the exact headers
+  above and at least one ingredient row must follow.
+- Each data row is converted to the existing bulk-create shape. `category_code`
+  is resolved to an active category ID. Unknown or deleted category codes are
+  reported against that row and column.
+- The import calls the same bulk-create service as `POST /api/ingredients/bulk`.
+  It does not implement separate ingredient validation or write logic.
+- The upload is limited to 5 MB and import to 100 data rows. All rows and their initial stock
+  transactions are created in one database transaction. Any invalid row means
+  nothing is saved.
+- Validation errors include the spreadsheet row number and column. Bulk-create
+  field errors are mapped to the corresponding spreadsheet cells.
+- Ingredient names are not checked for duplicates.
+- A missing, unreadable, non-`.xlsx`, empty, incorrectly headed, over-5-MB, or over-100-row
+  file returns `400` with the standard error response.
+- Success returns `201` with the created ingredient array using the standard
+  success envelope. Both endpoints use the standard JWT middleware.
+
+## Spreadsheet import validation
+
+| Input                               | Rule                                                 | Error                                |
+| :---------------------------------- | :--------------------------------------------------- | :----------------------------------- |
+| `file`                              | Required `.xlsx` upload, at most 100 ingredient rows | A clear `400` file error             |
+| Header row                          | Exact required columns in the documented order       | Header validation error              |
+| `name`                              | Same rules as bulk creation                          | Mapped to spreadsheet row and column |
+| `category_code`                     | Must identify an active category                     | Mapped to spreadsheet row and column |
+| `quantity`, `unit`, `minimum_stock` | Same rules as bulk creation                          | Mapped to spreadsheet row and column |
+
+### Spreadsheet import test cases
+
+- Download the template and verify its workbook headers and example data row.
+- Import a valid workbook with zero and positive quantities; verify created
+  rows and initial stock transactions match bulk creation.
+- Import duplicate names; both rows are created with distinct codes.
+- Report all invalid fields with their spreadsheet row and column.
+- Reject unknown and deleted category codes with row and column information.
+- Verify an invalid row rolls back every ingredient and stock transaction.
+- Reject missing, non-XLSX, unreadable, empty, wrong-header, and over-limit
+  files with `400`.
+- Reject unauthenticated template and import requests with `401`.
 
 ## Bulk ingredient creation
 
