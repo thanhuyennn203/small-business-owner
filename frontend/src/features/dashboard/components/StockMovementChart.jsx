@@ -1,4 +1,4 @@
-import { Grid } from 'antd';
+import { Alert, Button, Grid } from 'antd';
 import dayjs from 'dayjs';
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { EmptyState } from '../../../components/common/EmptyState';
@@ -160,11 +160,37 @@ function MovementBars({ days }) {
 export function StockMovementChart({ days, isLoading, error, onRetry }) {
   const renderContent = () => {
     if (isLoading) return <PageLoader />;
-    if (error) {
+    if (error && days.length === 0) {
       return <ErrorState title="Failed to load stock movement" error={error} onRetry={onRetry} />;
     }
     if (days.length === 0) return <EmptyState description="No stock movement data" />;
-    return <MovementBars days={days} />;
+    return (
+      <>
+        {/* A failed refresh keeps the last chart on screen */}
+        {error && (
+          <Alert
+            type="error"
+            showIcon
+            role="alert"
+            title={
+              <>
+                Could not refresh. Showing the last loaded data.{' '}
+                <Button
+                  color="primary"
+                  variant="link"
+                  size="small"
+                  className={styles.retryLink}
+                  onClick={onRetry}
+                >
+                  Try Again
+                </Button>
+              </>
+            }
+          />
+        )}
+        <MovementBars days={days} />
+      </>
+    );
   };
 
   return (

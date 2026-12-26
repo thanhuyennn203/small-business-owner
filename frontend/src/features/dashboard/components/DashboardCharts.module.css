@@ -50,6 +50,11 @@
 }
 
 /* Stock IN vs OUT */
+.retryLink {
+  padding: 0;
+  text-decoration: underline;
+}
+
 .barArea {
   position: relative;
 }
