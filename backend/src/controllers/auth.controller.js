@@ -22,3 +22,36 @@ export const login = async (req, res, next) => {
     next(error);
   }
 };
+
+export const getMe = async (req, res, next) => {
+  try {
+    const profile = await authService.getProfile(req.user.id);
+    success(res, { data: profile });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateMe = async (req, res, next) => {
+  try {
+    const profile = await authService.updateProfile(req.user.id, req.body);
+    success(res, {
+      message: 'Profile updated successfully',
+      data: profile,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changePassword = async (req, res, next) => {
+  try {
+    await authService.changePassword(req.user.id, req.body);
+    success(res, {
+      message: 'Password changed successfully',
+      data: null,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

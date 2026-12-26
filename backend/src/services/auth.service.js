@@ -96,3 +96,69 @@ export const login = async ({ email, password }) => {
     user: { id: user.id, name: user.name, email: user.email },
   };
 };
+
+export const getProfile = async (userId) => {
+  const [rows] = await pool.query(
+    'SELECT id, name, email, phone, created_at FROM users WHERE id = ?',
+    [userId],
+  );
+
+  if (!rows[0]) {
+    throw new AppError('Unauthorized', 401);
+  }
+
+  return rows[0];
+};
+
+export const updateProfile = async (userId, { name, phone }) => {
+  await pool.query('UPDATE users SET name = ?, phone = ? WHERE id = ?', [
+    name,
+    phone,
+    userId,
+  ]);
+
+  return getProfile(userId);
+};
+
+export const changePassword = async (
+  userId,
+  { current_password, new_password },
+) => {
+  const conn = await pool.getConnection();
+
+  try {
+    await conn.beginTransaction();
+
+    const [rows] = await conn.query(
+      'SELECT id, password FROM users WHERE id = ? FOR UPDATE',
+      [userId],
+    );
+
+    if (!rows[0]) {
+      throw new AppError('Unauthorized', 401);
+    }
+
+    const isMatch = await bcrypt.compare(current_password, rows[0].password);
+    if (!isMatch) {
+      throw new AppError('Current password is incorrect', 400, [
+        {
+          field: 'current_password',
+          message: 'Current password is incorrect',
+        },
+      ]);
+    }
+
+    const hashedPassword = await bcrypt.hash(new_password, SALT_ROUNDS);
+    await conn.query('UPDATE users SET password = ? WHERE id = ?', [
+      hashedPassword,
+      userId,
+    ]);
+
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+};

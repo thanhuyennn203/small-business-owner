@@ -7,6 +7,7 @@ CREATE TABLE `users` (
   `id` int PRIMARY KEY AUTO_INCREMENT COMMENT 'Unique user ID',
   `name` varchar(100) NOT NULL COMMENT 'Display name, e.g. Sarah',
   `email` varchar(255) UNIQUE NOT NULL COMMENT 'Login identifier. Must be unique (no duplicate registration)',
+  `phone` varchar(15) DEFAULT NULL COMMENT 'Optional 10-digit phone number starting with 0, stored without spaces',
   `password` varchar(255) NOT NULL COMMENT 'bcrypt hash. NEVER store the plain-text password',
   `role` varchar(20) NOT NULL DEFAULT 'owner' COMMENT 'Allowed values: owner | staff. First registered user receives "owner"; subsequent users receive "staff". FE v1 does not gate screens or actions by role',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'Account creation time'
