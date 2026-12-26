@@ -112,7 +112,7 @@
 }
 
 .deleteButton {
-  border-color: #f0c6c5;
+  border-color: var(--color-btn-delete-border);
   color: var(--color-accent);
 }
 
@@ -128,4 +128,9 @@
 
 .footerText {
   color: var(--color-text-secondary);
+}
+
+.table :global(.ant-table-tbody) > .highlight > td {
+  background: var(--color-row-highlight);
+  transition: background 0.6s;
 }
