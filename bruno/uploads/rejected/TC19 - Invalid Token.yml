@@ -27,7 +27,7 @@ runtime:
     - type: tests
       code: |-
         const body = res.getBody();
-        
+
         test("TC19 - Invalid Token", function () {
           expect(res.getStatus()).to.equal(401);
           expect(body.success).to.equal(false);

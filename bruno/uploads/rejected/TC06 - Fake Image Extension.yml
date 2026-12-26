@@ -25,7 +25,7 @@ runtime:
     - type: tests
       code: |-
         const body = res.getBody();
-        
+
         test("TC06 - Fake Image Extension", function () {
           expect(res.getStatus()).to.equal(400);
           expect(body.success).to.equal(false);

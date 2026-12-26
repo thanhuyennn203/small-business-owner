@@ -20,7 +20,7 @@ runtime:
     - type: tests
       code: |-
         const body = res.getBody();
-        
+
         test("TC08 - Missing File", function () {
           expect(res.getStatus()).to.equal(400);
           expect(body.success).to.equal(false);

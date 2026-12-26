@@ -25,7 +25,7 @@ runtime:
     - type: tests
       code: |-
         const body = res.getBody();
-        
+
         test("TC03 - Valid WebP - Category", function () {
           expect(res.getStatus()).to.equal(201);
           expect(body.success).to.equal(true);

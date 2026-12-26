@@ -25,7 +25,7 @@ runtime:
     - type: tests
       code: |-
         const body = res.getBody();
-        
+
         test("TC11 - User - Exactly 2 MB", function () {
           expect(res.getStatus()).to.equal(201);
           expect(body.success).to.equal(true);
