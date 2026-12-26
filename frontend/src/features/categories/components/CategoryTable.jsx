@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import { formatDate } from '../../../utils/formatDate';
 import { CategoryIngredientsPreview } from './CategoryIngredientsPreview';
+import { getImageUrl } from '../../../utils/imageUrl';
 import styles from './CategoryTable.module.css';
 
 export function CategoryTable({
@@ -49,7 +50,11 @@ export function CategoryTable({
           >
             <RightOutlined rotate={isOpen ? 90 : 0} className={styles.arrow} />
             <span className={styles.thumbnail} aria-hidden="true">
-              <PictureOutlined />
+              {category.image ? (
+                <img src={getImageUrl(category.image)} alt="" />
+              ) : (
+                <PictureOutlined />
+              )}
             </span>
             {name}
           </button>

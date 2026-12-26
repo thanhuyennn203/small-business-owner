@@ -35,6 +35,7 @@
 .thumbnail {
   display: flex;
   flex-shrink: 0;
+  overflow: hidden;
   align-items: center;
   justify-content: center;
   width: 10rem;
@@ -43,6 +44,13 @@
   background: var(--color-surface-accent);
   color: var(--color-taupe);
   font-size: 3rem;
+}
+
+/* The category image fills the box; without one, the default icon shows */
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .info {
