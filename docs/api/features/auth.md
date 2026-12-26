@@ -10,7 +10,7 @@
 | PUT | `/api/auth/me` | Required | Update the current user's full name and phone |
 | PATCH | `/api/auth/me/password` | Required | Change the current user's password |
 
-Register and login are implemented in `backend/src/routes/auth.routes.js`. The three `/api/auth/me` endpoints are added by the profile story ("Manage profile settings"). Shared rules (envelope, status codes, naming) are in [conventions.md](../conventions.md). Image upload rules are in [upload.md](upload.md).
+Register and login are implemented in `backend/src/routes/auth.routes.js`. The three `/api/auth/me` endpoints are added by the profile story ("Manage profile settings"). Shared rules (envelope, status codes, naming) are in [conventions.md](../conventions.md). Image upload rules are in [uploads.md](uploads.md).
 
 ### Register
 
@@ -62,7 +62,7 @@ Successful response (`200`):
 }
 ```
 
-`phone` and `image` are `null` when the user has not set them. `image` is a path on the backend server (not under `/api`), see [upload.md](upload.md). The response never contains the password or `role`.
+`phone` and `image` are `null` when the user has not set them. `image` is a path on the backend server (not under `/api`), see [uploads.md](uploads.md). The response never contains the password or `role`.
 
 ### Update profile
 
@@ -125,7 +125,7 @@ Error example (wrong current password) → `400`
 12. Only `name`, `phone` and `image` can be updated. `email`, `role` and `created_at` in the body are ignored.
 13. `PUT` replaces `name` and `phone`: if `phone` is missing, empty or only spaces, it is saved as `null`. `image` is the exception: if it is missing the current photo stays, `null` removes it, and a URL replaces it.
 14. `name` is trimmed before it is saved. `phone` is saved without spaces.
-15. The schema adds `phone varchar(10) NULL` and `image varchar(255) NULL` to the `users` table (`schema.sql`). `image` must be a URL returned by `POST /api/uploads` with `purpose: "user"` that no other record uses (see [upload.md](upload.md)). When the photo is replaced or removed, the old file is deleted after the save succeeds.
+15. The schema adds `phone varchar(10) NULL` and `image varchar(255) NULL` to the `users` table (`schema.sql`). `image` must be a URL returned by `POST /api/uploads` with `purpose: "user"` that no other record uses (see [uploads.md](uploads.md)). When the photo is replaced or removed, the old file is deleted after the save succeeds.
 
 ### Change password
 

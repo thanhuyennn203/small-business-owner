@@ -1,6 +1,6 @@
 # Stock IN / OUT / COUNT
 
-Shared rules (envelope, status codes, naming) are in [conventions.md](../conventions.md). This file only adds the rules of this feature.
+Shared rules (envelope, status codes, naming) are in [conventions.md](../conventions.md). Image upload rules are in [uploads.md](uploads.md). This file only adds the rules of this feature.
 
 ## Transaction types
 
@@ -16,8 +16,10 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
   - `type` is `varchar(5)`, allowed values `IN | OUT | COUNT`.
   - Add `reason varchar(30) NOT NULL`, `quantity_before decimal(10,2) NOT NULL`, `quantity_after decimal(10,2) NOT NULL`.
   - Keep `note` as the optional free-text comment.
-- `seed.sql`: fill the 3 new columns for every row and add a few `COUNT` rows. For each ingredient, `quantity_after` of a row must equal `quantity_before` of the next row.
-- `conventions.md` §4, §6, §7: `type` and `reason` filters, `COUNT` rules, batch bodies of the two `POST` endpoints.
+  - Keep `image varchar(255) NULL` (already in the table) as the optional proof photo path, e.g. `/uploads/transactions/<uuid>.jpg`.
+- `seed.sql`: fill the 3 new columns for every row and add a few `COUNT` rows. For each ingredient, `quantity_after` of a row must equal `quantity_before` of the next row. `image` stays `NULL` unless the seed also adds sample files to `uploads/transactions/`.
+- `conventions.md` §4, §6, §7: `type` and `reason` filters, `COUNT` rules, batch bodies of the two `POST` endpoints, and the optional `image` of each item.
+- `uploads.md`: the `transaction` purpose (proof photos) is defined there.
 
 ## Reasons
 
@@ -37,9 +39,10 @@ All write endpoints accept **many records in one request** (`items[]`). One reco
 
 | Endpoint | Body / Query | Notes |
 | :---- | :---- | :---- |
-| `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note }] }` | `type`: `IN` or `OUT` only. `COUNT` here returns `400` |
-| `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }` | Daily count. One `COUNT` row per item |
-| `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | History of all 3 types. See History filters and sort |
+| `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note, image? }] }` | `type`: `IN` or `OUT` only. `COUNT` here returns `400`. `image` is the optional proof photo of the item |
+| `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note, image? }] }` | Daily count. One `COUNT` row per item |
+| `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | History of all 3 types, with the proof photo `image`. See History filters and sort |
+| `POST /api/uploads` | `multipart/form-data`: `file`, `purpose: "transaction"` | Upload the proof photo first, then send the returned `url` as `image`. See [uploads.md](uploads.md) |
 
 Request example (OUT, 2 records):
 
@@ -48,7 +51,13 @@ Request example (OUT, 2 records):
   "type": "OUT",
   "items": [
     { "ingredient_id": 3, "quantity": 2.5, "reason": "usage" },
-    { "ingredient_id": 7, "quantity": 1, "reason": "spoiled", "note": "Expired" }
+    {
+      "ingredient_id": 7,
+      "quantity": 1,
+      "reason": "spoiled",
+      "note": "Expired",
+      "image": "/uploads/transactions/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg"
+    }
   ]
 }
 ```
@@ -60,7 +69,7 @@ Request example (OUT, 2 records):
 1. One request has one `type` (for `POST /api/stock-transactions`) and 1 to 100 `items`.
 2. All items run in **one DB transaction**, all or nothing. If one item is invalid or fails a stock check, nothing is saved.
 3. The same `ingredient_id` cannot appear twice in one request.
-4. Each item has its own `reason` and `note` and creates exactly one row.
+4. Each item has its own `reason`, `note` and `image` and creates exactly one row.
 5. Lock ingredient rows in ascending `ingredient_id` order, whatever the order of `items`, to avoid deadlocks.
 6. Validate all items first and return every problem in `errors[]` with the field path `items[<index>].<field>` (index starts at 0). A stock check failure (e.g. `OUT` too large) is reported for the first item that fails.
 7. Success returns `201` with one result per item, in the same order as the request. See Responses below for each type.
@@ -73,6 +82,14 @@ Request example (OUT, 2 records):
 4. `user_id` comes from the JWT, never from the body.
 5. `stock_transactions` is append-only. To fix a mistake, add a new transaction or a new count.
 6. The ingredient must exist and not be soft-deleted.
+
+### Proof image (IN, OUT and COUNT)
+
+1. `image` is optional on every item. It is a photo of the proof, e.g. the delivery bill or the received goods for `IN`, or the spoiled goods for `OUT`. It is suggested for `purchase` and `spoiled` but never required.
+2. The value must be a URL returned by `POST /api/uploads` with `purpose: "transaction"`, the file must exist, and no other record may use it. The same URL twice in one request is not allowed. See [uploads.md](uploads.md).
+3. `image` is validated together with the other fields before any row is saved. One bad `image` fails the whole request (`items[<index>].image`). Files uploaded for a failed request stay on disk (no cleanup in v1).
+4. `image` is saved only when the row is created. Because `stock_transactions` is append-only, it cannot be added, changed or removed later, and the file is never deleted, even if the ingredient is soft-deleted. To fix a wrong photo, add a new transaction or a new count with the right photo.
+5. Rows written by the server (the `deleted` `OUT` row and the initial `IN` row of a new ingredient) have `image: null`.
 
 ### IN / OUT
 
@@ -121,6 +138,7 @@ Every result item has the same fields for all 3 types:
 | `quantity_before`, `quantity_after` | Stock before and after |
 | `difference` | `quantity_after - quantity_before`, signed |
 | `reason`, `note` | As sent (`note` is `null` if empty) |
+| `image` | Proof photo path, e.g. `/uploads/transactions/<uuid>.jpg`, or `null`. It is a path on the backend server, not under `/api` |
 | `status` | Ingredient stock status after the change (conventions §5) |
 | `created_at` | ISO 8601 UTC |
 
@@ -148,6 +166,7 @@ Every result item has the same fields for all 3 types:
       "difference": 10,
       "reason": "purchase",
       "note": "Delivery from Supplier A",
+      "image": "/uploads/transactions/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg",
       "status": "in_stock",
       "created_at": "2026-12-19T08:30:00.000Z"
     },
@@ -164,6 +183,7 @@ Every result item has the same fields for all 3 types:
       "difference": 2,
       "reason": "purchase",
       "note": null,
+      "image": null,
       "status": "in_stock",
       "created_at": "2026-12-19T08:30:00.000Z"
     }
@@ -178,6 +198,16 @@ Error example (invalid reason for `IN`) → `400`
   "success": false,
   "message": "Validation failed",
   "errors": [{ "field": "items[0].reason", "message": "Invalid reason for this type" }]
+}
+```
+
+Error example (invalid proof image, nothing saved) → `400`
+
+```json
+{
+  "success": false,
+  "message": "Validation failed",
+  "errors": [{ "field": "items[1].image", "message": "Invalid image" }]
 }
 ```
 
@@ -203,6 +233,7 @@ Error example (invalid reason for `IN`) → `400`
       "difference": -4,
       "reason": "usage",
       "note": null,
+      "image": null,
       "status": "low_stock",
       "created_at": "2026-12-19T18:00:00.000Z"
     },
@@ -219,6 +250,7 @@ Error example (invalid reason for `IN`) → `400`
       "difference": -1.8,
       "reason": "spoiled",
       "note": "Expired",
+      "image": "/uploads/transactions/7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.jpg",
       "status": "out_of_stock",
       "created_at": "2026-12-19T18:00:00.000Z"
     }
@@ -258,6 +290,7 @@ Error example (OUT more than stock, nothing saved) → `400`
       "difference": -0.5,
       "reason": "daily_count",
       "note": null,
+      "image": null,
       "status": "in_stock",
       "created_at": "2026-12-19T21:30:00.000Z"
     },
@@ -274,6 +307,7 @@ Error example (OUT more than stock, nothing saved) → `400`
       "difference": 0,
       "reason": "daily_count",
       "note": null,
+      "image": null,
       "status": "low_stock",
       "created_at": "2026-12-19T21:30:00.000Z"
     }
@@ -302,6 +336,7 @@ Error example (same ingredient twice) → `400`
 | `items[].counted_quantity` | COUNT: required, number `>= 0`, max 2 decimals | Counted quantity must be 0 or greater |
 | `items[].reason` | Required for IN/OUT, must match the type (see Reasons). `deleted` is not allowed | Invalid reason for this type |
 | `items[].note` | Optional, max 255 characters. Required when `reason` is `other` | Note is required when reason is other |
+| `items[].image` | Optional. `null`, or a URL from `POST /api/uploads` with `purpose: "transaction"`, file exists, not used by another record, not repeated in the request | Invalid image / Image is already in use |
 | `ingredient_id` (query) | Integer | Ingredient id must be an integer |
 | `type` (query) | `IN`, `OUT` or `COUNT` | Type must be IN, OUT or COUNT |
 | `reason` (query) | One of the reason codes in Reasons | Invalid reason |
@@ -321,7 +356,9 @@ Errors use `400` with `errors[]`, e.g. `{ "field": "items[1].quantity", "message
 - Old single-record body (`{ ingredient_id, quantity, ... }` without `items`) → `400`.
 - Client sends `quantity_before`, `quantity_after` or `user_id` → ignored.
 - Client sends `reason: deleted` → `400` `Invalid reason for this type`.
-- Ingredient with stock is deleted → one `OUT` row with `reason: deleted`, `quantity_after` 0 (see Delete).
+- `image` is an external URL, has a path like `../`, is a file that does not exist, or comes from another purpose (e.g. an ingredient image) → `400` `Invalid image` on `items[<index>].image`. Nothing is saved.
+- `image` is already used by another record, or two items in one request use the same `image` → `400` `Image is already in use`.
+- One item has a valid `image` and another has none → both rows are saved; the second has `image: null`.- Ingredient with stock is deleted → one `OUT` row with `reason: deleted`, `quantity_after` 0 (see Delete).
 - New ingredient created with `quantity > 0` (conventions §7) → initial `IN` row with `reason: purchase`, `quantity_before: 0`, `quantity_after: quantity` (single row, created by the ingredient service).
 - `from` / `to` filters on history are inclusive (conventions §4). `from` after `to`, a bad date, or an unknown `sort` / `order` value → `400`.
 
@@ -357,6 +394,16 @@ Delete:
 - `POST /api/stock-transactions` with `reason: deleted` → `400`.
 - Restore the ingredient → no new row, quantity still 0.
 
+Proof image:
+- Upload a photo with `purpose: transaction`, then `IN` with its `url` → `201`, the result and `GET /api/stock-transactions` return `image`, and the file opens.
+- `OUT` with 2 items, only the first has `image` → 2 rows; the second has `image: null`.
+- `COUNT` with `image` → saved and returned in the same way.
+- `image` is an external link, a `../` path, a missing file, or an ingredient or category `url` → `400` with `items[<index>].image`. Nothing is saved.
+- Second item has an invalid `image` while the first is valid → `400`, the first row is rolled back.
+- Same `url` on two items, or a `url` already saved on another record → `400`, `Image is already in use`.
+- Soft-delete the ingredient → the history still returns the `image` and the file is still served.
+- Rows from ingredient creation (initial `IN`) and from deleting an ingredient (`deleted` `OUT`) have `image: null`.
+
 History query:
 - No params → newest first, page 1, 10 rows, all 3 types.
 - `?ingredient_id=3` → only rows of ingredient 3. `?type=COUNT` → only `COUNT` rows. Both together → rows matching both.
@@ -375,3 +422,4 @@ History query:
 - The invalid-filter, invalid-date-range and unauthorized requests do not depend on fixture contents. The unknown-ingredient requests use the next generated ID after setup, so run them after `01 - Create Test Ingredient`.
 - `16 - Clean Up Test Ingredient` soft-deletes the zero-stock test ingredient at the end. Stock history is append-only, so the transaction rows remain in the local database; use a local test database if you want to discard them later.
 - The folder no longer assumes fixed category IDs or requires pre-existing transaction rows. It still requires an active category and a working login account.
+- Proof image requests: first run `POST /api/uploads` (multipart, `purpose` = `transaction`, a small JPG in the Bruno collection folder) and store the returned `url` in a variable. Then run one `IN` request with `image` set to it, and one request with an invalid `image` that returns `400`. Upload a new file for each run, because a `url` can be used only once.
