@@ -1,7 +1,7 @@
 info:
   name: update profile - optional phone omitted
   type: http
-  seq: 5
+  seq: 6
 
 http:
   method: PUT
@@ -25,12 +25,17 @@ runtime:
       code: |-
         const body = res.getBody();
 
-        test("Omitting optional phone succeeds with phone set to null", function () {
+        test("Omitting phone clears phone to null while omitting image keeps current image", function () {
           expect(res.getStatus()).to.equal(200);
           expect(body.success).to.equal(true);
           expect(body.data.name).to.equal("Owner");
           expect(body.data.phone).to.equal(null);
           expect(body.data).to.not.have.property("password");
+
+          const savedImage = bru.getVar("savedProfileImage");
+          if (savedImage) {
+            expect(body.data.image).to.equal(savedImage);
+          }
         });
 
 settings:
@@ -39,3 +44,10 @@ settings:
   followRedirects: true
   maxRedirects: 5
   forwardAuthorizationHeader: true
+
+docs: |-
+  ### Update Profile - Omit Optional Phone & Image
+
+  Verifies the difference between `phone` and `image` on `PUT /api/auth/me`:
+  - Omitting `phone` sets `phone` to `null`.
+  - Omitting `image` keeps the existing `image` unchanged.
