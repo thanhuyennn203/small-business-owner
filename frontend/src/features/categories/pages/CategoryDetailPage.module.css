@@ -50,6 +50,7 @@
   flex: 1 1 20rem;
   flex-direction: column;
   gap: 0.625rem;
+  align-self: center;
   min-width: 0;
 }
 
@@ -130,7 +131,7 @@
 }
 
 .deleteButton {
-  border-color: #f0c6c5;
+  border-color: var(--color-btn-delete-border);
   color: var(--color-accent);
 }
 
