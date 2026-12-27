@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '../../constants/routes';
 import { useAuth } from '../../hooks/useAuth';
 import { useBreadcrumbLabel } from '../../hooks/useBreadcrumb';
+import { getUserInitials, resolveUploadUrl } from '../../utils/profileHelpers';
 import styles from './TopNavigation.module.css';
 
 const PAGE_TITLES = {
@@ -12,6 +13,7 @@ const PAGE_TITLES = {
   [ROUTES.INVENTORY]: 'Inventory',
   [ROUTES.CATEGORIES]: 'Categories',
   [ROUTES.HISTORY]: 'Stock History',
+  [ROUTES.PROFILE]: 'Profile Settings',
 };
 
 const PROFILE_SETTINGS_MENU_KEY = 'profile-settings';
@@ -39,6 +41,12 @@ export function TopNavigation() {
 
   const handleMenuClick = useCallback(
     ({ key }) => {
+      if (key === PROFILE_SETTINGS_MENU_KEY) {
+        setIsMenuOpen(false);
+        navigate(ROUTES.PROFILE);
+        return;
+      }
+
       if (key === LOGOUT_MENU_KEY) {
         setIsMenuOpen(false);
         logout();
@@ -68,8 +76,6 @@ export function TopNavigation() {
         key: PROFILE_SETTINGS_MENU_KEY,
         icon: <UserOutlined aria-hidden="true" />,
         label: 'Profile settings',
-        disabled: true,
-        title: 'Coming soon',
         className: styles['menu-item'],
       },
       {
@@ -84,6 +90,8 @@ export function TopNavigation() {
   );
 
   const profileAriaLabel = user?.name ? `Account menu for ${user.name}` : 'Account menu';
+  const userInitials = getUserInitials(user?.name);
+  const avatarSrc = resolveUploadUrl(user?.image);
 
   return (
     <Layout.Header className={styles['top-navigation']}>
@@ -119,7 +127,14 @@ export function TopNavigation() {
             aria-haspopup="menu"
             aria-expanded={isMenuOpen}
           >
-            <Avatar className={styles['avatar']} size={38} icon={<UserOutlined />} />
+            <Avatar
+              className={styles['avatar']}
+              size={38}
+              src={avatarSrc || undefined}
+              icon={!avatarSrc && !userInitials ? <UserOutlined /> : undefined}
+            >
+              {userInitials || null}
+            </Avatar>
           </button>
         </Dropdown>
       </div>

@@ -1,4 +1,5 @@
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PHONE_REGEX = /^0\d{9}$/;
 export const MAX_NAME_LENGTH = 100;
 export const MAX_EMAIL_LENGTH = 255;
 export const MIN_PASSWORD_LENGTH = 8;
