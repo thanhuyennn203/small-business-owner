@@ -11,6 +11,7 @@ import { CategoryDetailPage } from '../features/categories/pages/CategoryDetailP
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
 import { InventoryPage } from '../features/inventory/pages/InventoryPage';
 import { NotFoundPage } from '../features/not-found/pages/NotFoundPage';
+import { ProfilePage } from '../features/profile/pages/ProfilePage';
 import { StockHistoryPage } from '../features/stock-history/pages/StockHistoryPage';
 import { useAuth } from '../hooks/useAuth';
 import { setUnauthorizedHandler } from '../services/apiClient';
@@ -77,6 +78,7 @@ export function AppRoutes() {
           <Route path={ROUTES.CATEGORIES} element={<CategoriesPage />} />
           <Route path={ROUTES.CATEGORY_DETAIL} element={<CategoryDetailPage />} />
           <Route path={ROUTES.HISTORY} element={<StockHistoryPage />} />
+          <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

@@ -1,5 +1,9 @@
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
+import { normalizePhone } from '../utils/profileHelpers';
 import apiClient from './apiClient';
+import { changeMockPassword, getMockProfile, updateMockProfile } from './mock/profileMock';
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 /**
  * POST /api/auth/register
@@ -47,5 +51,68 @@ export async function login({ email, password }) {
     success: true,
     message: payload?.message || 'Login successful',
     data: payload?.data ?? null,
+  };
+}
+
+function normalizeProfile(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    id: raw.id,
+    name: raw.name ?? '',
+    email: raw.email ?? '',
+    phone: raw.phone ?? null,
+    image: raw.image ?? null,
+    created_at: raw.created_at ?? null,
+  };
+}
+
+/**
+ * GET /api/auth/me
+ * Response (200): { success, message, data: { id, name, email, phone, image, created_at } }
+ */
+export async function getProfile() {
+  const payload = USE_MOCK ? await getMockProfile() : await apiClient.get(API_ENDPOINTS.AUTH_ME);
+  return normalizeProfile(payload?.data);
+}
+
+/**
+ * PUT /api/auth/me
+ * Request body: { name, phone } (email and other read-only fields are never sent)
+ */
+export async function updateProfile({ name, phone }) {
+  const body = {
+    name: typeof name === 'string' ? name.trim() : '',
+    phone: normalizePhone(phone),
+  };
+
+  const payload = USE_MOCK
+    ? await updateMockProfile(body)
+    : await apiClient.put(API_ENDPOINTS.AUTH_ME, body);
+
+  return {
+    success: true,
+    message: payload?.message || 'Profile updated successfully',
+    data: normalizeProfile(payload?.data),
+  };
+}
+
+/**
+ * PATCH /api/auth/me/password
+ * Request body: { current_password, new_password } (never send confirm_password)
+ */
+export async function changePassword({ currentPassword, newPassword }) {
+  const body = {
+    current_password: currentPassword,
+    new_password: newPassword,
+  };
+
+  const payload = USE_MOCK
+    ? await changeMockPassword(body)
+    : await apiClient.patch(API_ENDPOINTS.AUTH_ME_PASSWORD, body);
+
+  return {
+    success: true,
+    message: payload?.message || 'Password changed successfully',
+    data: null,
   };
 }

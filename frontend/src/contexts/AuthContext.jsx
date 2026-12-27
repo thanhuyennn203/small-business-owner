@@ -5,6 +5,7 @@ import {
   getStoredToken,
   getStoredUser,
   saveAuthSession,
+  updateStoredUser,
 } from '../utils/authStorage';
 
 export function AuthProvider({ children }) {
@@ -20,6 +21,14 @@ export function AuthProvider({ children }) {
     []
   );
 
+  const updateUser = useCallback((nextUser) => {
+    setUser((prevUser) => {
+      const merged = nextUser ? { ...(prevUser || {}), ...nextUser } : null;
+      updateStoredUser(merged);
+      return merged;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     clearAuthSession();
     setToken(null);
@@ -32,9 +41,10 @@ export function AuthProvider({ children }) {
       token,
       isAuthenticated: Boolean(token),
       loginSession,
+      updateUser,
       logout,
     }),
-    [user, token, loginSession, logout]
+    [user, token, loginSession, updateUser, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
