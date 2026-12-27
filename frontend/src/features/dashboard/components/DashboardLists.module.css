@@ -106,7 +106,16 @@
   white-space: nowrap;
 }
 
+.actionHeader {
+  position: sticky;
+  right: 0;
+  background: var(--color-table-head);
+}
+
 .actionCell {
+  position: sticky;
+  right: 0;
+  background: var(--color-bg-card);
   text-align: right;
   white-space: nowrap;
 }
@@ -217,12 +226,25 @@
 }
 
 .activityHeading {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
   color: var(--color-text-default);
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.35;
+}
+
+.activityName {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.activityQuantity {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 
@@ -266,6 +288,17 @@
 @media (max-width: 640px) {
   .card {
     padding: 16px;
+  }
+
+  .priorityTable thead th,
+  .priorityTable tbody td {
+    padding: 9px 8px;
+    font-size: 12.5px;
+  }
+
+  .actionHeader,
+  .actionCell {
+    box-shadow: -4px 0 6px -4px var(--color-shadow);
   }
 
   .activityRow {

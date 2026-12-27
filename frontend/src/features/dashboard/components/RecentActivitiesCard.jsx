@@ -1,7 +1,5 @@
 import { Link } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
-import { ErrorState } from '../../../components/common/ErrorState';
-import { PageLoader } from '../../../components/common/PageLoader';
 import { ROUTES } from '../../../constants/routes';
 import { TRANSACTION_TYPES } from '../../../constants/stockTransaction';
 import { formatActivitySubtitle, formatActivityTime } from '../../../utils/dashboardHelpers';
@@ -11,27 +9,12 @@ import styles from './DashboardLists.module.css';
 
 const MAX_RECENT_ACTIVITIES = 6;
 
-export function RecentActivitiesCard({
-  activities = [],
-  isLoading = false,
-  error = null,
-  onRetry,
-}) {
+export function RecentActivitiesCard({ activities = [] }) {
   const visibleActivities = Array.isArray(activities)
     ? activities.slice(0, MAX_RECENT_ACTIVITIES)
     : [];
 
   const renderBody = () => {
-    if (isLoading) {
-      return <PageLoader />;
-    }
-
-    if (error) {
-      return (
-        <ErrorState title="Failed to load recent activities" error={error} onRetry={onRetry} />
-      );
-    }
-
     if (visibleActivities.length === 0) {
       return <EmptyState description="No stock activity yet." />;
     }
@@ -50,7 +33,12 @@ export function RecentActivitiesCard({
 
               <div className={styles.activityContent}>
                 <span className={styles.activityHeading}>
-                  {item.ingredient_name} · {formatQuantity(item.quantity, item.unit)}
+                  <span className={styles.activityName} title={item.ingredient_name}>
+                    {item.ingredient_name}
+                  </span>
+                  <span className={styles.activityQuantity}>
+                    · {formatQuantity(item.quantity, item.unit)}
+                  </span>
                 </span>
                 <span className={styles.activitySubtitle}>{subtitle}</span>
               </div>
