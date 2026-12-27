@@ -67,7 +67,11 @@ Successful response (`200`):
 Request (`PUT /api/auth/me`):
 
 ```json
-{ "name": "Coffee Owner", "phone": "0901 234 567" }
+{
+  "name": "Coffee Owner",
+  "phone": "0901 234 567",
+  "image": "/uploads/users/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg"
+}
 ```
 
 Successful response (`200`):
@@ -81,7 +85,7 @@ Successful response (`200`):
     "name": "Coffee Owner",
     "email": "owner@example.com",
     "phone": "0901234567",
-    "image": null,
+    "image": "/uploads/users/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg",
     "created_at": "2026-12-20T14:56:33.000Z"
   }
 }
@@ -171,6 +175,7 @@ Validation failures return `400`, `message: "Validation failed"` (or `"Current p
 - Register success does not authenticate the user; send them to the login page.
 - `PUT /api/auth/me` with `{ "name": "  Owner  ", "phone": "0901 234 567", "email": "other@example.com" }` saves `name: "Owner"`, `phone: "0901234567"`, and leaves `email` unchanged.
 - `PUT /api/auth/me` without `phone` (or with `phone: ""` / `phone: null`) clears `phone` to `null`.
+- `PUT /api/auth/me` without `image` preserves the current `image`; sending `image: null` clears `image` to `null`; sending a blank, non-string, or over-255-character `image` returns `400` with an `image` field error.
 - `PUT /api/auth/me` with non-string `phone`, hyphens (`090-123-4567`), `+84` prefix, non-zero leading digit (`8490123456`), or length != 10 returns `400` with a `phone` field error.
 - `PATCH /api/auth/me/password` with `new_password === current_password` returns `400` with a `new_password` field error before touching the database.
 - `PATCH /api/auth/me/password` with wrong `current_password` returns `400` (with `errors: [{ field: "current_password", ... }]`), not `401`.
@@ -187,6 +192,7 @@ Validation failures return `400`, `message: "Validation failed"` (or `"Current p
 - Login with missing email or password; confirm `400` field errors.
 - `GET /api/auth/me` returns `200` with `{ id, name, email, phone, image, created_at }` and no `password`.
 - `PUT /api/auth/me` trims `name`, strips spaces from `phone`, ignores `email` in the body, and allows clearing `phone` to `null`.
+- `PUT /api/auth/me` saves a valid `image` URL, preserves the existing `image` when `image` is omitted, clears `image` when `image: null` is sent, and returns `400` on invalid `image`.
 - `PUT /api/auth/me` rejects blank/over-100 `name` and invalid `phone` formats with `400` and field errors.
 - `PATCH /api/auth/me/password` rejects missing fields, `new_password` < 8 or > 72 bytes, `new_password === current_password`, and wrong `current_password` with `400` and field errors.
 - `PATCH /api/auth/me/password` with valid input returns `200` and `data: null`; subsequent login fails (`401`) with the old password and succeeds (`200`) with the new password.
