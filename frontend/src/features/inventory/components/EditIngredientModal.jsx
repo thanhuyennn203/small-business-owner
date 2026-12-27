@@ -1,5 +1,6 @@
 import { Alert, AutoComplete, Button, Form, Input, InputNumber, Modal, Select } from 'antd';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { ImageUpload } from '../../uploads/components/ImageUpload';
 import { UNIT_OPTIONS } from '../../../constants/units';
 import styles from './EditIngredientModal.module.css';
 
@@ -26,9 +27,11 @@ export function EditIngredientModal({
   onCancel,
   onFinish,
 }) {
+  const [isUploading, setIsUploading] = useState(false);
+
   useEffect(() => {
     if (!open || !ingredient) return;
-
+    
     form.resetFields();
     form.setFieldsValue({
       name: ingredient.name,
@@ -36,6 +39,7 @@ export function EditIngredientModal({
       quantity: Number(ingredient.quantity),
       unit: ingredient.unit,
       minimum_stock: Number(ingredient.minimum_stock),
+      image: ingredient.image ?? null,
     });
   }, [open, ingredient, form]);
 
@@ -54,6 +58,9 @@ export function EditIngredientModal({
       open={open}
       forceRender
       onCancel={onCancel}
+       afterOpenChange={(isOpen) => {              
+        if (!isOpen) setIsUploading(false);    
+      }}
       width="min(28rem, calc(100vw - 2rem))"
       footer={[
         <Button key="cancel" onClick={onCancel} disabled={isSubmitting}>
@@ -65,6 +72,7 @@ export function EditIngredientModal({
           htmlType="submit"
           form="edit-ingredient-form"
           loading={isSubmitting}
+          disabled={isUploading}
         >
           Save changes
         </Button>,
@@ -178,6 +186,15 @@ export function EditIngredientModal({
             <InputNumber className={styles.fullWidth} step={1} />
           </Form.Item>
         </div>
+
+        <Form.Item name="image" label="Image"> 
+          <ImageUpload                           
+            purpose="ingredient"
+            label="ingredient image"
+            onUploadingChange={setIsUploading}
+          />
+        </Form.Item>
+
         <p className={styles.note}>
           Quantity is locked when editing. Use Update stock so the history stays accurate.
         </p>

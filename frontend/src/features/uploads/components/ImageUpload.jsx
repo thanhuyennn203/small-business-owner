@@ -1,4 +1,4 @@
-import { LoadingOutlined, UploadOutlined } from '@ant-design/icons';
+import { CloseOutlined, LoadingOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { useState } from 'react';
 import { uploadImage } from '../../../services/uploadService';
@@ -26,6 +26,8 @@ export function ImageUpload({
   maxSizeMb = 2,
   label = 'image',
   onUploadingChange,
+  onErrorChange,  
+  variant = 'default', 
 }) {
   const [fileInfo, setFileInfo] = useState(null);
   const [error, setError] = useState('');
@@ -36,6 +38,11 @@ export function ImageUpload({
     onUploadingChange?.(next);
   };
 
+    const showError = (message) => {   
+    setError(message);
+    onErrorChange?.(message);
+  };
+
   const handleFile = async (event) => {
     const file = event.target.files?.[0];
     // Clear the input so choosing the same file again still triggers a change
@@ -43,15 +50,15 @@ export function ImageUpload({
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setError('Only JPG, PNG or WebP images are allowed.');
+      showError('Only JPG, PNG or WebP images are allowed.');
       return;
     }
     if (file.size > maxSizeMb * MB) {
-      setError(`Image must be ${maxSizeMb} MB or smaller.`);
+      showError(`Image must be ${maxSizeMb} MB or smaller.`);
       return;
     }
 
-    setError('');
+    showError('');
     setUploading(true);
     try {
       const url = await uploadImage(file, purpose);
@@ -60,7 +67,7 @@ export function ImageUpload({
     } catch (uploadError) {
       // Keep the previous image; only show what went wrong
       const fileError = uploadError.errors?.find(({ field }) => field === 'file');
-      setError(fileError?.message || uploadError.message);
+      showError(fileError?.message || uploadError.message);
     } finally {
       setUploading(false);
     }
@@ -68,7 +75,7 @@ export function ImageUpload({
 
   const handleRemove = () => {
     setFileInfo(null);
-    setError('');
+    showError('');
     onChange?.(null);
   };
 
@@ -81,6 +88,36 @@ export function ImageUpload({
       onChange={handleFile}
     />
   );
+
+    if (variant === 'compact') {                                                   
+    return (
+      <div className={styles.compact}>
+        <label
+          className={`${styles.picker} ${styles.tile} ${error ? styles.tileError : ''}`}
+          title={value ? `Replace ${label}` : `Add ${label}`}
+        >
+          {isUploading ? (
+            <LoadingOutlined />
+          ) : value ? (
+            <img className={styles.tileImage} src={getImageUrl(value)} alt="" />
+          ) : (
+            <PictureOutlined />
+          )}
+          {fileInput}
+        </label>
+        {value && !isUploading && (
+          <button
+            type="button"
+            className={styles.tileRemove}
+            aria-label={`Remove ${label}`}
+            onClick={handleRemove}
+          >
+            <CloseOutlined />
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.field}>

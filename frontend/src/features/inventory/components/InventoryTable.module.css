@@ -129,10 +129,17 @@
   font-weight: 400;
 }
 
-.ingredientCell {
+.code {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ingredientWithThumb {
   display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
+  align-items: center;
+  gap: 0.625rem;
 }
 
 .ingredientName {

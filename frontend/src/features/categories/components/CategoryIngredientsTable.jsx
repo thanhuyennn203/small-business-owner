@@ -1,6 +1,7 @@
 import { DeleteOutlined } from '@ant-design/icons';
 import { Button, Pagination, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
+import { Thumbnail } from '../../../components/common/Thumbnail';
 import { STOCK_STATUS } from '../../../constants/stockStatus';
 import { formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
 import styles from './CategoryIngredientsTable.module.css';
@@ -21,7 +22,12 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
       title: 'Ingredient',
       dataIndex: 'name',
       key: 'name',
-      render: (name) => <span className={styles.name}>{name}</span>,
+      render: (name, item) => (
+        <span className={styles.nameWithThumb}>
+          <Thumbnail src={item.image} size={28} />
+          <span className={styles.name}>{name}</span>
+        </span>
+      ),
     },
     {
       title: 'Quantity',

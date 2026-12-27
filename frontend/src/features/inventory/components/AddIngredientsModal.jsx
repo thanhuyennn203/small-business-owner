@@ -10,14 +10,16 @@ import {
   Select,
   Typography,
 } from 'antd';
+import { useState } from 'react';
 import { UNIT_OPTIONS } from '../../../constants/units';
+import { ImageUpload } from '../../uploads/components/ImageUpload';
 import styles from './AddIngredientsModal.module.css';
 
 const NAME_MAX_LENGTH = 150;
 
 function isBlankIngredientRow(form, index) {
   const row = form.getFieldValue(['ingredients', index]) || {};
-  return ['name', 'category_id', 'quantity', 'unit'].every((key) => {
+  return ['name', 'category_id', 'quantity', 'unit', 'image'].every((key) => {
     const value = row[key];
     return value === undefined || value === null || String(value).trim() === '';
   });
@@ -39,12 +41,38 @@ export function AddIngredientsModal({
     label: category.name,
   }));
 
+  const [uploadingRows, setUploadingRows] = useState(() => new Set());
+  const [photoErrors, setPhotoErrors] = useState({});
+  const setRowUploading = (rowKey, isUploading) => {
+    setUploadingRows((current) => {
+      const next = new Set(current);
+      if (isUploading) next.add(rowKey);
+      else next.delete(rowKey);
+      return next;
+    });
+  };
+
+  const setRowPhotoError = (rowKey, message) => {
+    setPhotoErrors((current) => ({ ...current, [rowKey]: message }));
+  };
+
+  const clearRow = (rowKey) => {
+    setRowUploading(rowKey, false);
+    setRowPhotoError(rowKey, '');
+  };
+
   return (
     <Modal
       className={styles.modal}
       title="Add ingredients"
       open={open}
       onCancel={onCancel}
+      afterOpenChange={(isOpen) => {
+        if (!isOpen) {
+          setUploadingRows(new Set());
+          setPhotoErrors({});
+        }
+      }}
       width="min(64rem, calc(100vw - 2rem))"
       footer={[
         <Button key="cancel" onClick={onCancel} disabled={isSubmitting}>
@@ -56,6 +84,7 @@ export function AddIngredientsModal({
           htmlType="submit"
           form="add-ingredients-form"
           loading={isSubmitting}
+          disabled={uploadingRows.size > 0}
         >
           {ingredientCount > 0
             ? `Add ${ingredientCount} ${ingredientCount === 1 ? 'ingredient' : 'ingredients'}`
@@ -64,7 +93,7 @@ export function AddIngredientsModal({
       ]}
     >
       <Typography.Paragraph type="secondary" className={styles.instructions}>
-        Add one or many at once.
+        Add one or many at once. Photos: JPG, PNG or WebP, up to 2 MB.
       </Typography.Paragraph>
 
       {error && <Alert className={styles.error} type="error" showIcon title={error} role="alert" />}
@@ -83,6 +112,7 @@ export function AddIngredientsModal({
                 <div className={styles.rowsGrid}>
                   <div className={styles.headerRow}>
                     <span className={styles.rowHeader}>#</span>
+                    <span className={styles.rowHeader}>Photo</span>
                     <span className={styles.rowHeader}>
                       Name <span>*</span>
                     </span>
@@ -104,6 +134,17 @@ export function AddIngredientsModal({
                   {fields.map((field, index) => (
                     <div className={styles.dataRow} key={field.key}>
                       <span className={styles.rowNumber}>{index + 1}</span>
+                      <Form.Item className={styles.cell} name={[field.name, 'image']}>
+                        <ImageUpload
+                          variant="compact"
+                          purpose="ingredient"
+                          label={`photo for ingredient ${index + 1}`}
+                          onUploadingChange={(isUploading) =>
+                            setRowUploading(field.key, isUploading)
+                          }
+                          onErrorChange={(message) => setRowPhotoError(field.key, message)}
+                        />
+                      </Form.Item>
                       <Form.Item
                         className={styles.cell}
                         name={[field.name, 'name']}
@@ -255,8 +296,16 @@ export function AddIngredientsModal({
                         type="text"
                         danger
                         disabled={fields.length === 1}
-                        onClick={() => remove(field.name)}
+                        onClick={() => {
+                          clearRow(field.key);
+                          remove(field.name);
+                        }}
                       />
+                      {photoErrors[field.key] && (
+                        <span className={styles.photoError} role="alert">
+                          Photo: {photoErrors[field.key]}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>
