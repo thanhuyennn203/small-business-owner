@@ -101,6 +101,7 @@ export function InventoryPage() {
       quantity: Number(row.quantity),
       unit: row.unit.trim(),
       minimum_stock: row.minimum_stock ?? 0,
+      ...(row.image ? { image: row.image } : {}),
     }));
     if (rows.length === 0) {
       setSubmitError('Enter at least one ingredient before saving.');
@@ -164,24 +165,24 @@ export function InventoryPage() {
     if (!editingIngredient) return;
     setIsEditing(true);
     setEditError(null);
-     try {
-      const payload = {                                   
+    try {
+      const payload = {
         name: values.name.trim(),
         category_id: values.category_id,
         unit: values.unit.trim(),
         minimum_stock: Number(values.minimum_stock),
       };
-      const image = values.image ?? null;                 
-      if (image !== (editingIngredient.image ?? null)) {  
+      const image = values.image ?? null;
+      if (image !== (editingIngredient.image ?? null)) {
         payload.image = image;
       }
-      const result = await updateIngredient(editingIngredient.id, payload); 
+      const result = await updateIngredient(editingIngredient.id, payload);
       setEditingIngredient(null);
       editForm.resetFields();
       refetch();
       message.success(result?.message || 'Ingredient updated');
     } catch (requestError) {
-      const validFields = new Set(['name', 'category_id', 'unit', 'minimum_stock','image']);
+      const validFields = new Set(['name', 'category_id', 'unit', 'minimum_stock', 'image']);
       const fieldErrors = (requestError?.errors || [])
         .filter((item) => validFields.has(item.field))
         .map((item) => ({ name: item.field, errors: [item.message] }));

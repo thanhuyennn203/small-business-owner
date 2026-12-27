@@ -15,13 +15,13 @@
 }
 
 .rowsGrid {
-  --ingredient-columns: 1.5rem minmax(10rem, 1.8fr) minmax(8.5rem, 1.35fr) minmax(5rem, 0.65fr)
+  --ingredient-columns: 1.5rem 3.5rem minmax(10rem, 1.8fr) minmax(8.5rem, 1.35fr) minmax(5rem, 0.65fr)
     minmax(6rem, 0.8fr) minmax(5.5rem, 0.8fr) 1.75rem;
 
   display: grid;
   grid-template-columns: var(--ingredient-columns);
   align-items: center;
-  min-width: 46rem;
+  min-width: 50rem;
   column-gap: 0.5rem;
   padding: 0 0.625rem 0.5rem;
   border: 1px solid var(--color-border);
@@ -75,6 +75,21 @@
 
 .amount {
   width: 100%;
+}
+
+.photoHeader {
+  text-align: center;
+}
+
+.photoCell {
+  justify-self: center;
+}
+
+.photoError {
+  grid-column: 3 / -1;
+  margin: -0.25rem 0 0.5rem;
+  color: var(--color-error);
+  font-size: 0.8125rem;
 }
 
 .footer {

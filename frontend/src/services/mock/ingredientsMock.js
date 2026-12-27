@@ -385,6 +385,7 @@ export async function createMockIngredients(rows) {
       isDeleted: false,
       createdAt,
       updatedAt: createdAt,
+      image: row.image,
     });
     categoriesById.get(categoryId).ingredient_count += 1;
     ingredients.push(ingredient);
