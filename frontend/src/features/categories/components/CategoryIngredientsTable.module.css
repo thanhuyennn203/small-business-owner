@@ -36,7 +36,7 @@
  */
 .table.compact :global(.ant-table-thead > tr > th) {
   padding: 0.625rem 0.875rem;
-  background: var(--color-bg-card);
+  background: var(--color-table-head-soft);
   font-size: 0.8125rem;
 }
 
@@ -93,7 +93,7 @@
 .deleteButton {
   width: 2rem;
   height: 2rem;
-  border-color: #f0c6c5;
+  border-color: var(--color-btn-delete-border);
   border-radius: 0.5rem;
   color: var(--color-accent);
 }

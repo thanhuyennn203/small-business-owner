@@ -1,4 +1,5 @@
 import * as ingredientService from '../services/ingredient.service.js';
+import * as ingredientImportService from '../services/ingredient-import.service.js';
 import { success } from '../utils/response.js';
 
 export const getIngredients = async (req, res, next) => {
@@ -46,6 +47,40 @@ export const createIngredientsBulk = async (req, res, next) => {
 
     return success(res, {
       data: ingredients,
+      status: 201,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+export const getIngredientImportTemplate = async (req, res, next) => {
+  try {
+    const buffer =
+      await ingredientImportService.createIngredientImportTemplate();
+
+    res.set({
+      'Content-Type':
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition':
+        'attachment; filename="ingredient-import-template.xlsx"',
+    });
+
+    return res.status(200).send(buffer);
+  } catch (error) {
+    next(error);
+  }
+};
+export const importIngredients = async (req, res, next) => {
+  try {
+    const ingredients =
+      await ingredientImportService.importIngredientsFromWorkbook(
+        req.file?.buffer,
+        req.user?.id,
+      );
+
+    return success(res, {
+      data: ingredients,
+      message: 'Ingredients imported',
       status: 201,
     });
   } catch (error) {

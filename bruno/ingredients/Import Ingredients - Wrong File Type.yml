@@ -1,0 +1,37 @@
+info:
+  name: Import Ingredients - Success
+  type: http
+  seq: 64
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ingredients/import"
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value: "{{ingredientImportFile}}"
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Imports ingredients from an XLSX workbook", function () {
+          expect(res.getStatus()).to.equal(201);
+          const body = res.getBody();
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Ingredients imported");
+          expect(body.data).to.be.an("array");
+          expect(body.data.length).to.be.greaterThan(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
