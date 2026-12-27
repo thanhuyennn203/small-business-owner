@@ -9,7 +9,7 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 | `POST` | `/api/auth/register` | Public | Create an account |
 | `POST` | `/api/auth/login` | Public | Verify credentials and issue a JWT |
 | `GET` | `/api/auth/me` | Bearer JWT | Get current authenticated user profile |
-| `PUT` | `/api/auth/me` | Bearer JWT | Update current user profile (`{ name, phone }`) |
+| `PUT` | `/api/auth/me` | Bearer JWT | Update current user profile (`{ name, phone?, image? }`) |
 | `PATCH` | `/api/auth/me/password` | Bearer JWT | Change current user password (`{ current_password, new_password }`) |
 
 ### Register
@@ -136,9 +136,10 @@ Wrong current password (`400`):
 9. Do not reveal whether an email exists during login. Unknown email and incorrect password both return `401` with `Invalid email or password`.
 10. Registration with an already-used email returns `409` and a field error for `email`.
 11. `GET /api/auth/me` returns `{ id, name, email, phone, image, created_at }` for the user identified by the JWT (`phone` and `image` are `null` if not set). It never returns `password`.
-12. `PUT /api/auth/me` updates only the user identified by the JWT (`req.user.id`). It performs a full update of `{ name, phone }`:
+12. `PUT /api/auth/me` updates only the user identified by the JWT (`req.user.id`):
     - `name` is trimmed before validation and saving.
     - `phone` is optional: omitting `phone`, sending `null`, or sending an empty/whitespace-only string sets `phone` to `NULL`; otherwise all whitespace is removed and the remaining string must be 10 digits starting with `0` (saved without spaces).
+    - `image` is optional: omitting `image` preserves the current photo, sending `null` clears it to `NULL`, and sending a non-empty string URL (max 255 characters) updates it.
     - `email` and any other fields in the request body are ignored.
 13. `PATCH /api/auth/me/password` requires both `current_password` and `new_password` (passwords are not trimmed):
     - If `current_password` does not match the user's stored hash, return `400` with a field error on `current_password` (never `401`, so the active session is not mistaken for an expired token).
@@ -156,6 +157,7 @@ Wrong current password (`400`):
 | `password` (login) | Required string | `Password is required` |
 | `name` (update profile) | Required string after trimming; 1–100 characters | `Name is required` / `Name must be at most 100 characters` |
 | `phone` (update profile) | Optional string or `null`; if non-empty after removing spaces, must match `/^0\d{9}$/` | `Phone must be 10 digits starting with 0` |
+| `image` (update profile) | Optional; `null` or non-empty string URL (max 255 characters) | `Invalid image` |
 | `current_password` (change password) | Required string; must match current stored password | `Current password is required` / `Current password is incorrect` |
 | `new_password` (change password) | Required string; 8–72 UTF-8 bytes; must differ from `current_password` | `New password is required` / `New password must be 8-72 characters` / `New password must differ from current password` |
 
@@ -192,4 +194,4 @@ Validation failures return `400`, `message: "Validation failed"` (or `"Current p
 
 ## Database migration
 
-For existing databases created before `phone` and `image` were added to `schema.sql`, apply `backend/db/migrations/005-add-user-phone.sql` to add the nullable `phone` (`VARCHAR(15)`) and `image` (`VARCHAR(255)`) columns to `users`.
+For existing databases created before `phone` and `image` were added to `schema.sql`, apply `backend/db/migrations/005-add-user-phone-and-image.sql` to add the nullable `phone` (`VARCHAR(15)`) and `image` (`VARCHAR(255)`) columns to `users`.
