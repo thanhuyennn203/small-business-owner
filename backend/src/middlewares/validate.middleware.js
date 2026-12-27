@@ -1,6 +1,7 @@
 import AppError from '../utils/AppError.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^0\d{9}$/;
 
 export const validateRegister = (req, res, next) => {
   const body = req.body ?? {};
@@ -150,5 +151,117 @@ export const validateCategoryQuery = (req, res, next) => {
     return next(new AppError('Validation failed', 400, errors));
   }
 
+  next();
+};
+
+export const validateUpdateProfile = (req, res, next) => {
+  const body =
+    req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : {};
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const rawPhone = body.phone;
+  const rawImage = body.image;
+  const errors = [];
+
+  if (!name || name.length > 100) {
+    errors.push({
+      field: 'name',
+      message: !name
+        ? 'Name is required'
+        : 'Name must be at most 100 characters',
+    });
+  }
+
+  let phone = null;
+  if (rawPhone !== undefined && rawPhone !== null) {
+    if (typeof rawPhone !== 'string') {
+      errors.push({
+        field: 'phone',
+        message: 'Phone must be 10 digits starting with 0',
+      });
+    } else {
+      const cleanedPhone = rawPhone.replace(/\s+/g, '');
+      if (cleanedPhone !== '' && !PHONE_REGEX.test(cleanedPhone)) {
+        errors.push({
+          field: 'phone',
+          message: 'Phone must be 10 digits starting with 0',
+        });
+      } else {
+        phone = cleanedPhone || null;
+      }
+    }
+  }
+
+  let image;
+  if (rawImage !== undefined) {
+    if (rawImage === null) {
+      image = null;
+    } else if (
+      typeof rawImage !== 'string' ||
+      !rawImage.trim() ||
+      rawImage.trim().length > 255
+    ) {
+      errors.push({
+        field: 'image',
+        message: 'Invalid image',
+      });
+    } else {
+      image = rawImage.trim();
+    }
+  }
+
+  if (errors.length > 0) {
+    return next(new AppError('Validation failed', 400, errors));
+  }
+
+  // Only keep allowed fields; omit `image` when undefined so current photo is preserved
+  req.body = image === undefined ? { name, phone } : { name, phone, image };
+  next();
+};
+
+export const validateChangePassword = (req, res, next) => {
+  const body =
+    req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+      ? req.body
+      : {};
+  const currentPassword =
+    typeof body.current_password === 'string' ? body.current_password : '';
+  const newPassword =
+    typeof body.new_password === 'string' ? body.new_password : '';
+  const errors = [];
+
+  if (!currentPassword) {
+    errors.push({
+      field: 'current_password',
+      message: 'Current password is required',
+    });
+  }
+
+  if (!newPassword) {
+    errors.push({
+      field: 'new_password',
+      message: 'New password is required',
+    });
+  } else if (newPassword.length < 8 || Buffer.byteLength(newPassword) > 72) {
+    errors.push({
+      field: 'new_password',
+      message: 'New password must be 8-72 characters',
+    });
+  } else if (currentPassword && newPassword === currentPassword) {
+    errors.push({
+      field: 'new_password',
+      message: 'New password must differ from current password',
+    });
+  }
+
+  if (errors.length > 0) {
+    return next(new AppError('Validation failed', 400, errors));
+  }
+
+  req.body = {
+    current_password: currentPassword,
+    new_password: newPassword,
+  };
   next();
 };

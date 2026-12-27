@@ -70,6 +70,22 @@ export function saveAuthSession({ token, user = null, remember = true }) {
   }
 }
 
+export function updateStoredUser(user) {
+  const hasLocalToken = Boolean(safeGetItem(window.localStorage, ACCESS_TOKEN_KEY));
+  const hasSessionToken = Boolean(safeGetItem(window.sessionStorage, ACCESS_TOKEN_KEY));
+  const targetStorage = hasLocalToken
+    ? window.localStorage
+    : hasSessionToken
+      ? window.sessionStorage
+      : window.localStorage;
+
+  if (user) {
+    safeSetItem(targetStorage, AUTH_USER_KEY, JSON.stringify(user));
+  } else {
+    safeRemoveItem(targetStorage, AUTH_USER_KEY);
+  }
+}
+
 export function clearAuthSession() {
   safeRemoveItem(window.localStorage, ACCESS_TOKEN_KEY);
   safeRemoveItem(window.localStorage, AUTH_USER_KEY);

@@ -1,0 +1,267 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1280px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.headingBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-coffee);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.cardsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  position: relative;
+  padding: 28px 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+}
+
+.cardBody {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 24px 36px;
+  align-items: start;
+}
+
+.leftColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--color-text-default);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cardHelper {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.avatarBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.profileAvatar {
+  color: var(--color-primary);
+  background: var(--color-surface-accent);
+  border: 1px solid var(--color-border-field);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.hiddenFileInput {
+  display: none;
+}
+
+.photoActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.photoButton {
+  min-height: 36px;
+  padding-inline: 16px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.photoRemoveButton {
+  color: var(--color-text-secondary);
+}
+
+.photoHint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.photoError {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.rightColumn {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 36px;
+}
+
+.passwordRightColumn {
+  padding-top: 32px;
+}
+
+.errorAlert {
+  border-radius: 10px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.formItem {
+  margin-bottom: 18px;
+}
+
+.form :global(.ant-form-item-row) {
+  align-items: flex-start;
+}
+
+.form :global(.ant-form-item-label) {
+  flex: 0 0 180px;
+  padding-top: 9px;
+  text-align: left;
+}
+
+.form :global(.ant-form-item-label > label) {
+  color: var(--color-text-default);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form :global(.ant-form-item-control) {
+  flex: 1;
+  min-width: 0;
+}
+
+.form :global(.ant-form-item-extra) {
+  margin-top: 6px;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+}
+
+.requiredMark {
+  margin-left: 4px;
+  color: var(--color-error);
+}
+
+.input {
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+.readOnlyInput {
+  background: var(--color-surface-page);
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+
+.readOnlyInput:hover,
+.readOnlyInput:focus {
+  background: var(--color-surface-page);
+  border-color: var(--color-border-field);
+  box-shadow: none;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.saveButton {
+  min-height: 40px;
+  padding-inline: 22px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.stateCard {
+  border-color: var(--color-border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 900px) {
+  .cardBody {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .rightColumn,
+  .passwordRightColumn {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 18px;
+  }
+
+  .form :global(.ant-form-item-row) {
+    flex-direction: column;
+  }
+
+  .form :global(.ant-form-item-label) {
+    flex: none;
+    padding-top: 0;
+    padding-bottom: 6px;
+  }
+
+  .actions {
+    justify-content: stretch;
+  }
+
+  .saveButton {
+    width: 100%;
+  }
+}
