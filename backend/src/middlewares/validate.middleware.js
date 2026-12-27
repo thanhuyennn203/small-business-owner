@@ -161,6 +161,7 @@ export const validateUpdateProfile = (req, res, next) => {
       : {};
   const name = typeof body.name === 'string' ? body.name.trim() : '';
   const rawPhone = body.phone;
+  const rawImage = body.image;
   const errors = [];
 
   if (!name || name.length > 100) {
@@ -192,12 +193,30 @@ export const validateUpdateProfile = (req, res, next) => {
     }
   }
 
+  let image;
+  if (rawImage !== undefined) {
+    if (rawImage === null) {
+      image = null;
+    } else if (
+      typeof rawImage !== 'string' ||
+      !rawImage.trim() ||
+      rawImage.trim().length > 255
+    ) {
+      errors.push({
+        field: 'image',
+        message: 'Invalid image',
+      });
+    } else {
+      image = rawImage.trim();
+    }
+  }
+
   if (errors.length > 0) {
     return next(new AppError('Validation failed', 400, errors));
   }
 
-  // Only keep name and phone; email and any extra fields are ignored
-  req.body = { name, phone };
+  // Only keep allowed fields; omit `image` when undefined so current photo is preserved
+  req.body = image === undefined ? { name, phone } : { name, phone, image };
   next();
 };
 

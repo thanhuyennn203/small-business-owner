@@ -110,12 +110,21 @@ export const getProfile = async (userId) => {
   return rows[0];
 };
 
-export const updateProfile = async (userId, { name, phone }) => {
-  await pool.query('UPDATE users SET name = ?, phone = ? WHERE id = ?', [
-    name,
-    phone,
-    userId,
-  ]);
+export const updateProfile = async (userId, { name, phone, image }) => {
+  if (image === undefined) {
+    await pool.query('UPDATE users SET name = ?, phone = ? WHERE id = ?', [
+      name,
+      phone,
+      userId,
+    ]);
+  } else {
+    // Validate image URL
+
+    await pool.query(
+      'UPDATE users SET name = ?, phone = ?, image = ? WHERE id = ?',
+      [name, phone, image, userId],
+    );
+  }
 
   return getProfile(userId);
 };
