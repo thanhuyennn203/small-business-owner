@@ -16,13 +16,14 @@ export async function getMockCategory(id) {
     : data
         .filter((ingredient) => ingredient.category_id === category.id)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map(({ id: ingredientId, code, name, quantity, unit, minimum_stock }) => ({
+        .map(({ id: ingredientId, code, name, quantity, unit, minimum_stock, image }) => ({
           id: ingredientId,
           code,
           name,
           quantity,
           unit,
           minimum_stock,
+          image,
         }));
 
   return {
