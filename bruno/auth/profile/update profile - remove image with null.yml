@@ -1,0 +1,53 @@
+info:
+  name: update profile - remove image with null
+  type: http
+  seq: 7
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/auth/me"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Owner",
+        "phone": null,
+        "image": null
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+          bru.setVar("savedProfileImage", null);
+        }
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("Sending image: null removes the current profile image", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.data.name).to.equal("Owner");
+          expect(body.data.phone).to.equal(null);
+          expect(body.data.image).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Update Profile - Remove Image (`image: null`)
+
+  Verifies sending `"image": null` clears the user's profile image back to `null`.
