@@ -109,7 +109,7 @@ Deleted ingredient rows retain their category name and deletion state. Stock tra
 - The Inventory, Categories, Stock History, and Restock list views have an `Export` button. Inventory and Categories export the currently selected Active or Deleted view. Stock History exports using its current ingredient, type, reason, date range, sort, and order filters. Restock exports all current stock alert items in stock alert order.
 - All screens use one shared button component and one shared download hook. Screen components call feature hooks; hooks call functions in `src/services/*`. Components do not call the API directly.
 - The button is disabled and shows a loading state while its file is being prepared, preventing duplicate clicks.
-- On success, download the file using the filename supplied by the server (for example, from `Content-Disposition`). The frontend does not construct or override the filename.
+- Call the export API with Axios `responseType: 'blob'`. On success, read the filename from `Content-Disposition` (exposed by CORS) and download the blob using that name; the frontend does not construct or override the filename.
 - On failure, show a clear message and leave the current screen and its data unchanged. This includes no data, row limit exceeded, and server errors.
 - When `VITE_USE_MOCK=true`, do not attempt the request. Show a clear `Export is not available in mock mode` message.
 - Keep the current search, filters, selected view, and pagination intact after either success or failure.
@@ -121,7 +121,7 @@ Deleted ingredient rows retain their category name and deletion state. Stock tra
 - Extract or reuse shared list query logic so list and export use identical filter predicates, validation, and ordering; export omits pagination only.
 - Preserve the existing ingredient and category list ordering; do not add sort parameters to those list or export endpoints. Stock transaction export reuses its list endpoint's existing sort parameters and defaults.
 - The shared Excel service enforces the 5,000-row maximum before sending the workbook and builds filenames from the report name and UTC+7 date. CORS configuration exposes `Content-Disposition`.
-- Frontend service functions pass the active search and filters and return the binary response plus the server-provided filename. The shared download hook owns loading, duplicate-click prevention, download handling, and error reporting.
+- Frontend service functions pass the active search and filters and call Axios with `responseType: 'blob'`. They return the binary response plus the server-provided filename from `Content-Disposition`. For non-2xx responses, parse the JSON error body (Axios may expose it as a `Blob`) and show its `message`; do not save an error response as an `.xlsx` file. The shared download hook owns loading, duplicate-click prevention, download handling, and error reporting.
 - The shared button and hook must be reusable across all export views. Feature-specific hooks are responsible for calling the appropriate service function.
 - The restock list uses a feature hook and service function for `GET /api/stock-alerts/export`, and the same shared export button and download hook.
 - In mock mode, the shared flow displays the unavailable message without calling a mock export implementation or the real API.
