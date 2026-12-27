@@ -55,6 +55,15 @@ export const MOCK_CATEGORIES = [
     ingredient_count: 2,
     created_at: '2026-12-15T02:00:00.000Z',
   },
+  {
+    id: 7,
+    code: 'OLD-007',
+    name: 'Old Supplies',
+    description: 'Already deleted: use it to test the trash and restore',
+    is_deleted: true,
+    ingredient_count: 0,
+    created_at: '2026-12-21T07:24:15.000Z',
+  },
 ];
 
 const wait = () => new Promise((resolve) => setTimeout(resolve, 350));
@@ -83,17 +92,17 @@ function findActive(id) {
   return category;
 }
 
-export async function getMockCategories({ page = 1, limit = 10 } = {}) {
+export async function getMockCategories({ page = 1, limit = 10, isDeleted = false } = {}) {
   await wait();
 
-  const active = MOCK_CATEGORIES.filter((category) => !category.is_deleted).sort(byName);
-  const total = active.length;
+  const rows = MOCK_CATEGORIES.filter((category) => category.is_deleted === isDeleted).sort(byName);
+  const total = rows.length;
   const startIndex = (page - 1) * limit;
 
   return {
     success: true,
     message: 'Success',
-    data: active.slice(startIndex, startIndex + limit),
+    data: rows.slice(startIndex, startIndex + limit),
     meta: {
       page,
       limit,
@@ -145,4 +154,21 @@ export async function deleteMockCategory(id) {
     message: 'Category deleted',
     data: { id, deleted_ingredients: deletedIngredients },
   };
+}
+
+// Restores the category only; its ingredients stay deleted (same rule as the BE)
+export async function restoreMockCategory(id) {
+  await wait();
+
+  const category = MOCK_CATEGORIES.find((item) => item.id === id);
+  if (!category) {
+    throw new ApiError({ status: 404, message: 'Category not found' });
+  }
+  if (!category.is_deleted) {
+    throw new ApiError({ status: 400, message: 'Category is not deleted' });
+  }
+  category.is_deleted = false;
+  category.ingredient_count = 0;
+
+  return { success: true, message: 'Category restored successfully', data: category };
 }

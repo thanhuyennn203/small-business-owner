@@ -6,7 +6,7 @@
 }
 
 .card :global(.ant-card-body) {
-  padding: 1rem;
+  padding: 0;
 }
 
 .addButton {
@@ -14,4 +14,40 @@
   padding-inline: 1rem;
   border-radius: 0.625rem;
   font-weight: 500;
+}
+
+/* Active | Deleted tabs, same as the Inventory page */
+.tabs {
+  padding-inline: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs :global(.ant-tabs-nav) {
+  margin-bottom: 0;
+}
+
+.tabs :global(.ant-tabs-nav::before) {
+  border-bottom: 0;
+}
+
+.tabs :global(.ant-tabs-tab) {
+  padding-block: 1rem;
+}
+
+.tabs :global(.ant-tabs-tab-active) {
+  font-weight: 700;
+}
+
+/* Content under the tabs (the card itself has no padding now) */
+.cardContent {
+  padding: 1rem;
+}
+
+/* Empty Deleted tab, like the mockup */
+.emptyDeleted {
+  padding: 3rem 1rem;
+  border: 1px dashed var(--color-border-field);
+  border-radius: 0.75rem;
+  color: var(--color-text-secondary);
+  text-align: center;
 }
