@@ -6,6 +6,7 @@ import {
   createMockCategory,
   deleteMockCategory,
   getMockCategories,
+  restoreMockCategory,
   updateMockCategory,
 } from './mock/categoriesMock';
 import { getMockCategory } from './mock/categoryDetailMock';
@@ -13,7 +14,7 @@ import { getMockCategory } from './mock/categoryDetailMock';
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 /**
- * GET /api/categories?page=&limit=
+ * GET /api/categories?page=&limit=&is_deleted=
  *
  * Expected BE response:
  * {
@@ -23,11 +24,15 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
  *   meta: { page, limit, total, totalPages }
  * }
  */
-export async function getCategories({ page = DEFAULT_PAGE, limit = DEFAULT_LIMIT } = {}) {
+export async function getCategories({
+  page = DEFAULT_PAGE,
+  limit = DEFAULT_LIMIT,
+  isDeleted = false,
+} = {}) {
   const payload = USE_MOCK
-    ? await getMockCategories({ page, limit })
+    ? await getMockCategories({ page, limit, isDeleted })
     : await apiClient.get(API_ENDPOINTS.CATEGORIES, {
-        params: { page, limit },
+        params: { page, limit, is_deleted: isDeleted },
       });
 
   const items = Array.isArray(payload?.data) ? payload.data : payload?.data?.items || [];
@@ -71,4 +76,10 @@ export async function deleteCategory(id) {
   // Its ingredients are gone too, so the sidebar's stock alert count must refresh
   notifyInventoryChanged();
   return result;
+}
+
+export async function restoreCategory(id) {
+  return USE_MOCK
+    ? restoreMockCategory(id)
+    : apiClient.patch(`${API_ENDPOINTS.CATEGORIES}/${id}/restore`);
 }
