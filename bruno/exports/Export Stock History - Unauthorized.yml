@@ -1,0 +1,24 @@
+info:
+  name: Export Stock History - Unauthorized
+  type: http
+  seq: 13
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-transactions/export"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Requires a valid JWT", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(res.getBody().message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

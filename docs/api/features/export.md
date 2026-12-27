@@ -1,6 +1,6 @@
 # Excel export
 
-This document proposes Excel export for ingredients, categories, stock transactions, and the restock list. It is a review draft; it does not describe implemented endpoints.
+This document defines the Excel export API for ingredients, categories, stock transactions, and the restock list, plus the proposed frontend behavior.
 
 Related rules: [ingredients](ingredients.md), [categories](categories.md), [stock transactions](stock-transactions.md), and [stock alerts](stock-alerts.md).
 
@@ -15,12 +15,12 @@ Related rules: [ingredients](ingredients.md), [categories](categories.md), [stoc
 
 All endpoints require `Authorization: Bearer <jwt>` and return an `.xlsx` attachment (`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`). Invalid query values use the standard `400` error response. Missing or invalid authentication returns `401`.
 
-| Endpoint | Query | Export |
-| :-- | :-- | :-- |
-| `GET /api/ingredients/export` | `search, category_id, status, is_deleted` | All matching ingredients, across all pages |
-| `GET /api/categories/export` | `is_deleted` | All matching categories, across all pages |
-| `GET /api/stock-transactions/export` | Same supported filters and sort parameters as `GET /api/stock-transactions` | All matching stock history rows, across all pages |
-| `GET /api/stock-alerts/export` | No filters; `page` and `limit` are ignored if supplied | All active ingredients that currently need restocking, in the same order as `GET /api/stock-alerts` |
+| Endpoint                             | Query                                                  | Export                                                                                              |
+| :----------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `GET /api/ingredients/export`        | `search, category_id, status, is_deleted`              | All matching ingredients, across all pages                                                          |
+| `GET /api/categories/export`         | `is_deleted`                                           | All matching categories, across all pages                                                           |
+| `GET /api/stock-transactions/export` | `ingredient_id, type, reason, from, to, sort, order`   | All matching stock history rows, across all pages                                                   |
+| `GET /api/stock-alerts/export`       | No filters; `page` and `limit` are ignored if supplied | All active ingredients that currently need restocking, in the same order as `GET /api/stock-alerts` |
 
 The export endpoints do not accept `page` or `limit`; if supplied, these two parameters are ignored. Any other unsupported query parameter returns `400` in the standard error format with a clear message naming the unsupported parameter. For example, `type` on the ingredient export and `category` on the category export return `400`. Use `category_id` to filter ingredients by category. Exports return all matching rows up to the maximum row count below and use the same validated filter and sort parameters as their list endpoints.
 
@@ -33,9 +33,9 @@ The export endpoints do not accept `page` or `limit`; if supplied, these two par
 5. On success, set the XLSX content type and `Content-Disposition` filename. The date is the current UTC+7 (`Asia/Ho_Chi_Minh`) date in `YYYY-MM-DD` form. Include the current view and supplied filters in a stable order, using only parameters that affect the exported rows. Use these patterns:
    - Ingredients: `ingredients-<active|deleted>[-search-<safe-value>][-category-<id>][-status-<status>]-YYYY-MM-DD.xlsx`.
    - Categories: `categories-<active|deleted>-YYYY-MM-DD.xlsx`.
-   - Stock transactions: `stock-transactions[-ingredient-<id>][-type-<type>][-reason-<reason>][-from-<date>][-to-<date>][-sort-<field>][-order-<direction>]-YYYY-MM-DD.xlsx`.
+   - Stock transactions: `stock-transactions[-ingredient-<id>][-type-<type>][-reason-<reason>][-from-<date>][-to-<date>]-sort-<field>-order-<direction>-YYYY-MM-DD.xlsx`. Effective sort and order are always included, including defaults `created_at` and `desc`.
    - Restock: `restock-YYYY-MM-DD.xlsx`.
-   Search filename values are trimmed, lowercased, converted to ASCII letters/digits with other runs replaced by `-`, and truncated to 40 characters. Other filter values are lowercased and sanitized for filenames while preserving `_` and `-`. Omit absent optional filter segments. `page` and `limit` never appear in filenames.
+     Search filename values are trimmed, lowercased, converted to ASCII letters/digits with other runs replaced by `-`, and truncated to 40 characters. Other filter values are lowercased and sanitized for filenames while preserving `_` and `-`. Omit absent optional filter segments. `page` and `limit` never appear in filenames.
 6. All export endpoints require a valid JWT. Authentication failures return `401`; invalid query parameters and other API errors use the standard JSON error format. Do not start a partial file download when an error occurs.
 7. Update the Bruno collection with successful filtered exports and error cases for invalid parameters, no matching rows, row limit exceeded, and unauthorized access.
 8. CORS must expose the `Content-Disposition` response header so the frontend can read the server-provided filename.
@@ -55,26 +55,26 @@ The export endpoints do not accept `page` or `limit`; if supplied, these two par
 
 Each download contains one worksheet, with a readable header row, one record per row, and no UI-only action columns. Counts are integers with integer number format. Quantities are numeric with two decimal places. Date cells are Excel date/time values converted from UTC to UTC+7 and formatted `yyyy-mm-dd hh:mm:ss`. Empty optional values are blank cells. The first version does not include formulas or summary charts.
 
-| Export | Worksheet | Proposed columns |
-| :-- | :-- | :-- |
-| Ingredients | `Ingredients` | Code, Name, Category, Quantity, Unit, Minimum Stock, Status, Deleted, Created At, Updated At |
-| Categories | `Categories` | Code, Name, Description, Active Ingredient Count, Deleted, Created At, Updated At |
+| Export             | Worksheet            | Proposed columns                                                                                                                                    |
+| :----------------- | :------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ingredients        | `Ingredients`        | Code, Name, Category, Quantity, Unit, Minimum Stock, Status, Deleted, Created At, Updated At                                                        |
+| Categories         | `Categories`         | Code, Name, Description, Active Ingredient Count, Deleted, Created At, Updated At                                                                   |
 | Stock transactions | `Stock Transactions` | Transaction ID, Ingredient Code, Ingredient Name, Type, Quantity, Unit, Quantity Before, Quantity After, Difference, Reason, Note, User, Created At |
-| Restock list | `Restock` | Ingredient Code, Ingredient Name, Status, Quantity, Minimum Stock, Unit |
+| Restock list       | `Restock`            | Ingredient Code, Ingredient Name, Status, Quantity, Minimum Stock, Unit                                                                             |
 
 ## Validation
 
-| Field | Rule | Error message |
-| :-- | :-- | :-- |
-| `search` (ingredient query) | Optional string; use the same validation and matching rules as `GET /api/ingredients` | Same as ingredient list validation |
-| `category_id` (ingredient query) | Optional positive integer | Same as ingredient list validation |
-| `status` (ingredient query) | Optional `in_stock`, `low_stock`, or `out_of_stock` | Same as ingredient list validation |
-| `is_deleted` (ingredient/category query) | Optional boolean string `true` or `false` | Same as the corresponding list validation |
-| `ingredient_id` (stock transaction query) | Optional positive integer | Same as stock transaction list validation |
-| `type`, `reason`, `from`, `to`, `sort`, `order` (stock transaction query) | Same allowed values, formats, and cross-field date rules as `GET /api/stock-transactions` | Same as stock transaction list validation |
-| Unsupported query parameter | Reject with `400`; `page` and `limit` are the only ignored parameters | `Unsupported query parameter: <name>` |
-| Matching row count | Must be between 1 and 5,000 inclusive | No matches: `No data to export`; over limit: `Export exceeds the 5000 row limit` |
-| Authentication | Valid JWT required | `Unauthorized` |
+| Field                                                                     | Rule                                                                                      | Error message                                                                    |
+| :------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `search` (ingredient query)                                               | Optional string; use the same validation and matching rules as `GET /api/ingredients`     | Same as ingredient list validation                                               |
+| `category_id` (ingredient query)                                          | Optional positive integer                                                                 | Same as ingredient list validation                                               |
+| `status` (ingredient query)                                               | Optional `in_stock`, `low_stock`, or `out_of_stock`                                       | Same as ingredient list validation                                               |
+| `is_deleted` (ingredient/category query)                                  | Optional boolean string `true` or `false`                                                 | Same as the corresponding list validation                                        |
+| `ingredient_id` (stock transaction query)                                 | Optional positive integer                                                                 | Same as stock transaction list validation                                        |
+| `type`, `reason`, `from`, `to`, `sort`, `order` (stock transaction query) | Same allowed values, formats, and cross-field date rules as `GET /api/stock-transactions` | Same as stock transaction list validation                                        |
+| Unsupported query parameter                                               | Reject with `400`; `page` and `limit` are the only ignored parameters                     | `Unsupported query parameter: <name>`                                            |
+| Matching row count                                                        | Must be between 1 and 5,000 inclusive                                                     | No matches: `No data to export`; over limit: `Export exceeds the 5000 row limit` |
+| Authentication                                                            | Valid JWT required                                                                        | `Unauthorized`                                                                   |
 
 Validation and error responses use the standard JSON error envelope, including when the successful response would be an XLSX file.
 
@@ -116,8 +116,8 @@ Deleted ingredient rows retain their category name and deletion state. Stock tra
 
 ## Implementation notes
 
-- Use the existing backend `exceljs` dependency to create workbooks and stream or send them as downloads.
-- Add dedicated export controller routes. Keep list pagination behavior unchanged.
+- Use the existing backend `exceljs` dependency to create workbooks and send them as downloads.
+- Export routes use the existing list services and fetch every matching page without changing list pagination behavior.
 - Extract or reuse shared list query logic so list and export use identical filter predicates, validation, and ordering; export omits pagination only.
 - Preserve the existing ingredient and category list ordering; do not add sort parameters to those list or export endpoints. Stock transaction export reuses its list endpoint's existing sort parameters and defaults.
 - The shared Excel service enforces the 5,000-row maximum before sending the workbook and builds filenames from the report name and UTC+7 date. CORS configuration exposes `Content-Disposition`.

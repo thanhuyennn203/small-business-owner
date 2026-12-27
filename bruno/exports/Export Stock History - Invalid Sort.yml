@@ -1,0 +1,28 @@
+info:
+  name: Export Stock History - Invalid Sort
+  type: http
+  seq: 17
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-transactions/export?sort=quantity"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Uses stock history validation for sort parameters", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("Validation failed");
+          expect(body.errors[0].field).to.equal("sort");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

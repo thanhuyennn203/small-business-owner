@@ -27,3 +27,21 @@ export const exportCategories = async (req, res, next) => {
     return next(error);
   }
 };
+
+export const exportStockTransactions = async (req, res, next) => {
+  try {
+    const file = await exportService.exportStockTransactions(req.query);
+    return sendExport(res, file);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const exportRestock = async (req, res, next) => {
+  try {
+    const file = await exportService.exportRestock(req.query);
+    return sendExport(res, file);
+  } catch (error) {
+    return next(error);
+  }
+};

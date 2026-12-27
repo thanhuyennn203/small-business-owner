@@ -1,5 +1,7 @@
 import * as categoryService from './category.service.js';
 import * as ingredientService from './ingredient.service.js';
+import * as stockAlertService from './stock-alert.service.js';
+import * as stockTransactionService from './stock-transaction.service.js';
 import AppError from '../utils/AppError.js';
 import { createExcelExport, MAX_EXPORT_ROWS } from './excel-export.service.js';
 
@@ -68,6 +70,56 @@ const getCategoryRows = async (isDeleted) => {
       limit: EXPORT_PAGE_SIZE,
     });
     rows.push(...result.items);
+  }
+
+  return rows;
+};
+
+const getStockTransactionRows = async (query) => {
+  const firstPage = await stockTransactionService.getAll({
+    ...query,
+    page: '1',
+    limit: String(EXPORT_PAGE_SIZE),
+  });
+  const total = firstPage.meta.total;
+
+  if (total === 0) throw new AppError('No data to export', 400);
+  if (total > MAX_EXPORT_ROWS) {
+    throw new AppError('Export exceeds the 5000 row limit', 400);
+  }
+
+  const rows = [...firstPage.data];
+  for (let page = 2; page <= firstPage.meta.totalPages; page += 1) {
+    const result = await stockTransactionService.getAll({
+      ...query,
+      page: String(page),
+      limit: String(EXPORT_PAGE_SIZE),
+    });
+    rows.push(...result.data);
+  }
+
+  return rows;
+};
+
+const getRestockRows = async () => {
+  const firstPage = await stockAlertService.getStockAlerts({
+    page: '1',
+    limit: String(EXPORT_PAGE_SIZE),
+  });
+  const total = firstPage.data.total;
+
+  if (total === 0) throw new AppError('No data to export', 400);
+  if (total > MAX_EXPORT_ROWS) {
+    throw new AppError('Export exceeds the 5000 row limit', 400);
+  }
+
+  const rows = [...firstPage.data.items];
+  for (let page = 2; page <= firstPage.meta.totalPages; page += 1) {
+    const result = await stockAlertService.getStockAlerts({
+      page: String(page),
+      limit: String(EXPORT_PAGE_SIZE),
+    });
+    rows.push(...result.data.items);
   }
 
   return rows;
@@ -178,6 +230,113 @@ export const exportCategories = async (query = {}) => {
         type: 'date',
         format: 'yyyy-mm-dd hh:mm:ss',
       },
+    ],
+    rows,
+  });
+};
+
+export const exportStockTransactions = async (query = {}) => {
+  rejectUnsupportedQuery(
+    query,
+    new Set(['ingredient_id', 'type', 'reason', 'from', 'to', 'sort', 'order']),
+  );
+  const rows = await getStockTransactionRows(query);
+
+  return createExcelExport({
+    reportName: 'stock-transactions',
+    worksheetName: 'Stock Transactions',
+    filenameParts: [
+      ...(query.ingredient_id !== undefined
+        ? [`ingredient-${Number(query.ingredient_id)}`]
+        : []),
+      ...(query.type ? [`type-${query.type}`] : []),
+      ...(query.reason ? [`reason-${query.reason}`] : []),
+      ...(query.from ? [`from-${query.from}`] : []),
+      ...(query.to ? [`to-${query.to}`] : []),
+      `sort-${query.sort ?? 'created_at'}`,
+      `order-${query.order ?? 'desc'}`,
+    ],
+    columns: [
+      {
+        header: 'Transaction ID',
+        key: 'transaction_id',
+        width: 16,
+        type: 'count',
+        format: '0',
+      },
+      { header: 'Ingredient Code', key: 'ingredient_code', width: 24 },
+      { header: 'Ingredient Name', key: 'ingredient_name', width: 30 },
+      { header: 'Type', key: 'type', width: 12 },
+      {
+        header: 'Quantity',
+        key: 'quantity',
+        width: 14,
+        type: 'quantity',
+        format: '0.00',
+      },
+      { header: 'Unit', key: 'unit', width: 14 },
+      {
+        header: 'Quantity Before',
+        key: 'quantity_before',
+        width: 18,
+        type: 'quantity',
+        format: '0.00',
+      },
+      {
+        header: 'Quantity After',
+        key: 'quantity_after',
+        width: 18,
+        type: 'quantity',
+        format: '0.00',
+      },
+      {
+        header: 'Difference',
+        key: 'difference',
+        width: 14,
+        type: 'quantity',
+        format: '0.00',
+      },
+      { header: 'Reason', key: 'reason', width: 16 },
+      { header: 'Note', key: 'note', width: 32 },
+      { header: 'User', key: 'user_name', width: 24 },
+      {
+        header: 'Created At',
+        key: 'created_at',
+        width: 22,
+        type: 'date',
+        format: 'yyyy-mm-dd hh:mm:ss',
+      },
+    ],
+    rows,
+  });
+};
+
+export const exportRestock = async (query = {}) => {
+  rejectUnsupportedQuery(query, new Set());
+  const rows = await getRestockRows();
+
+  return createExcelExport({
+    reportName: 'restock',
+    worksheetName: 'Restock',
+    columns: [
+      { header: 'Ingredient Code', key: 'ingredient_code', width: 24 },
+      { header: 'Ingredient Name', key: 'ingredient_name', width: 30 },
+      { header: 'Status', key: 'status', width: 18 },
+      {
+        header: 'Quantity',
+        key: 'quantity',
+        width: 14,
+        type: 'quantity',
+        format: '0.00',
+      },
+      {
+        header: 'Minimum Stock',
+        key: 'minimum_stock',
+        width: 16,
+        type: 'quantity',
+        format: '0.00',
+      },
+      { header: 'Unit', key: 'unit', width: 14 },
     ],
     rows,
   });
