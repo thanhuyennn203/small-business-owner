@@ -7,10 +7,12 @@ import stockCountRoutes from './stock-count.routes.js';
 import dashboardRoutes from './dashboard.routes.js';
 import { authenticate } from '../middlewares/auth.middleware.js';
 import stockAlertRoutes from './stock-alert.routes.js';
+import exportRoutes from './export.routes.js';
 import uploadRoutes from './upload.routes.js';
 
 const router = Router();
 
+router.use(exportRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/ingredients', ingredientRoutes);
 router.use('/stock-transactions', stockTransactionRoutes);

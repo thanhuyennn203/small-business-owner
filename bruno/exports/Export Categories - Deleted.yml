@@ -1,0 +1,31 @@
+info:
+  name: Export Categories - Deleted
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/categories/export?is_deleted=true"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Deleted categories export either a workbook or the documented no-data error", function () {
+          if (res.getStatus() === 200) {
+            expect(res.getHeader("content-disposition")).to.match(
+              /^attachment; filename="categories-deleted-\d{4}-\d{2}-\d{2}\.xlsx"$/
+            );
+          } else {
+            expect(res.getStatus()).to.equal(400);
+            expect(res.getBody().message).to.equal("No data to export");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

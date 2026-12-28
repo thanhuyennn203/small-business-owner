@@ -1,0 +1,27 @@
+info:
+  name: Export Ingredients - No Data
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/ingredients/export?search=__bruno_export_no_match_93b2__"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Returns a clear JSON error when no ingredients match", function () {
+          expect(res.getStatus()).to.equal(400);
+          const body = res.getBody();
+          expect(body.success).to.equal(false);
+          expect(body.message).to.equal("No data to export");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
