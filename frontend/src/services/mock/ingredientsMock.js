@@ -18,6 +18,7 @@ function createIngredient({
   isDeleted,
   createdAt,
   updatedAt,
+  image,
 }) {
   const category = categoriesById.get(categoryId);
   const numericQuantity = Number(quantity);
@@ -36,6 +37,7 @@ function createIngredient({
     is_deleted: isDeleted,
     created_at: createdAt,
     updated_at: updatedAt,
+    image: image ?? null,
   };
 }
 
@@ -335,9 +337,9 @@ export async function getMockIngredients({
     .filter(
       (ingredient) =>
         ingredient.is_deleted === Boolean(is_deleted) &&
-         (category_id === undefined ||
-           category_id === null ||
-           ingredient.category_id === Number(category_id)) &&
+        (category_id === undefined ||
+          category_id === null ||
+          ingredient.category_id === Number(category_id)) &&
         (status === undefined ||
           status === null ||
           status === '' ||
@@ -383,6 +385,7 @@ export async function createMockIngredients(rows) {
       isDeleted: false,
       createdAt,
       updatedAt: createdAt,
+      image: row.image,
     });
     categoriesById.get(categoryId).ingredient_count += 1;
     ingredients.push(ingredient);
@@ -463,6 +466,7 @@ export async function updateMockIngredient(id, values) {
   ingredient.unit = unit;
   ingredient.minimum_stock = minimumStock;
   ingredient.status = getStockStatus(ingredient.quantity, minimumStock).key;
+  if (values.image !== undefined) ingredient.image = values.image;
   ingredient.updated_at = new Date().toISOString();
 
   return { success: true, message: 'Ingredient updated', data: { ...ingredient } };

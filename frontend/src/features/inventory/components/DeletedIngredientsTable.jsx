@@ -3,6 +3,7 @@ import { Button, Input, Table, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { formatQuantity } from '../../../utils/stockHelpers';
 import { useDebounce } from '../../../hooks/useDebounce';
+import { Thumbnail } from '../../../components/common/Thumbnail';
 import styles from './InventoryTable.module.css';
 import { TablePagination } from './TablePagination';
 
@@ -42,13 +43,23 @@ export function DeletedIngredientsTable({
 
   const columns = [
     {
+      title: 'Code',
+      dataIndex: 'code',
+      key: 'code',
+      width: 150,
+      render: (code) => <span className={styles.code}>{code}</span>,
+    },
+    {
       title: 'Ingredient',
       dataIndex: 'name',
       key: 'name',
       render: (_, ingredient) => (
-        <Typography.Text className={styles.deletedIngredientName}>
-          {ingredient.name}
-        </Typography.Text>
+        <div className={styles.ingredientWithThumb}>
+          <Thumbnail src={ingredient.image} />
+          <Typography.Text className={styles.deletedIngredientName}>
+            {ingredient.name}
+          </Typography.Text>
+        </div>
       ),
     },
     {
@@ -157,12 +168,7 @@ export function DeletedIngredientsTable({
         <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
           Showing {start}–{end} of {meta.total} deleted ingredients
         </Typography.Text>
-        <TablePagination
-          page={page}
-          limit={limit}
-          total={meta.total}
-          onPageChange={onPageChange}
-        />
+        <TablePagination page={page} limit={limit} total={meta.total} onPageChange={onPageChange} />
       </div>
     </section>
   );

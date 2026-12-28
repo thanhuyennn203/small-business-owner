@@ -1,0 +1,17 @@
+.thumbnail {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--color-surface-accent);
+  color: var(--color-taupe);
+  font-size: 1.125rem;
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

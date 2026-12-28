@@ -8,6 +8,7 @@ import { ROUTES } from '../../../constants/routes';
 import { useBreadcrumb } from '../../../hooks/useBreadcrumb';
 import { deleteIngredient } from '../../../services/ingredientService';
 import { formatDate } from '../../../utils/formatDate';
+import { getImageUrl } from '../../../utils/imageUrl';
 import { CategoryFormModal } from '../components/CategoryFormModal';
 import { CategoryIngredientsTable } from '../components/CategoryIngredientsTable';
 import { useCategoryDetail } from '../hooks/useCategoryDetail';
@@ -77,7 +78,11 @@ export function CategoryDetailPage() {
         <Card className={styles.card}>
           <section className={styles.summary} aria-label="Category details">
             <span className={styles.thumbnail} aria-hidden="true">
-              <PictureOutlined />
+              {category.image ? (
+                <img src={getImageUrl(category.image)} alt="" />
+              ) : (
+                <PictureOutlined />
+              )}
             </span>
 
             <div className={styles.info}>

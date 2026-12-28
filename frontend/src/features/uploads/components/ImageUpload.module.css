@@ -1,0 +1,188 @@
+/* Image picker, matched to the image field of the category form in the mockup */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* The file input covers the whole area, so clicking or dropping a file both work */
+.picker {
+  position: relative;
+  display: flex;
+  cursor: pointer;
+}
+
+.picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+
+.picker:focus-within {
+  border-radius: 0.625rem;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.dropZone {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem;
+  border: 1px dashed var(--color-taupe);
+  border-radius: 0.625rem;
+  background: var(--color-bg-card);
+}
+
+.picker:hover .dropZone {
+  border-color: var(--color-primary);
+  background: var(--color-surface-page);
+}
+
+.icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.625rem;
+  background: var(--color-surface-accent);
+  color: var(--color-primary);
+  font-size: 1.25rem;
+}
+
+.dropText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  color: var(--color-text-default);
+}
+
+.chooseLink {
+  color: var(--color-primary);
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.hint {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.625rem;
+}
+
+.image {
+  flex-shrink: 0;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.625rem;
+  object-fit: cover;
+}
+
+.fileText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.fileName {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replaceButton {
+  display: inline-flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border-field);
+  border-radius: 0.625rem;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.removeButton {
+  height: 2.5rem;
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.error {
+  color: var(--color-error);
+  font-size: 0.8125rem;
+}
+
+/* Compact: one tile per row in a table form */
+.compact {
+  position: relative;
+  width: 3rem;
+  height: 3rem;
+}
+
+.tile {
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: var(--color-surface-accent);
+  color: var(--color-primary);
+  font-size: 1.375rem;
+}
+
+.tile:hover {
+  background: var(--color-cream);
+}
+
+.tileError {
+  border: 1px solid var(--color-error);
+}
+
+.tileImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tileRemove {
+  position: absolute;
+  top: -0.4375rem;
+  right: -0.4375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-text-default);
+  color: var(--color-bg-card);
+  font-size: 0.625rem;
+  cursor: pointer;
+}
+
+.tileRemove:hover {
+  background: var(--color-primary);
+}

@@ -50,7 +50,7 @@ export async function getMockProfile() {
   };
 }
 
-export async function updateMockProfile({ name, phone }) {
+export async function updateMockProfile({ name, phone, image }) {
   await delay();
   const fieldErrorMap = validateProfileValues({ name, phone });
   const errors = Object.entries(fieldErrorMap).map(([field, message]) => ({ field, message }));
@@ -64,6 +64,7 @@ export async function updateMockProfile({ name, phone }) {
     ...current,
     name: name.trim(),
     phone: normalizePhone(phone),
+    ...(image !== undefined ? { image } : {}),
   };
 
   return {
