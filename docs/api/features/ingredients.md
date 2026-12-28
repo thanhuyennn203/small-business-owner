@@ -12,18 +12,18 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 
-| Endpoint                                | Body / Query                                           | Notes                                                                                      |
-| :-------------------------------------- | :----------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| `GET /api/ingredients`                  | `search, category_id, status, is_deleted, page, limit` | Paginated, newest first. `is_deleted=true` returns only deleted ingredients (Trash screen) |
-| `GET /api/ingredients/:id`              | —                                                      | `404` if not found. Works for deleted ingredients too                                      |
-| `POST /api/ingredients`                 | `{ name, category_id, quantity, unit, minimum_stock }` | `201`. The server generates `code`                                                         |
-| `PUT /api/ingredients/:id`              | `{ name, category_id, unit, minimum_stock }`           | Full update. No `quantity`, no `code`. `404` if not found, `400` if deleted                |
-| `DELETE /api/ingredients/:id`           | —                                                      | Soft delete. `404` if not found or already deleted                                         |
-| `PATCH /api/ingredients/:id/restore`    | —                                                      | `404` if not found, `400` if not deleted                                                   |
-| `GET /api/ingredients/:id/transactions` | —                                                      | Returns ingredient details and related transaction history                                 |
-| `POST /api/ingredients/bulk`            | `{ ingredients: [...] }`                               | `201`. Atomic creation of 1–100 ingredients                                                |
-| `GET /api/ingredients/import/template`  | —                                                      | Downloads an `.xlsx` template with the import columns and one example row                  |
-| `POST /api/ingredients/import`          | Multipart form field `file` (`.xlsx`)                  | `201`. Imports 1–100 ingredients atomically                                                |
+| Endpoint                                | Body / Query                                                   | Notes                                                                                      |
+| :-------------------------------------- | :------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| `GET /api/ingredients`                  | `search, category_id, status, is_deleted, page, limit`         | Paginated, newest first. `is_deleted=true` returns only deleted ingredients (Trash screen) |
+| `GET /api/ingredients/:id`              | —                                                              | `404` if not found. Works for deleted ingredients too                                      |
+| `POST /api/ingredients`                 | `{ name, category_id, quantity, unit, minimum_stock, image? }` | `201`. The server generates `code`                                                         |
+| `PUT /api/ingredients/:id`              | `{ name, category_id, unit, minimum_stock, image? }`           | Full update. No `quantity`, no `code`. `404` if not found, `400` if deleted                |
+| `DELETE /api/ingredients/:id`           | —                                                              | Soft delete. `404` if not found or already deleted                                         |
+| `PATCH /api/ingredients/:id/restore`    | —                                                              | `404` if not found, `400` if not deleted                                                   |
+| `GET /api/ingredients/:id/transactions` | —                                                              | Returns ingredient details and related transaction history                                 |
+| `POST /api/ingredients/bulk`            | `{ ingredients: [...] }`                                       | `201`. Atomic creation of 1–100 ingredients                                                |
+| `GET /api/ingredients/import/template`  | —                                                              | Downloads an `.xlsx` template with the import columns and one example row                  |
+| `POST /api/ingredients/import`          | Multipart form field `file` (`.xlsx`)                          | `201`. Imports 1–100 ingredients atomically                                                |
 
 ## Business rules
 
@@ -31,8 +31,8 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 2. The code needs the new row id, so `POST` runs in one DB transaction: insert with a temporary code (`TMP-` + 16 random hex characters), then update it to the final code.
 3. `name` is **not** unique. Use `code` to tell ingredients apart. Name is trimmed.
 4. **Create:** the category must exist and be active (`400` `Category not found` / `Category is deleted`). `quantity` is `>= 0`, max 2 decimals. If `quantity > 0`, also insert an `IN` row (`reason` `purchase`, note `Initial stock`, `quantity_before` 0) in the same transaction.
-5. **Update:** `name`, `category_id`, `unit` and `minimum_stock` only. `quantity` and `code` are ignored. A deleted ingredient cannot be edited (`400` `Ingredient is deleted`). The new category must be active (`400`). Changing the category does not change the code or the stock history.
-6. **List:** hides deleted rows by default. `search` is case-insensitive and matches `name` **or** `code`. `status` is `out_of_stock`, `low_stock` or `in_stock` (conventions §5). Each row has `code`, `category_name`, `status` and `is_deleted`. A deleted ingredient still shows its `category_name`. Deleted ingredients also return `last_quantity`, `deleted_at` and `deleted_by_name`.
+5. **Update:** `name`, `image`, `category_id`, `unit` and `minimum_stock` only. `quantity` and `code` are ignored. A deleted ingredient cannot be edited (`400` `Ingredient is deleted`). The new category must be active (`400`). Changing the category does not change the code or the stock history.
+6. **List:** hides deleted rows by default. `search` is case-insensitive and matches `name` **or** `code`. `status` is `out_of_stock`, `low_stock` or `in_stock` (conventions §5). Each row has `code`, `image`, `category_name`, `status` and `is_deleted`. A deleted ingredient still shows its `category_name`. Deleted ingredients also return `last_quantity`, `deleted_at` and `deleted_by_name`.
 7. **Delete** runs in one DB transaction: lock the ingredient, store its current quantity in `last_quantity`, record `deleted_at` and `deleted_by` from the authenticated user. If `quantity > 0`, write an `OUT` row with `reason` `deleted` (note `Deleted ingredient`). Set `quantity` to 0 and mark the ingredient deleted. With `quantity = 0` no stock transaction is written, but deletion metadata is still recorded.
    A subsequent deletion records new deletion metadata. Existing deleted records may have null deletion metadata. The stock history stays and is still readable.
 8. **Restore** runs in one DB transaction. Lock order: the category first, then the ingredient. If its category is deleted, restore the category too (only the category, the other deleted ingredients of it stay deleted). Then mark the ingredient active. The quantity stays **0** and no stock row is written; put stock back with `IN` or `COUNT`. Clear `last_quantity`, `deleted_at` and `deleted_by` when restoring the ingredient.
@@ -40,6 +40,17 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 10. `IN`, `OUT` and `COUNT` on a deleted ingredient return `400` (stock-transactions.md).
 
 FE note: every delete needs a confirmation dialog. The Trash screen has two tabs (ingredients and categories) with a Restore button. Restoring an ingredient whose category is deleted should say that the category comes back too.
+
+### Ingredient images
+
+- `POST /api/ingredients` and `PUT /api/ingredients/:id` accept an optional `image` field.
+- The image URL must be returned by `POST /api/uploads` with purpose `ingredient`, and the corresponding file must exist.
+- On creation, omitting `image` or sending `null` stores `NULL`.
+- On update, omitting `image` preserves the current image, sending `null` removes it, and sending a valid upload URL replaces it.
+- Invalid URLs, external URLs, mismatched purposes, and missing files return `400` with an `image` field error.
+- When an image is replaced or removed, the old file is deleted only after the database update succeeds and no other record references it. Failed requests preserve the old file.
+- Sending the same image URL preserves the existing file.
+- Ingredient list and detail endpoints return `image`, or `null` if no image is attached.
 
 ## Ingredient search and filters (SBO-46)
 
@@ -63,7 +74,7 @@ FE note: every delete needs a confirmation dialog. The Trash screen has two tabs
 
 ## Responses
 
-Ingredient object: `id`, `code`, `name`, `category_id`, `category_name`, `quantity`, `unit`, `minimum_stock`, `status`, `is_deleted`, `created_at`, `updated_at`, `last_quantity`, `deleted_at`, `deleted_by_name`.
+Ingredient object: `id`, `code`, `name`, `image`, `category_id`, `category_name`, `quantity`, `unit`, `minimum_stock`, `status`, `is_deleted`, `created_at`, `updated_at`, `last_quantity`, `deleted_at`, `deleted_by_name`.
 
 `POST /api/ingredients` → `201`, message `Ingredient created`.
 
@@ -75,6 +86,7 @@ Ingredient object: `id`, `code`, `name`, `category_id`, `category_name`, `quanti
     "id": 18,
     "code": "COF-001-000018",
     "name": "Decaf Coffee Beans",
+    "image": null,
     "category_id": 1,
     "category_name": "Coffee",
     "quantity": 5,
@@ -113,17 +125,18 @@ Restore an active ingredient → `400`
 
 ## Validation
 
-| Field                | Rule                                             | Error message                                                                |
-| :------------------- | :----------------------------------------------- | :--------------------------------------------------------------------------- |
-| `name`               | Required, string, 1 to 150 characters after trim | Ingredient name is required / Ingredient name must be at most 150 characters |
-| `category_id`        | Required, positive integer                       | Category is required                                                         |
-| `quantity` (create)  | Required, number `>= 0`, max 2 decimals          | Quantity must be 0 or greater                                                |
-| `unit`               | Required, string, 1 to 20 characters             | Unit is required / Unit must be at most 20 characters                        |
-| `minimum_stock`      | Required, number `>= 0`, max 2 decimals          | Minimum stock must be 0 or greater                                           |
-| `search` (query)     | Optional string                                  |                                                                              |
-| `status` (query)     | `out_of_stock`, `low_stock` or `in_stock`        | Invalid status                                                               |
-| `is_deleted` (query) | `true` or `false`                                | is_deleted must be true or false                                             |
-| `:id`                | Positive integer                                 | Ingredient id must be an integer                                             |
+| Field                | Rule                                                                                           | Error message                                                                |
+| :------------------- | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `name`               | Required, string, 1 to 150 characters after trim                                               | Ingredient name is required / Ingredient name must be at most 150 characters |
+| `category_id`        | Required, positive integer                                                                     | Category is required                                                         |
+| `quantity` (create)  | Required, number `>= 0`, max 2 decimals                                                        | Quantity must be 0 or greater                                                |
+| `unit`               | Required, string, 1 to 20 characters                                                           | Unit is required / Unit must be at most 20 characters                        |
+| `minimum_stock`      | Required, number `>= 0`, max 2 decimals                                                        | Minimum stock must be 0 or greater                                           |
+| `search` (query)     | Optional string                                                                                |                                                                              |
+| `status` (query)     | `out_of_stock`, `low_stock` or `in_stock`                                                      | Invalid status                                                               |
+| `is_deleted` (query) | `true` or `false`                                                                              | is_deleted must be true or false                                             |
+| `:id`                | Positive integer                                                                               | Ingredient id must be an integer                                             |
+| `image`              | Optional; `null` or a valid existing upload URL with purpose `ingredient` (max 255 characters) | `Invalid image`                                                              |
 
 Validation errors use `400` with `errors[]` (conventions §2).
 

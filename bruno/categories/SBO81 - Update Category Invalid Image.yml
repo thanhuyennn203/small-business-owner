@@ -1,0 +1,31 @@
+info:
+  name: SBO81 - Update Category Invalid Image
+  type: http
+  seq: 8106
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/categories/{{sbo81CategoryId}}"
+  body:
+    type: json
+    data: |-
+      {"name":"Invalid Category Update","image":"https://example.com/photo.jpg"}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Rejects external image URL", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(400);
+          expect(body.success).to.equal(false);
+          expect(body.errors.some((e) => e.field === "image")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

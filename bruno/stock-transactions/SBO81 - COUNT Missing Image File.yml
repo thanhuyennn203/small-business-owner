@@ -1,0 +1,32 @@
+info:
+  name: SBO81 - COUNT Missing Image File
+  type: http
+  seq: 8108
+
+http:
+  method: POST
+  url: "{{baseUrl}}/stock-counts"
+  body:
+    type: json
+    data: |-
+      {"items":[{"ingredient_id":{{sbo81StockIngredientA}},"counted_quantity":20,"image":"{{sbo81StockImage}}"},{"ingredient_id":{{sbo81StockIngredientB}},"counted_quantity":20,"image":"/uploads/transaction/00000000-0000-4000-8000-000000000001.png"}]}
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("COUNT rejects missing image file", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(400);
+          expect(body.errors.some((e) => e.field === "items[1].image")).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

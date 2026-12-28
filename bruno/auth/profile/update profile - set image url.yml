@@ -1,7 +1,7 @@
 info:
   name: update profile - set image url
   type: http
-  seq: 5
+  seq: 6
 
 http:
   method: PUT
@@ -17,7 +17,7 @@ http:
       {
         "name": "Coffee Shop Owner",
         "phone": "0901234567",
-        "image": "/uploads/users/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg"
+        "image": "{{profileUploadUrl}}"
       }
   auth: inherit
 
@@ -40,7 +40,7 @@ runtime:
           expect(body.data.name).to.equal("Coffee Shop Owner");
           expect(body.data.phone).to.equal("0901234567");
           expect(body.data.image).to.equal(
-            "/uploads/users/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg"
+          bru.getVar("profileUploadUrl")
           );
           expect(body.data).to.not.have.property("password");
         });
@@ -55,5 +55,5 @@ settings:
 docs: |-
   ### Update Profile - Set Image URL
 
-  Saves the `image` URL returned from `POST /api/uploads` (`purpose=user`).
-  *(Once strict file-on-disk validation from the Uploads task is wired in, replace the sample path with the URL returned by `POST /api/uploads`).*
+  Saves the uploaded image URL with purpose user.
+  Run the upload profile image request first.

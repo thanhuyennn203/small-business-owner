@@ -108,7 +108,10 @@ export const validateCategoryBody = (req, res, next) => {
   }
 
   // Keep only allowed fields: `code` and `is_deleted` from the client are ignored
-  req.body = { name, description };
+  req.body =
+    body.image === undefined
+      ? { name, description }
+      : { name, description, image: body.image };
   next();
 };
 

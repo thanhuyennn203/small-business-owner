@@ -1,0 +1,33 @@
+info:
+  name: SBO81 - Update Ingredient Preserve Image
+  type: http
+  seq: 8105
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/ingredients/{{sbo81IngredientId}}"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO81 Image Fixture Updated","category_id":1,"unit":"kg","minimum_stock":2}
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Omitting image preserves current image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(200);
+          expect(body.data.image).to.equal(bru.getVar("sbo81IngredientImage"));
+          expect(body.data.quantity).to.equal(5);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

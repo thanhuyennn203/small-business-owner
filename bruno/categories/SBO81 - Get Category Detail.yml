@@ -1,0 +1,26 @@
+info:
+  name: SBO81 - Get Category Detail
+  type: http
+  seq: 8103
+
+http:
+  method: GET
+  url: "{{baseUrl}}/categories/{{sbo81CategoryId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Category detail includes image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(200);
+          expect(body.data.image).to.equal(bru.getVar("sbo81CategoryImage"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

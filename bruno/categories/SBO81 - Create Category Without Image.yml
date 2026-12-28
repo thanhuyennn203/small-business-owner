@@ -1,0 +1,30 @@
+info:
+  name: SBO81 - Create Category Without Image
+  type: http
+  seq: 8111
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO81 Category Without Image","description":"Image omitted"}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Creates category without image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(201);
+          expect(body.data.image).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

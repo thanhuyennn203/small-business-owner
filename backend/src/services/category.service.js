@@ -1,10 +1,11 @@
 import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
 import { randomBytes } from 'node:crypto';
+import { deleteOldImage, validateImageUrl } from './upload.service.js';
 
 // ingredient_count counts ACTIVE ingredients only (doc rule 8)
 const LIST_SQL = `
-  SELECT c.id, c.code, c.name, c.description, c.is_deleted,
+  SELECT c.id, c.code, c.name, c.description, c.image, c.is_deleted,
          c.created_at, c.updated_at,
          COUNT(i.id) AS ingredient_count
   FROM categories c
@@ -51,7 +52,7 @@ export const getAll = async ({
 export const getById = async (id, db = pool) => {
   // Detail also works for deleted categories, so there is no is_deleted filter here
   const [found] = await db.query(
-    `SELECT c.id, c.code, c.name, c.description, c.is_deleted,
+    `SELECT c.id, c.code, c.name, c.description, c.image, c.is_deleted,
           c.created_at, c.updated_at,
           COUNT(i.id) AS ingredient_count
    FROM categories c
@@ -72,15 +73,21 @@ export const getById = async (id, db = pool) => {
   return { ...toCategory(found[0]), ingredients };
 };
 
-export const create = async ({ name, description }) => {
+export const create = async ({ name, description, image }) => {
+  await validateImageUrl(image, 'category');
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 
     // code is NOT NULL + UNIQUE and needs the id, so insert with a temporary code first
     const [result] = await conn.query(
-      'INSERT INTO categories (code, name, description) VALUES (?, ?, ?)',
-      [`TMP-${randomBytes(8).toString('hex')}`, name, description],
+      'INSERT INTO categories (code, name, description, image) VALUES (?, ?, ?, ?)',
+      [
+        `TMP-${randomBytes(8).toString('hex')}`,
+        name,
+        description,
+        image ?? null,
+      ],
     );
     const code = `${buildPrefix(name)}-${String(result.insertId).padStart(3, '0')}`;
 
@@ -100,6 +107,7 @@ export const create = async ({ name, description }) => {
       code,
       name,
       description,
+      image: image ?? null,
       is_deleted: false,
       ingredient_count: 0,
       created_at: row.created_at,
@@ -113,37 +121,50 @@ export const create = async ({ name, description }) => {
   }
 };
 
-export const update = async (id, { name, description }) => {
+export const update = async (id, { name, description, image }) => {
+  await validateImageUrl(image, 'category');
+
   const conn = await pool.getConnection();
+  let oldImage;
+  let updated;
+
   try {
     await conn.beginTransaction();
 
-    // Lock the category row to prevent concurrent soft-delete before this update completes
+    // Lock the category before updating
     const [rows] = await conn.query(
-      'SELECT id, is_deleted FROM categories WHERE id = ? FOR UPDATE',
+      'SELECT id, is_deleted, image FROM categories WHERE id = ? FOR UPDATE',
       [id],
     );
-    if (!rows[0]) throw new AppError('Category not found', 404);
-    if (rows[0].is_deleted) throw new AppError('Category is deleted', 400);
 
-    // code never changes, so it is not in the SET list
+    if (!rows[0]) throw new AppError('Category not found', 404);
+    if (rows[0].is_deleted) {
+      throw new AppError('Category is deleted', 400);
+    }
+
+    oldImage = rows[0].image;
+
+    // Update allowed fields only; code never changes
     await conn.query(
       `UPDATE categories
-       SET name = ?, description = ?, updated_at = CURRENT_TIMESTAMP
+       SET name = ?, description = ?, image = ?, updated_at = CURRENT_TIMESTAMP
        WHERE id = ?`,
-      [name, description, id],
+      [name, description, image === undefined ? oldImage : image, id],
     );
 
-    // Read updated details inside the same transaction before releasing the row lock
-    const updated = await getById(id, conn);
+    updated = await getById(id, conn);
+
     await conn.commit();
-    return updated;
   } catch (error) {
     await conn.rollback();
     throw error;
   } finally {
     conn.release();
   }
+
+  await deleteOldImage(oldImage, image, 'category');
+
+  return updated;
 };
 
 export const remove = async (id, userId) => {

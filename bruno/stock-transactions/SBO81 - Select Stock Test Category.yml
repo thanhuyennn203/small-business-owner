@@ -1,0 +1,34 @@
+info:
+  name: SBO81 - Select Stock Test Category
+  type: http
+  seq: 8101
+
+http:
+  method: GET
+  url: "{{baseUrl}}/categories?limit=100"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const category = res.getBody().data?.[0];
+           if (res.getStatus() === 200 && category) {
+             bru.setVar("sbo81StockCategoryId", category.id);
+             bru.setVar("sbo81StockRunId", Date.now().toString());
+           }
+    - type: tests
+      code: |-
+        test("Active category available", function () {
+            expect(res.getStatus()).to.equal(200);
+            expect(res.getBody().data.length).to.be.greaterThan(0);
+          });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,49 @@
+info:
+  name: upload profile image
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/uploads"
+  body:
+    type: multipart-form
+    data:
+      - name: purpose
+        type: text
+        value: user
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - uploads/fixtures/valid.jpg
+        contentType: File
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        bru.setVar(
+          "profileUploadUrl",
+          res.getStatus() === 201 ? body.data.url : null
+        );
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("Uploads a valid profile image", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.url).to.be.a("string");
+          expect(body.data.url).to.include("/uploads/user/");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

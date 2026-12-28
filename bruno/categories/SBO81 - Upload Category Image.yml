@@ -1,0 +1,44 @@
+info:
+  name: SBO81 - Upload Category Image
+  type: http
+  seq: 8101
+
+http:
+  method: POST
+  url: "{{baseUrl}}/uploads"
+  body:
+    type: multipart-form
+    data:
+      - name: purpose
+        type: text
+        value: category
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - uploads/fixtures/valid.webp
+        contentType: File
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        if (res.getStatus() === 201) {
+          bru.setVar("sbo81CategoryImage", body.data.url);
+        }
+    - type: tests
+      code: |-
+        test("Uploads category image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(201);
+          expect(body.data.url).to.include("/uploads/category/");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

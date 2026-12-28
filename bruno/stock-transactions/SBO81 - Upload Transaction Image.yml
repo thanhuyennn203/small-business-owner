@@ -1,0 +1,44 @@
+info:
+  name: SBO81 - Upload Transaction Image
+  type: http
+  seq: 8103
+
+http:
+  method: POST
+  url: "{{baseUrl}}/uploads"
+  body:
+    type: multipart-form
+    data:
+      - name: purpose
+        type: text
+        value: transaction
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - uploads/fixtures/valid.png
+        contentType: File
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+             bru.setVar("sbo81StockImage", res.getBody().data.url);
+           }
+    - type: tests
+      code: |-
+        test("Uploads transaction image", function () {
+            expect(res.getStatus()).to.equal(201);
+            expect(res.getBody().data.url).to.include("/uploads/transaction/");
+          });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

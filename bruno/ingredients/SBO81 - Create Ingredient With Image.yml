@@ -1,0 +1,50 @@
+info:
+  name: SBO81 - Create Ingredient With Image
+  type: http
+  seq: 8102
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ingredients"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "SBO81 Image Fixture",
+        "category_id": 1,
+        "quantity": 5,
+        "unit": "kg",
+        "minimum_stock": 2,
+        "image": "{{sbo81IngredientImage}}"
+      }
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+
+        if (res.getStatus() === 201 && body.data?.id) {
+          bru.setVar("sbo81IngredientId", body.data.id);
+        }
+    - type: tests
+      code: |-
+        test("Creates ingredient with uploaded image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.quantity).to.equal(5);
+          expect(body.data.image).to.equal(
+            bru.getVar("sbo81IngredientImage")
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

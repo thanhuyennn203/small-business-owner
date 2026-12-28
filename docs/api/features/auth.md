@@ -4,12 +4,12 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 ## Endpoints
 
-| Method | Path | Auth | Purpose |
-| :----- | :--- | :--- | :------ |
-| `POST` | `/api/auth/register` | Public | Create an account |
-| `POST` | `/api/auth/login` | Public | Verify credentials and issue a JWT |
-| `GET` | `/api/auth/me` | Bearer JWT | Get current authenticated user profile |
-| `PUT` | `/api/auth/me` | Bearer JWT | Update current user profile (`{ name, phone?, image? }`) |
+| Method  | Path                    | Auth       | Purpose                                                             |
+| :------ | :---------------------- | :--------- | :------------------------------------------------------------------ |
+| `POST`  | `/api/auth/register`    | Public     | Create an account                                                   |
+| `POST`  | `/api/auth/login`       | Public     | Verify credentials and issue a JWT                                  |
+| `GET`   | `/api/auth/me`          | Bearer JWT | Get current authenticated user profile                              |
+| `PUT`   | `/api/auth/me`          | Bearer JWT | Update current user profile (`{ name, phone?, image? }`)            |
 | `PATCH` | `/api/auth/me/password` | Bearer JWT | Change current user password (`{ current_password, new_password }`) |
 
 ### Register
@@ -17,7 +17,11 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 Request:
 
 ```json
-{ "name": "Coffee Owner", "email": "owner@example.com", "password": "password123" }
+{
+  "name": "Coffee Owner",
+  "email": "owner@example.com",
+  "password": "password123"
+}
 ```
 
 Successful response (`201`): `data` contains `{ id, name, email, role }`. Registration does not log the user in and does not return a token; after registration the FE should direct the user to login.
@@ -143,7 +147,11 @@ Wrong current password (`400`):
 12. `PUT /api/auth/me` updates only the user identified by the JWT (`req.user.id`):
     - `name` is trimmed before validation and saving.
     - `phone` is optional: omitting `phone`, sending `null`, or sending an empty/whitespace-only string sets `phone` to `NULL`; otherwise all whitespace is removed and the remaining string must be 10 digits starting with `0` (saved without spaces).
-    - `image` is optional: omitting `image` preserves the current photo, sending `null` clears it to `NULL`, and sending a non-empty string URL (max 255 characters) updates it.
+    - `image` is optional: omitting `image` preserves the current image, sending `null` removes it, and sending a valid upload URL replaces it.
+    - The image URL must be returned by `POST /api/uploads` with purpose `user`, and the corresponding file must exist.
+    - Invalid URLs, external URLs, mismatched purposes, and missing files return `400` with an `image` field error.
+    - When an image is replaced or removed, the old file is deleted only after the database update succeeds and no other record references it. Failed requests preserve the old file.
+    - Sending the same image URL preserves the existing file.
     - `email` and any other fields in the request body are ignored.
 13. `PATCH /api/auth/me/password` requires both `current_password` and `new_password` (passwords are not trimmed):
     - If `current_password` does not match the user's stored hash, return `400` with a field error on `current_password` (never `401`, so the active session is not mistaken for an expired token).
@@ -152,18 +160,18 @@ Wrong current password (`400`):
 
 ## Validation
 
-| Field | Rule | Error message |
-| :---- | :--- | :------------ |
-| `name` (register) | Required string after trimming; maximum 100 characters | `Name is required (max 100 characters)` |
-| `email` (register) | Required; valid email format; maximum 255 characters; trimmed and lowercased | `Email is invalid` |
-| `password` (register) | Required string; 8–72 UTF-8 bytes | `Password must be 8-72 characters` |
-| `email` (login) | Required string; trimmed and lowercased | `Email is required` |
-| `password` (login) | Required string | `Password is required` |
-| `name` (update profile) | Required string after trimming; 1–100 characters | `Name is required` / `Name must be at most 100 characters` |
-| `phone` (update profile) | Optional string or `null`; if non-empty after removing spaces, must match `/^0\d{9}$/` | `Phone must be 10 digits starting with 0` |
-| `image` (update profile) | Optional; `null` or non-empty string URL (max 255 characters) | `Invalid image` |
-| `current_password` (change password) | Required string; must match current stored password | `Current password is required` / `Current password is incorrect` |
-| `new_password` (change password) | Required string; 8–72 UTF-8 bytes; must differ from `current_password` | `New password is required` / `New password must be 8-72 characters` / `New password must differ from current password` |
+| Field                                | Rule                                                                                     | Error message                                                                                                          |
+| :----------------------------------- | :--------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- | --- |
+| `name` (register)                    | Required string after trimming; maximum 100 characters                                   | `Name is required (max 100 characters)`                                                                                |
+| `email` (register)                   | Required; valid email format; maximum 255 characters; trimmed and lowercased             | `Email is invalid`                                                                                                     |
+| `password` (register)                | Required string; 8–72 UTF-8 bytes                                                        | `Password must be 8-72 characters`                                                                                     |
+| `email` (login)                      | Required string; trimmed and lowercased                                                  | `Email is required`                                                                                                    |
+| `password` (login)                   | Required string                                                                          | `Password is required`                                                                                                 |
+| `name` (update profile)              | Required string after trimming; 1–100 characters                                         | `Name is required` / `Name must be at most 100 characters`                                                             |
+| `phone` (update profile)             | Optional string or `null`; if non-empty after removing spaces, must match `/^0\d{9}$/`   | `Phone must be 10 digits starting with 0`                                                                              |
+| `image` (update profile)             | Optional; `null` or a valid existing upload URL with purpose `user` (max 255 characters) | `Invalid image`                                                                                                        |     |
+| `current_password` (change password) | Required string; must match current stored password                                      | `Current password is required` / `Current password is incorrect`                                                       |
+| `new_password` (change password)     | Required string; 8–72 UTF-8 bytes; must differ from `current_password`                   | `New password is required` / `New password must be 8-72 characters` / `New password must differ from current password` |
 
 Validation failures return `400`, `message: "Validation failed"` (or `"Current password is incorrect"`), and `errors[]` with `field` and `message`. A malformed JSON body returns `400` with `message: "Invalid JSON body"`.
 
@@ -197,6 +205,11 @@ Validation failures return `400`, `message: "Validation failed"` (or `"Current p
 - `PATCH /api/auth/me/password` rejects missing fields, `new_password` < 8 or > 72 bytes, `new_password === current_password`, and wrong `current_password` with `400` and field errors.
 - `PATCH /api/auth/me/password` with valid input returns `200` and `data: null`; subsequent login fails (`401`) with the old password and succeeds (`200`) with the new password.
 - Calling `GET /api/auth/me`, `PUT /api/auth/me`, or `PATCH /api/auth/me/password` with missing, malformed, or expired JWT returns `401`.
+- Reject an external image URL with `400`.
+- Reject an image URL with a mismatched purpose with `400`.
+- Reject an image URL pointing to a missing file with `400`.
+- Replacing or removing an image deletes the old file after a successful database update, provided no other record references it.
+- A failed profile update preserves the current image and its file.
 
 ## Database migration
 
