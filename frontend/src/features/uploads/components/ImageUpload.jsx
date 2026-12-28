@@ -26,8 +26,8 @@ export function ImageUpload({
   maxSizeMb = 2,
   label = 'image',
   onUploadingChange,
-  onErrorChange,  
-  variant = 'default', 
+  onErrorChange,
+  variant = 'default',
 }) {
   const [fileInfo, setFileInfo] = useState(null);
   const [error, setError] = useState('');
@@ -38,7 +38,7 @@ export function ImageUpload({
     onUploadingChange?.(next);
   };
 
-    const showError = (message) => {   
+  const showError = (message) => {
     setError(message);
     onErrorChange?.(message);
   };
@@ -89,7 +89,7 @@ export function ImageUpload({
     />
   );
 
-    if (variant === 'compact') {                                                   
+  if (variant === 'compact') {
     return (
       <div className={styles.compact}>
         <label

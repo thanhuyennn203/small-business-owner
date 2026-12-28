@@ -152,8 +152,7 @@
 }
 
 .tile:hover {
-  border-color: var(--color-primary);
-  background: var(--color-surface-page);
+  background: var(--color-cream);
 }
 
 .tileError {
@@ -185,5 +184,5 @@
 }
 
 .tileRemove:hover {
-  background: var(--color-cream);
+  background: var(--color-primary);
 }

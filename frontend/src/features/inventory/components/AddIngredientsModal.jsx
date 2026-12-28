@@ -43,6 +43,7 @@ export function AddIngredientsModal({
 
   const [uploadingRows, setUploadingRows] = useState(() => new Set());
   const [photoErrors, setPhotoErrors] = useState({});
+  const [uploadKey, setUploadKey] = useState(0);
   const setRowUploading = (rowKey, isUploading) => {
     setUploadingRows((current) => {
       const next = new Set(current);
@@ -71,6 +72,7 @@ export function AddIngredientsModal({
         if (!isOpen) {
           setUploadingRows(new Set());
           setPhotoErrors({});
+          setUploadKey((current) => current + 1);
         }
       }}
       width="min(64rem, calc(100vw - 2rem))"
@@ -136,6 +138,7 @@ export function AddIngredientsModal({
                       <span className={styles.rowNumber}>{index + 1}</span>
                       <Form.Item className={styles.cell} name={[field.name, 'image']}>
                         <ImageUpload
+                          key={`${uploadKey}-${field.key}`}
                           variant="compact"
                           purpose="ingredient"
                           label={`photo for ingredient ${index + 1}`}

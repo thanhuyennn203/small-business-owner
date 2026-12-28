@@ -129,9 +129,10 @@ export function InventoryPage() {
       }
 
       const fieldErrors = (requestError?.errors || []).flatMap((item) => {
-        const match = /^ingredients\.(\d+)\.(name|category_id|quantity|unit|minimum_stock)$/.exec(
-          item.field || ''
-        );
+        const match =
+          /^ingredients\.(\d+)\.(name|category_id|quantity|unit|minimum_stock|image)$/.exec(
+            item.field || ''
+          );
         if (!match) return [];
         const sourceIndex = sourceIndexes[Number(match[1])];
         return sourceIndex === undefined

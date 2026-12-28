@@ -15,8 +15,8 @@
 }
 
 .rowsGrid {
-  --ingredient-columns: 1.5rem 3.5rem minmax(10rem, 1.8fr) minmax(8.5rem, 1.35fr) minmax(5rem, 0.65fr)
-    minmax(6rem, 0.8fr) minmax(5.5rem, 0.8fr) 1.75rem;
+  --ingredient-columns: 1.5rem 3.5rem minmax(10rem, 1.8fr) minmax(8.5rem, 1.35fr)
+    minmax(5rem, 0.65fr) minmax(6rem, 0.8fr) minmax(5.5rem, 0.8fr) 1.75rem;
 
   display: grid;
   grid-template-columns: var(--ingredient-columns);

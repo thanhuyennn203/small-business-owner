@@ -337,9 +337,9 @@ export async function getMockIngredients({
     .filter(
       (ingredient) =>
         ingredient.is_deleted === Boolean(is_deleted) &&
-         (category_id === undefined ||
-           category_id === null ||
-           ingredient.category_id === Number(category_id)) &&
+        (category_id === undefined ||
+          category_id === null ||
+          ingredient.category_id === Number(category_id)) &&
         (status === undefined ||
           status === null ||
           status === '' ||

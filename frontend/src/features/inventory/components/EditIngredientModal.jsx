@@ -28,10 +28,11 @@ export function EditIngredientModal({
   onFinish,
 }) {
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadKey, setUploadKey] = useState(0);
 
   useEffect(() => {
     if (!open || !ingredient) return;
-    
+
     form.resetFields();
     form.setFieldsValue({
       name: ingredient.name,
@@ -58,8 +59,11 @@ export function EditIngredientModal({
       open={open}
       forceRender
       onCancel={onCancel}
-       afterOpenChange={(isOpen) => {              
-        if (!isOpen) setIsUploading(false);    
+      afterOpenChange={(isOpen) => {
+        if (!isOpen) {
+          setIsUploading(false);
+          setUploadKey((current) => current + 1);
+        }
       }}
       width="min(28rem, calc(100vw - 2rem))"
       footer={[
@@ -187,8 +191,9 @@ export function EditIngredientModal({
           </Form.Item>
         </div>
 
-        <Form.Item name="image" label="Image"> 
-          <ImageUpload                           
+        <Form.Item name="image" label="Image">
+          <ImageUpload
+            key={uploadKey}
             purpose="ingredient"
             label="ingredient image"
             onUploadingChange={setIsUploading}
