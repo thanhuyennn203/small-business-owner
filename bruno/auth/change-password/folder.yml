@@ -1,0 +1,16 @@
+info:
+  name: change-password
+  type: folder
+
+request:
+  auth: inherit
+
+docs:
+  content: |-
+    ### Change Password Bruno Tests (`PATCH /api/auth/me/password`)
+
+    **Prerequisites:**
+    1. Select the **`local`** environment (`baseUrl = http://localhost:5000/api`).
+    2. Run **`auth > login > login - success`** first so `{{token}}` is set.
+    3. In **`change password - success`** and **`change password - revert`**, update `"Password123"` if your local test account uses a different initial password (e.g. `"12345678"` for `owner@gmail.com`). Running **`change password - revert`** restores your original password when finished.
+  type: text/markdown

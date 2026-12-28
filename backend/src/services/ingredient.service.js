@@ -552,17 +552,28 @@ export const createBulk = async (body, userId) => {
   }
 
   // Validate all ingredients
+  const validationErrors = [];
   const ingredients = body.ingredients.map((item, index) => {
     try {
       return validateIngredientInput(item);
     } catch (error) {
-      throw addErrorIndex(error, index);
+      if (!(error instanceof AppError) || !Array.isArray(error.errors)) {
+        throw error;
+      }
+
+      validationErrors.push(...addErrorIndex(error, index).errors);
+      return null;
     }
   });
+
+  if (validationErrors.length > 0) {
+    throw new AppError('Invalid bulk ingredient data', 400, validationErrors);
+  }
 
   return runIngredientTransaction(userId, async (connection) => {
     const createdIngredients = [];
     const categories = new Map();
+    const categoryErrors = [];
 
     // Lock categories in ascending ID order before inserting
     const categoryIds = [
@@ -575,12 +586,22 @@ export const createBulk = async (body, userId) => {
 
         categories.set(categoryId, category);
       } catch (error) {
-        const index = ingredients.findIndex(
-          (item) => item.category_id === categoryId,
+        const indexes = ingredients.flatMap((ingredient, index) =>
+          ingredient.category_id === categoryId ? [index] : [],
         );
 
-        throw addErrorIndex(error, index);
+        if (!(error instanceof AppError) || !Array.isArray(error.errors)) {
+          throw error;
+        }
+
+        for (const index of indexes) {
+          categoryErrors.push(...addErrorIndex(error, index).errors);
+        }
       }
+    }
+
+    if (categoryErrors.length > 0) {
+      throw new AppError('Invalid bulk ingredient data', 400, categoryErrors);
     }
 
     // Create ingredients in the original request order

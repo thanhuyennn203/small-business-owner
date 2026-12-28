@@ -1,0 +1,58 @@
+info:
+  name: get profile - success
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/auth/me"
+  headers:
+    - name: Accept
+      value: application/json
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        if (res.getStatus() === 200 && body.data?.email) {
+          bru.setVar("profileEmail", body.data.email);
+        }
+    - type: tests
+      code: |-
+        // Precondition: Run `auth > login` first to populate {{token}}.
+        const body = res.getBody();
+
+        test("Returns 200 with exact profile fields and never exposes password", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Success");
+
+          expect(Object.keys(body.data).sort()).to.deep.equal(
+            ["id", "name", "email", "phone", "image", "created_at"].sort()
+          );
+          expect(body.data).to.not.have.property("password");
+          expect(body.data.id).to.be.a("number");
+          expect(body.data.name).to.be.a("string");
+          expect(body.data.email).to.be.a("string");
+          expect(
+            body.data.phone === null || typeof body.data.phone === "string"
+          ).to.equal(true);
+          expect(
+            body.data.image === null || typeof body.data.image === "string"
+          ).to.equal(true);
+          expect(body.data.created_at).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Get Current Profile (`GET /api/auth/me`)
+
+  Returns `{ id, name, email, phone, created_at }` for the authenticated user and never returns `password`.

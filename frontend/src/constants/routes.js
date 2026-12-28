@@ -6,4 +6,5 @@ export const ROUTES = {
   CATEGORIES: '/categories',
   CATEGORY_DETAIL: '/categories/:id',
   HISTORY: '/history',
+  PROFILE: '/profile',
 };

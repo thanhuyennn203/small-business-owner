@@ -1,0 +1,59 @@
+info:
+  name: update profile - set image url
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/auth/me"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Accept
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Coffee Shop Owner",
+        "phone": "0901234567",
+        "image": "/uploads/users/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        if (res.getStatus() === 200 && body.data?.image) {
+          bru.setVar("savedProfileImage", body.data.image);
+        }
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("Saves image URL on profile and returns updated profile", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.equal("Profile updated successfully");
+          expect(body.data.name).to.equal("Coffee Shop Owner");
+          expect(body.data.phone).to.equal("0901234567");
+          expect(body.data.image).to.equal(
+            "/uploads/users/3f2c1a9e-8b7d-4c1e-9a52-6d0e4b7f1c20.jpg"
+          );
+          expect(body.data).to.not.have.property("password");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  ### Update Profile - Set Image URL
+
+  Saves the `image` URL returned from `POST /api/uploads` (`purpose=user`).
+  *(Once strict file-on-disk validation from the Uploads task is wired in, replace the sample path with the URL returned by `POST /api/uploads`).*
