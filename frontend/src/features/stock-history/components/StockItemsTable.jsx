@@ -1,12 +1,14 @@
 import { CloseOutlined } from '@ant-design/icons';
 import { Button, InputNumber, Select } from 'antd';
 import {
+  REASONS,
   REASONS_BY_TYPE,
   TRANSACTION_TYPES,
   TRANSACTION_TYPE_META,
 } from '../../../constants/stockTransaction';
 import { formatQuantity } from '../../../utils/formatNumber';
 import { calcNewQuantity, roundQuantity } from '../../../utils/stockHelpers';
+import { ImageUpload } from '../../uploads/components/ImageUpload';
 import { SignedQuantity } from './SignedQuantity';
 import styles from './StockTransactionModal.module.css';
 
@@ -17,6 +19,12 @@ function FieldError({ message }) {
     </div>
   ) : null;
 }
+
+// Photo tips from the mockup: shown under the ingredient until a photo is added
+const PHOTO_TIPS = {
+  [REASONS.PURCHASE]: 'Tip: add a photo of the receipt or delivery note.',
+  [REASONS.SPOILED]: 'Tip: add a photo of the spoiled goods.',
+};
 
 export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, onRemoveRow }) {
   const ingredientById = new Map(ingredients.map((item) => [item.id, item]));
@@ -39,6 +47,7 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
         </span>
         <span>Difference</span>
         <span>New stock</span>
+        <span>Photo</span>
         <span />
       </div>
 
@@ -51,6 +60,8 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
           ? calcNewQuantity(type, ingredient.quantity, row.quantity)
           : null;
         const hasPreview = newQuantity !== null;
+        const photoTip =
+          ingredient && !row.image && !row.photoError ? PHOTO_TIPS[row.reason] : null;
 
         return (
           <div key={row.key} className={styles.row}>
@@ -72,6 +83,7 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
                 onChange={(value) => onChangeRow(row.key, { ingredientId: value })}
               />
               <FieldError message={rowErrors.ingredientId} />
+              {photoTip && <div className={styles.photoTip}>{photoTip}</div>}
             </div>
 
             <div className={styles.cellText}>
@@ -119,6 +131,22 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
 
             <div className={styles.newStock}>
               {hasPreview ? formatQuantity(newQuantity, ingredient.unit) : '—'}
+            </div>
+
+            {/* Photo: optional, a problem here never blocks saving */}
+            <div>
+              <ImageUpload
+                variant="compact"
+                emptyLabel="Add photo"
+                purpose="transaction"
+                maxSizeMb={5}
+                label={`photo, row ${index + 1}`}
+                value={row.image ?? null}
+                onChange={(image) => onChangeRow(row.key, { image, photoError: '' })}
+                onUploadingChange={(isUploading) => onChangeRow(row.key, { isUploading })}
+                onErrorChange={(photoError) => onChangeRow(row.key, { photoError })}
+              />
+              <FieldError message={row.photoError && `Photo: ${row.photoError}`} />
             </div>
 
             <div className={styles.cellText}>

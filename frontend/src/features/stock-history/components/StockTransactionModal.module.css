@@ -12,7 +12,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 2.2fr 1fr 1.1fr 1.2fr 1fr 1fr 36px;
+  grid-template-columns: 2.2fr 1fr 1.1fr 1.2fr 1fr 1fr 8.5rem 36px;
   align-items: start;
   gap: 8px;
   padding: 8px 10px 8px 14px;
@@ -90,4 +90,39 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
+}
+
+.photoTip {
+  margin-top: 4px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.footerStatus {
+  align-self: center;
+  margin-right: auto;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+/* Line titles and read-only values up with the text inside the inputs */
+.headerRow > span {
+  text-align: center;
+}
+
+/* Ingredient (1st) and Photo (7th) stay left-aligned */
+.headerRow > span:nth-child(1) {
+  text-align: left;
+}
+
+.cellText,
+.newStock {
+  justify-content: center;
+}
+
+.photoCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }

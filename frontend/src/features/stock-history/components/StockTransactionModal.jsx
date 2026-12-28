@@ -17,7 +17,7 @@ export function StockTransactionModal({
     <Modal
       open={open}
       title="Update stock"
-      width={920}
+      width="min(1100px, calc(100vw - 2rem))"
       footer={null}
       mask={{ closable: false }}
       destroyOnHidden

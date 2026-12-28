@@ -35,6 +35,7 @@ export function mapTransaction(raw) {
     difference: raw.difference ?? Math.round((after - before) * 100) / 100,
     reason: raw.reason,
     note: raw.note,
+    image: raw.image ?? null,
     status: raw.status,
     userName: raw.user_name,
     createdAt: raw.created_at,
@@ -127,6 +128,7 @@ export async function saveStockItems(type, items) {
     [isCount ? 'counted_quantity' : 'quantity']: Number(item.quantity),
     reason: item.reason,
     note: item.note?.trim() || undefined,
+    image: item.image || undefined,
   }));
 
   let payload;
