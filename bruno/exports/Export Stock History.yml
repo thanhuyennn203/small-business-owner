@@ -1,0 +1,36 @@
+info:
+  name: Export Stock History
+  type: http
+  seq: 10
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-transactions/export?type=IN&sort=created_at&order=desc&page=999&limit=1"
+  headers:
+    - name: Origin
+      value: http://localhost:5173
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Downloads filtered stock history using the requested order", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getHeader("content-type")).to.contain(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          );
+          expect(res.getHeader("content-disposition")).to.match(
+            /^attachment; filename="stock-transactions-type-in-sort-created_at-order-desc-\d{4}-\d{2}-\d{2}\.xlsx"$/
+          );
+          expect(res.getHeader("access-control-expose-headers")).to.contain(
+            "Content-Disposition"
+          );
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
