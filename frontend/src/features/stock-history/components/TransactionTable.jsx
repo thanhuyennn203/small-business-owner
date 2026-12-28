@@ -1,16 +1,24 @@
-import { Avatar, Modal, Space, Table, Tooltip } from 'antd';
+import { ReloadOutlined } from '@ant-design/icons';
+import { Avatar, Button, Modal, Space, Table, Tooltip } from 'antd';
 import { useState } from 'react';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import {
+  getHistoryReasonOptions,
   getReasonLabel,
   HISTORY_SORT,
-  SORT_ORDER,
+  isReasonValidForType,
+  TRANSACTION_TYPE_OPTIONS,
   TRANSACTION_TYPES,
 } from '../../../constants/stockTransaction';
 import { formatDateTime } from '../../../utils/formatDateTime';
 import { formatQuantity } from '../../../utils/formatNumber';
 import { getImageUrl } from '../../../utils/imageUrl';
+import {
+  HistoryDateFilter,
+  HistoryIngredientFilter,
+  HistoryOptionFilter,
+} from './HistoryColumnFilters';
 import { SignedQuantity } from './SignedQuantity';
 import styles from './StockHistory.module.css';
 import { TransactionTypeTag } from './TransactionTypeTag';
@@ -24,42 +32,97 @@ function getInitials(name = '') {
     .join('');
 }
 
-const TO_ANTD_ORDER = { [SORT_ORDER.ASC]: 'ascend', [SORT_ORDER.DESC]: 'descend' };
-
 export function TransactionTable({
   transactions,
   meta,
   isLoading,
+  ingredients,
+  selectedIngredient,
+  isLoadingIngredient,
   filters,
   hasFilters,
+  dateRangeError,
   onFiltersChange,
   onClearFilters,
+  onRefresh,
   onPageChange,
 }) {
-  const sortField = filters.sort ?? HISTORY_SORT.CREATED_AT;
-  const sortOrder = TO_ANTD_ORDER[filters.order ?? SORT_ORDER.DESC] ?? 'descend';
-  const getSortOrder = (field) => (sortField === field ? sortOrder : null);
+  const reasonOptions = getHistoryReasonOptions(filters.type);
   const [viewing, setViewing] = useState(null); // the transaction whose photo is open
+
+  const handleSortChange = (nextSort, nextOrder) => {
+    onFiltersChange({
+      ...filters,
+      sort: nextSort,
+      order: nextOrder,
+    });
+  };
+
+  const handleDateChange = (nextFrom, nextTo) => {
+    onFiltersChange({
+      ...filters,
+      from: nextFrom,
+      to: nextTo,
+    });
+  };
+
+  const handleIngredientChange = (nextIngredientId) => {
+    onFiltersChange({
+      ...filters,
+      ingredientId: nextIngredientId,
+    });
+  };
+
+  const handleTypeChange = (nextType) => {
+    const nextReason = isReasonValidForType(nextType, filters.reason) ? filters.reason : undefined;
+    onFiltersChange({
+      ...filters,
+      type: nextType,
+      reason: nextReason,
+    });
+  };
+
+  const handleReasonChange = (nextReason) => {
+    onFiltersChange({
+      ...filters,
+      reason: nextReason,
+    });
+  };
 
   const columns = [
     {
-      title: 'Date & time',
+      title: (
+        <HistoryDateFilter
+          from={filters.from}
+          to={filters.to}
+          sort={filters.sort}
+          order={filters.order}
+          dateRangeError={dateRangeError}
+          onDateChange={handleDateChange}
+          onSortChange={handleSortChange}
+        />
+      ),
       dataIndex: 'createdAt',
       key: HISTORY_SORT.CREATED_AT,
       width: 170,
-      sorter: true,
-      sortDirections: ['descend', 'ascend'],
-      sortOrder: getSortOrder(HISTORY_SORT.CREATED_AT),
       render: (value) => <span className={styles.muted}>{formatDateTime(value)}</span>,
     },
     {
-      title: 'Ingredient',
+      title: (
+        <HistoryIngredientFilter
+          ingredients={ingredients}
+          selectedIngredient={selectedIngredient}
+          isLoadingIngredient={isLoadingIngredient}
+          ingredientId={filters.ingredientId}
+          sort={filters.sort}
+          order={filters.order}
+          onIngredientChange={handleIngredientChange}
+          onSortChange={handleSortChange}
+        />
+      ),
       dataIndex: 'ingredientName',
       key: HISTORY_SORT.INGREDIENT_NAME,
-      width: 190,
-      sorter: true,
-      sortDirections: ['ascend', 'descend'],
-      sortOrder: getSortOrder(HISTORY_SORT.INGREDIENT_NAME),
+      width: 195,
       render: (value, record) => (
         <>
           <span className={styles.strong}>{value}</span>
@@ -68,10 +131,18 @@ export function TransactionTable({
       ),
     },
     {
-      title: 'Type',
+      title: (
+        <HistoryOptionFilter
+          label="Type"
+          allLabel="All types"
+          options={TRANSACTION_TYPE_OPTIONS}
+          value={filters.type}
+          onChange={handleTypeChange}
+        />
+      ),
       dataIndex: 'type',
       key: 'type',
-      width: 105,
+      width: 110,
       render: (value) => <TransactionTypeTag type={value} />,
     },
     {
@@ -116,25 +187,19 @@ export function TransactionTable({
       render: (value, record) => <SignedQuantity value={value} unit={record.unit} />,
     },
     {
-      title: 'Reason',
+      title: (
+        <HistoryOptionFilter
+          label="Reason"
+          allLabel="All reasons"
+          options={reasonOptions}
+          value={filters.reason}
+          onChange={handleReasonChange}
+        />
+      ),
       dataIndex: 'reason',
       key: 'reason',
-      width: 125,
+      width: 135,
       render: (value) => getReasonLabel(value) || '—',
-    },
-    {
-      title: 'Note',
-      dataIndex: 'note',
-      key: 'note',
-      ellipsis: { showTitle: false },
-      render: (value) =>
-        value ? (
-          <Tooltip placement="topLeft" title={value}>
-            <span className={styles.muted}>{value}</span>
-          </Tooltip>
-        ) : (
-          <span className={styles.muted}>—</span>
-        ),
     },
     {
       title: 'Photo',
@@ -153,10 +218,39 @@ export function TransactionTable({
         ) : null,
     },
     {
-      title: 'Recorded by',
+      title: 'Note',
+      dataIndex: 'note',
+      key: 'note',
+      ellipsis: { showTitle: false },
+      render: (value) =>
+        value ? (
+          <Tooltip placement="topLeft" title={value}>
+            <span className={styles.muted}>{value}</span>
+          </Tooltip>
+        ) : (
+          <span className={styles.muted}>—</span>
+        ),
+    },
+    {
+      title: (
+        <div className={styles.recordedByHeader}>
+          <span>Recorded by</span>
+          <Button
+            type="text"
+            size="small"
+            icon={<ReloadOutlined />}
+            loading={isLoading}
+            disabled={Boolean(dateRangeError)}
+            onClick={onRefresh}
+            className={styles.reloadButton}
+            aria-label="Reload stock history"
+            title="Reload stock history"
+          />
+        </div>
+      ),
       dataIndex: 'userName',
       key: 'userName',
-      width: 150,
+      width: 165,
       render: (value) => (
         <Space size={8}>
           <Avatar size={24} className={styles.avatar}>
@@ -168,44 +262,17 @@ export function TransactionTable({
     },
   ];
 
-  const handleChange = (pagination, _tableFilters, sorter, { action }) => {
+  const handleChange = (pagination, _tableFilters, _sorter, { action }) => {
     if (action === 'paginate') {
       onPageChange(pagination.current, pagination.pageSize);
-      return;
     }
-
-    if (action !== 'sort') return;
-
-    const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
-    const isIngredientSort =
-      activeSorter?.columnKey === HISTORY_SORT.INGREDIENT_NAME && activeSorter?.order;
-    const isDateSort = activeSorter?.columnKey === HISTORY_SORT.CREATED_AT && activeSorter?.order;
-
-    if (isIngredientSort) {
-      onFiltersChange({
-        ...filters,
-        sort: HISTORY_SORT.INGREDIENT_NAME,
-        order: activeSorter.order === 'ascend' ? SORT_ORDER.ASC : SORT_ORDER.DESC,
-      });
-      return;
-    }
-
-    if (isDateSort && activeSorter.order === 'ascend') {
-      onFiltersChange({
-        ...filters,
-        sort: HISTORY_SORT.CREATED_AT,
-        order: SORT_ORDER.ASC,
-      });
-      return;
-    }
-
-    // Default sort (created_at DESC): keep URL clean.
-    onFiltersChange({
-      ...filters,
-      sort: undefined,
-      order: undefined,
-    });
   };
+
+  const emptyDescription = dateRangeError
+    ? 'Fix the date range to see stock history.'
+    : hasFilters
+      ? 'No stock transactions match your filters.'
+      : 'No stock transactions found.';
 
   const viewingMeta = viewing
     ? [
@@ -224,32 +291,35 @@ export function TransactionTable({
         size="middle"
         rowKey="id"
         columns={columns}
-        dataSource={transactions}
+        dataSource={dateRangeError ? [] : transactions}
         loading={isLoading}
-        scroll={{ x: 1340 }}
+        scroll={{ x: 1370 }}
         onChange={handleChange}
         locale={{
           emptyText: (
             <EmptyState
-              description={
-                hasFilters
-                  ? 'No stock transactions match your filters.'
-                  : 'No stock transactions found.'
-              }
-              actionText={hasFilters ? 'Clear filters' : undefined}
-              onAction={hasFilters ? onClearFilters : undefined}
+              description={emptyDescription}
+              actionText={hasFilters || dateRangeError ? 'Clear filters' : undefined}
+              onAction={hasFilters || dateRangeError ? onClearFilters : undefined}
             />
           ),
         }}
-        pagination={{
-          current: meta.page,
-          pageSize: meta.limit,
-          total: meta.total,
-          showSizeChanger: true,
-          pageSizeOptions: PAGE_SIZE_OPTIONS,
-          showTotal: (total, range) => `Showing ${range[0]}–${range[1]} of ${total} transactions`,
-        }}
+        pagination={
+          dateRangeError
+            ? false
+            : {
+                current: meta.page,
+                pageSize: meta.limit,
+                total: meta.total,
+                showSizeChanger: true,
+                pageSizeOptions: PAGE_SIZE_OPTIONS,
+                showTotal: (total, range) =>
+                  `Showing ${range[0]}–${range[1]} of ${total} transactions`,
+              }
+        }
       />
+
+      {/* A saved stock record is view-only: the photo opens large, with no way to change it */}
       <Modal
         open={Boolean(viewing)}
         onCancel={() => setViewing(null)}

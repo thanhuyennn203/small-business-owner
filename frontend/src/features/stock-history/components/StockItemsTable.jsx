@@ -134,7 +134,7 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
             </div>
 
             {/* Photo: optional, a problem here never blocks saving */}
-            <div>
+            <div className={styles.photoCell}>
               <ImageUpload
                 variant="compact"
                 emptyLabel="Add photo"
@@ -146,7 +146,7 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
                 onUploadingChange={(isUploading) => onChangeRow(row.key, { isUploading })}
                 onErrorChange={(photoError) => onChangeRow(row.key, { photoError })}
               />
-              <FieldError message={row.photoError && `Photo: ${row.photoError}`} />
+              <FieldError message={row.photoError ? `Photo: ${row.photoError}` : rowErrors.image} />
             </div>
 
             <div className={styles.cellText}>
