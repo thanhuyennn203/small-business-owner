@@ -6,6 +6,8 @@ export const API_ENDPOINTS = {
   AUTH_ME_PASSWORD: '/auth/me/password',
   CATEGORIES: '/categories',
   INGREDIENTS: '/ingredients',
+  INGREDIENTS_IMPORT: '/ingredients/import',
+  INGREDIENTS_IMPORT_TEMPLATE: '/ingredients/import/template',
   STOCK_TRANSACTIONS: '/stock-transactions',
   STOCK_COUNTS: '/stock-counts',
   DASHBOARD_SUMMARY: '/dashboard/summary',

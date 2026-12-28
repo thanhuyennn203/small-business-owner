@@ -1,4 +1,4 @@
-import { PlusOutlined } from '@ant-design/icons';
+import { ImportOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Card, Form, Space, Tabs, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -15,6 +15,7 @@ import {
 import { AddIngredientsModal } from '../components/AddIngredientsModal';
 import { DeletedIngredientsTable } from '../components/DeletedIngredientsTable';
 import { EditIngredientModal } from '../components/EditIngredientModal';
+import { ImportIngredientsModal } from '../components/ImportIngredientsModal';
 import { InventoryTable } from '../components/InventoryTable';
 import { useInventory } from '../hooks/useInventory';
 import styles from './InventoryPage.module.css';
@@ -30,6 +31,7 @@ export function InventoryPage() {
   const [categoryError, setCategoryError] = useState(null);
   const [categoryRefreshKey, setCategoryRefreshKey] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(shouldOpenAddOnMount);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [editingIngredient, setEditingIngredient] = useState(null);
@@ -148,6 +150,11 @@ export function InventoryPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleImported = () => {
+    changeTab('active');
+    refetch();
   };
 
   const openEditForm = (ingredient) => {
@@ -305,6 +312,9 @@ export function InventoryPage() {
           </Typography.Text>
         </div>
         <Space wrap className={styles.headerActions}>
+          <Button icon={<ImportOutlined />} onClick={() => setIsImportOpen(true)}>
+            Import
+          </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openAddForm}>
             Add ingredient
           </Button>
@@ -343,6 +353,12 @@ export function InventoryPage() {
         form={form}
         categories={categories}
         error={submitError}
+      />
+
+      <ImportIngredientsModal
+        open={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onImported={handleImported}
       />
 
       <EditIngredientModal
