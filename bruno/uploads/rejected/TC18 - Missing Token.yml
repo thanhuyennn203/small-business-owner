@@ -1,0 +1,40 @@
+info:
+  name: TC18 - Missing Token
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{baseUrl}}/uploads"
+  body:
+    type: multipart-form
+    data:
+      - name: purpose
+        type: text
+        value: "ingredient"
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - uploads/fixtures/valid.png
+        contentType: File
+  auth: none
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("TC18 - Missing Token", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
