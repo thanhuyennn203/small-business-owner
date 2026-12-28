@@ -55,7 +55,9 @@ export function ImportIngredientsModal({ open, onClose, onImported }) {
 
   return (
     <Modal
+      className={styles.modal}
       title="Import ingredients"
+      centered
       open={open}
       onCancel={onClose}
       afterClose={reset}

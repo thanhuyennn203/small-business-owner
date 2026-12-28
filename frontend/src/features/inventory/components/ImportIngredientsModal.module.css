@@ -1,3 +1,9 @@
+/* Keeps the footer on screen when the error list is long or the window is short */
+.modal :global(.ant-modal-body) {
+  max-height: calc(100vh - 12rem);
+  overflow-y: auto;
+}
+
 .content {
   display: flex;
   flex-direction: column;
