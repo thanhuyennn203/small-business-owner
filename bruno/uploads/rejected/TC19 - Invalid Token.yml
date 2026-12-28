@@ -1,0 +1,42 @@
+info:
+  name: TC19 - Invalid Token
+  type: http
+  seq: 19
+
+http:
+  method: POST
+  url: "{{baseUrl}}/uploads"
+  body:
+    type: multipart-form
+    data:
+      - name: purpose
+        type: text
+        value: "ingredient"
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - uploads/fixtures/valid.png
+        contentType: File
+  auth:
+    type: bearer
+    token: invalid-token
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("TC19 - Invalid Token", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(body.success).to.equal(false);
+          expect(body.message).to.be.a("string");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

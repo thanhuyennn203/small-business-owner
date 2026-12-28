@@ -1,0 +1,42 @@
+info:
+  name: TC04 - Valid PNG - Transaction
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/uploads"
+  body:
+    type: multipart-form
+    data:
+      - name: purpose
+        type: text
+        value: "transaction"
+        contentType: Text
+      - name: file
+        type: file
+        value:
+          - uploads/fixtures/valid.png
+        contentType: File
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const body = res.getBody();
+
+        test("TC04 - Valid PNG - Transaction", function () {
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.message).to.be.a("string");
+          expect(body.data.url).to.be.a("string");
+          expect(body.data.url).to.match(new RegExp("^/uploads/transaction/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.png$", "i"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

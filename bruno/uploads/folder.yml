@@ -1,0 +1,7 @@
+info:
+  name: uploads
+  type: folder
+  seq: 99
+
+request:
+  auth: inherit
