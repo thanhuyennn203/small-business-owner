@@ -1,0 +1,24 @@
+info:
+  name: Export Ingredients - Unauthorized
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/ingredients/export"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Requires a valid JWT", function () {
+          expect(res.getStatus()).to.equal(401);
+          expect(res.getBody().message).to.equal("Unauthorized");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
