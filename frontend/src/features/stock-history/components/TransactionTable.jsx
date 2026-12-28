@@ -1,4 +1,5 @@
-import { Avatar, Space, Table, Tooltip } from 'antd';
+import { Avatar, Modal, Space, Table, Tooltip } from 'antd';
+import { useState } from 'react';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import {
@@ -9,6 +10,7 @@ import {
 } from '../../../constants/stockTransaction';
 import { formatDateTime } from '../../../utils/formatDateTime';
 import { formatQuantity } from '../../../utils/formatNumber';
+import { getImageUrl } from '../../../utils/imageUrl';
 import { SignedQuantity } from './SignedQuantity';
 import styles from './StockHistory.module.css';
 import { TransactionTypeTag } from './TransactionTypeTag';
@@ -37,6 +39,7 @@ export function TransactionTable({
   const sortField = filters.sort ?? HISTORY_SORT.CREATED_AT;
   const sortOrder = TO_ANTD_ORDER[filters.order ?? SORT_ORDER.DESC] ?? 'descend';
   const getSortOrder = (field) => (sortField === field ? sortOrder : null);
+  const [viewing, setViewing] = useState(null); // the transaction whose photo is open
 
   const columns = [
     {
@@ -134,6 +137,22 @@ export function TransactionTable({
         ),
     },
     {
+      title: 'Photo',
+      key: 'image',
+      width: 80,
+      render: (_, record) =>
+        record.image ? (
+          <button
+            type="button"
+            className={styles.thumbButton}
+            aria-label={`View photo: ${record.ingredientName}, ${formatDateTime(record.createdAt)}`}
+            onClick={() => setViewing(record)}
+          >
+            <img src={getImageUrl(record.image)} alt="" />
+          </button>
+        ) : null,
+    },
+    {
       title: 'Recorded by',
       dataIndex: 'userName',
       key: 'userName',
@@ -188,36 +207,73 @@ export function TransactionTable({
     });
   };
 
+  const viewingMeta = viewing
+    ? [
+        `${viewing.type} ${formatQuantity(viewing.quantity, viewing.unit)}`,
+        formatDateTime(viewing.createdAt),
+        getReasonLabel(viewing.reason),
+        viewing.note,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
   return (
-    <Table
-      size="middle"
-      rowKey="id"
-      columns={columns}
-      dataSource={transactions}
-      loading={isLoading}
-      scroll={{ x: 1260 }}
-      onChange={handleChange}
-      locale={{
-        emptyText: (
-          <EmptyState
-            description={
-              hasFilters
-                ? 'No stock transactions match your filters.'
-                : 'No stock transactions found.'
-            }
-            actionText={hasFilters ? 'Clear filters' : undefined}
-            onAction={hasFilters ? onClearFilters : undefined}
+    <>
+      <Table
+        size="middle"
+        rowKey="id"
+        columns={columns}
+        dataSource={transactions}
+        loading={isLoading}
+        scroll={{ x: 1340 }}
+        onChange={handleChange}
+        locale={{
+          emptyText: (
+            <EmptyState
+              description={
+                hasFilters
+                  ? 'No stock transactions match your filters.'
+                  : 'No stock transactions found.'
+              }
+              actionText={hasFilters ? 'Clear filters' : undefined}
+              onAction={hasFilters ? onClearFilters : undefined}
+            />
+          ),
+        }}
+        pagination={{
+          current: meta.page,
+          pageSize: meta.limit,
+          total: meta.total,
+          showSizeChanger: true,
+          pageSizeOptions: PAGE_SIZE_OPTIONS,
+          showTotal: (total, range) => `Showing ${range[0]}–${range[1]} of ${total} transactions`,
+        }}
+      />
+      <Modal
+        open={Boolean(viewing)}
+        onCancel={() => setViewing(null)}
+        footer={null}
+        centered
+        width="min(880px, calc(100vw - 2rem))"
+        rootClassName={styles.photoViewer}
+        title={
+          viewing && (
+            <div className={styles.viewerTitle}>
+              <span className={styles.viewerName}>{viewing.ingredientName}</span>
+              <span className={styles.viewerMeta}>{viewingMeta}</span>
+            </div>
+          )
+        }
+      >
+        {viewing && (
+          <img
+            className={styles.viewerImage}
+            src={getImageUrl(viewing.image)}
+            alt={`Evidence photo for ${viewing.ingredientName}`}
           />
-        ),
-      }}
-      pagination={{
-        current: meta.page,
-        pageSize: meta.limit,
-        total: meta.total,
-        showSizeChanger: true,
-        pageSizeOptions: PAGE_SIZE_OPTIONS,
-        showTotal: (total, range) => `Showing ${range[0]}–${range[1]} of ${total} transactions`,
-      }}
-    />
+        )}
+      </Modal>
+    </>
   );
 }
