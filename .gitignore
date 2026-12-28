@@ -44,3 +44,6 @@ Thumbs.db
 .parcel-cache/
 tmp/
 temp/
+
+# Uploaded files
+/backend/uploads/
