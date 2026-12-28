@@ -1,6 +1,6 @@
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('ingredients', 'categories', 'stock-transactions', 'restock')]
+  [ValidateSet('ingredients', 'categories')]
   [string]$Report,
 
   [string]$BaseUrl = 'http://localhost:5000/api',
@@ -10,45 +10,11 @@ param(
   [string]$Search,
   [Nullable[int]]$CategoryId,
   [ValidateSet('in_stock', 'low_stock', 'out_of_stock')]
-  [string]$Status,
-  [Nullable[int]]$IngredientId,
-  [ValidateSet('IN', 'OUT', 'COUNT')]
-  [string]$Type,
-  [ValidateSet('purchase', 'other', 'usage', 'spoiled', 'deleted', 'daily_count', 'correction')]
-  [string]$Reason,
-  [string]$From,
-  [string]$To,
-  [ValidateSet('created_at', 'ingredient_name')]
-  [string]$Sort,
-  [ValidateSet('asc', 'desc')]
-  [string]$Order
+  [string]$Status
 )
 
 $ErrorActionPreference = 'Stop'
 $BaseUrl = $BaseUrl.TrimEnd('/')
-
-$ingredientOnlyOptions =
-  -not [string]::IsNullOrWhiteSpace($Search) -or
-  $null -ne $CategoryId -or
-  -not [string]::IsNullOrWhiteSpace($Status)
-$stockHistoryOnlyOptions =
-  $null -ne $IngredientId -or
-  -not [string]::IsNullOrWhiteSpace($Type) -or
-  -not [string]::IsNullOrWhiteSpace($Reason) -or
-  -not [string]::IsNullOrWhiteSpace($From) -or
-  -not [string]::IsNullOrWhiteSpace($To) -or
-  -not [string]::IsNullOrWhiteSpace($Sort) -or
-  -not [string]::IsNullOrWhiteSpace($Order)
-
-if ($Deleted -and $Report -notin @('ingredients', 'categories')) {
-  throw 'Deleted is only supported for ingredient and category exports.'
-}
-if ($Report -ne 'ingredients' -and $ingredientOnlyOptions) {
-  throw 'Search, CategoryId, and Status are only supported for ingredient exports.'
-}
-if ($Report -ne 'stock-transactions' -and $stockHistoryOnlyOptions) {
-  throw 'IngredientId, Type, Reason, From, To, Sort, and Order are only supported for stock transaction exports.'
-}
 
 function Get-ApiToken {
   param([string]$ApiBaseUrl)
@@ -86,50 +52,24 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
 }
 
 $query = [System.Collections.Generic.List[string]]::new()
+$query.Add("is_deleted=$($Deleted.IsPresent.ToString().ToLowerInvariant())")
 
-switch ($Report) {
-  { $_ -in @('ingredients', 'categories') } {
-    $query.Add("is_deleted=$($Deleted.IsPresent.ToString().ToLowerInvariant())")
+if ($Report -eq 'ingredients') {
+  if ($null -ne $CategoryId) {
+    $query.Add("category_id=$CategoryId")
   }
-  'ingredients' {
-    if ($null -ne $CategoryId) {
-      $query.Add("category_id=$CategoryId")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($Status)) {
-      $query.Add("status=$([uri]::EscapeDataString($Status))")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($Search)) {
-      $query.Add("search=$([uri]::EscapeDataString($Search.Trim()))")
-    }
+  if (-not [string]::IsNullOrWhiteSpace($Status)) {
+    $query.Add("status=$([uri]::EscapeDataString($Status))")
   }
-  'stock-transactions' {
-    if ($null -ne $IngredientId) {
-      $query.Add("ingredient_id=$IngredientId")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($Type)) {
-      $query.Add("type=$([uri]::EscapeDataString($Type))")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($Reason)) {
-      $query.Add("reason=$([uri]::EscapeDataString($Reason))")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($From)) {
-      $query.Add("from=$([uri]::EscapeDataString($From))")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($To)) {
-      $query.Add("to=$([uri]::EscapeDataString($To))")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($Sort)) {
-      $query.Add("sort=$([uri]::EscapeDataString($Sort))")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($Order)) {
-      $query.Add("order=$([uri]::EscapeDataString($Order))")
-    }
+  if (-not [string]::IsNullOrWhiteSpace($Search)) {
+    $query.Add("search=$([uri]::EscapeDataString($Search.Trim()))")
   }
 }
+elseif ($null -ne $CategoryId -or -not [string]::IsNullOrWhiteSpace($Status) -or -not [string]::IsNullOrWhiteSpace($Search)) {
+  throw 'Search, CategoryId, and Status are only supported for ingredient exports.'
+}
 
-$queryString = if ($query.Count -gt 0) { "?$($query -join '&')" } else { '' }
-$endpoint = if ($Report -eq 'restock') { 'stock-alerts' } else { $Report }
-$uri = "$BaseUrl/$endpoint/export$queryString"
+$uri = "$BaseUrl/$Report/export?$($query -join '&')"
 $temporaryFile = [System.IO.Path]::GetTempFileName()
 
 try {
