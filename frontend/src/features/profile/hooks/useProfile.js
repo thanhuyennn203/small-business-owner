@@ -57,6 +57,7 @@ export function useProfile() {
         const result = await updateProfile({
           name: values.name,
           phone: values.phone,
+          image: values.image,
         });
 
         const savedProfile = result.data;

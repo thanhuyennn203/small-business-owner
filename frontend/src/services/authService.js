@@ -77,13 +77,14 @@ export async function getProfile() {
 
 /**
  * PUT /api/auth/me
- * Request body: { name, phone } (email and other read-only fields are never sent)
+ * Request body: { name, phone, image? } (image only when it changes; null removes it)
  */
-export async function updateProfile({ name, phone }) {
+export async function updateProfile({ name, phone, image }) {
   const body = {
     name: typeof name === 'string' ? name.trim() : '',
     phone: normalizePhone(phone),
   };
+  if (image !== undefined) body.image = image;
 
   const payload = USE_MOCK
     ? await updateMockProfile(body)
