@@ -4,11 +4,11 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 ## Transaction types
 
-| Type | Meaning | Effect on `ingredients.quantity` | `stock_transactions.quantity` |
-| :---- | :---- | :---- | :---- |
-| `IN` | Receive stock | `+ quantity` | Amount added, `> 0` |
-| `OUT` | Usage, spoilage | `- quantity` | Amount removed, `> 0` |
-| `COUNT` | Real stock counted at closing time | Set to counted amount | The **counted amount**, `>= 0` (not the change) |
+| Type    | Meaning                            | Effect on `ingredients.quantity` | `stock_transactions.quantity`                   |
+| :------ | :--------------------------------- | :------------------------------- | :---------------------------------------------- |
+| `IN`    | Receive stock                      | `+ quantity`                     | Amount added, `> 0`                             |
+| `OUT`   | Usage, spoilage                    | `- quantity`                     | Amount removed, `> 0`                           |
+| `COUNT` | Real stock counted at closing time | Set to counted amount            | The **counted amount**, `>= 0` (not the change) |
 
 ## Required changes to other docs (same PR)
 
@@ -21,11 +21,11 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 ## Reasons
 
-| Type | Allowed `reason` | Required |
-| :---- | :---- | :---- |
-| `IN` | `purchase`, `other` | Yes |
-| `OUT` | `usage`, `spoiled`, `other` (sent by clients). `deleted` is written only by the server | Yes |
-| `COUNT` | `daily_count`, `correction` | No. Default `daily_count` |
+| Type    | Allowed `reason`                                                                       | Required                  |
+| :------ | :------------------------------------------------------------------------------------- | :------------------------ |
+| `IN`    | `purchase`, `other`                                                                    | Yes                       |
+| `OUT`   | `usage`, `spoiled`, `other` (sent by clients). `deleted` is written only by the server | Yes                       |
+| `COUNT` | `daily_count`, `correction`                                                            | No. Default `daily_count` |
 
 `reason` is a fixed code used for filtering and reports. `note` is free text for details (e.g. "Delivery from Supplier A"). When `reason` is `other`, `note` is required.
 
@@ -35,11 +35,12 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 All write endpoints accept **many records in one request** (`items[]`). One record is an array of 1.
 
-| Endpoint | Body / Query | Notes |
-| :---- | :---- | :---- |
-| `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note }] }` | `type`: `IN` or `OUT` only. `COUNT` here returns `400` |
-| `POST /api/stock-counts` | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }` | Daily count. One `COUNT` row per item |
-| `GET /api/stock-transactions` | `ingredient_id, type, reason, from, to, sort, order, page, limit` | History of all 3 types. See History filters and sort |
+| Endpoint                             | Body / Query                                                      | Notes                                                                                                                           |
+| :----------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/stock-transactions`       | `{ type, items: [{ ingredient_id, quantity, reason, note }] }`    | `type`: `IN` or `OUT` only. `COUNT` here returns `400`                                                                          |
+| `POST /api/stock-counts`             | `{ items: [{ ingredient_id, counted_quantity, reason, note }] }`  | Daily count. One `COUNT` row per item                                                                                           |
+| `GET /api/stock-transactions`        | `ingredient_id, type, reason, from, to, sort, order, page, limit` | History of all 3 types. See History filters and sort                                                                            |
+| `GET /api/stock-transactions/export` | `ingredient_id, type, reason, from, to, sort, order`              | Downloads all matching history rows as `.xlsx`; ignores `page` and `limit`; 5,000-row maximum. Rules: [Excel export](export.md) |
 
 Request example (OUT, 2 records):
 
@@ -48,7 +49,12 @@ Request example (OUT, 2 records):
   "type": "OUT",
   "items": [
     { "ingredient_id": 3, "quantity": 2.5, "reason": "usage" },
-    { "ingredient_id": 7, "quantity": 1, "reason": "spoiled", "note": "Expired" }
+    {
+      "ingredient_id": 7,
+      "quantity": 1,
+      "reason": "spoiled",
+      "note": "Expired"
+    }
   ]
 }
 ```
@@ -112,17 +118,17 @@ Request example (OUT, 2 records):
 
 Every result item has the same fields for all 3 types:
 
-| Field | Meaning |
-| :---- | :---- |
-| `transaction_id` | ID of the new `stock_transactions` row |
-| `ingredient_id`, `ingredient_code`, `ingredient_name`, `unit` | The ingredient |
-| `type` | `IN`, `OUT` or `COUNT` |
-| `quantity` | IN/OUT: amount changed (`> 0`). COUNT: the counted amount |
-| `quantity_before`, `quantity_after` | Stock before and after |
-| `difference` | `quantity_after - quantity_before`, signed |
-| `reason`, `note` | As sent (`note` is `null` if empty) |
-| `status` | Ingredient stock status after the change (conventions §5) |
-| `created_at` | ISO 8601 UTC |
+| Field                                                         | Meaning                                                   |
+| :------------------------------------------------------------ | :-------------------------------------------------------- |
+| `transaction_id`                                              | ID of the new `stock_transactions` row                    |
+| `ingredient_id`, `ingredient_code`, `ingredient_name`, `unit` | The ingredient                                            |
+| `type`                                                        | `IN`, `OUT` or `COUNT`                                    |
+| `quantity`                                                    | IN/OUT: amount changed (`> 0`). COUNT: the counted amount |
+| `quantity_before`, `quantity_after`                           | Stock before and after                                    |
+| `difference`                                                  | `quantity_after - quantity_before`, signed                |
+| `reason`, `note`                                              | As sent (`note` is `null` if empty)                       |
+| `status`                                                      | Ingredient stock status after the change (conventions §5) |
+| `created_at`                                                  | ISO 8601 UTC                                              |
 
 `GET /api/stock-transactions` returns rows with the same fields, plus `user_name`.
 
@@ -177,7 +183,9 @@ Error example (invalid reason for `IN`) → `400`
 {
   "success": false,
   "message": "Validation failed",
-  "errors": [{ "field": "items[0].reason", "message": "Invalid reason for this type" }]
+  "errors": [
+    { "field": "items[0].reason", "message": "Invalid reason for this type" }
+  ]
 }
 ```
 
@@ -232,7 +240,12 @@ Error example (OUT more than stock, nothing saved) → `400`
 {
   "success": false,
   "message": "Not enough stock for Fresh Milk. Available: 13.5 liters",
-  "errors": [{ "field": "items[0].quantity", "message": "Quantity is more than available stock" }]
+  "errors": [
+    {
+      "field": "items[0].quantity",
+      "message": "Quantity is more than available stock"
+    }
+  ]
 }
 ```
 
@@ -287,27 +300,32 @@ Error example (same ingredient twice) → `400`
 {
   "success": false,
   "message": "Validation failed",
-  "errors": [{ "field": "items[1].ingredient_id", "message": "Duplicate ingredient in request" }]
+  "errors": [
+    {
+      "field": "items[1].ingredient_id",
+      "message": "Duplicate ingredient in request"
+    }
+  ]
 }
 ```
 
 ## Validation
 
-| Field | Rule | Error message |
-| :---- | :---- | :---- |
-| `type` | Required on `POST /api/stock-transactions`, `IN` or `OUT` | Type must be IN or OUT |
-| `items` | Required, array of 1-100 | Items must contain 1 to 100 entries |
-| `items[].ingredient_id` | Required, integer, unique in the array | Ingredient is required / Duplicate ingredient in request |
-| `items[].quantity` | IN/OUT: required, number `> 0`, max 2 decimals, max `99999999.99` | Quantity must be greater than 0 |
-| `items[].counted_quantity` | COUNT: required, number `>= 0`, max 2 decimals | Counted quantity must be 0 or greater |
-| `items[].reason` | Required for IN/OUT, must match the type (see Reasons). `deleted` is not allowed | Invalid reason for this type |
-| `items[].note` | Optional, max 255 characters. Required when `reason` is `other` | Note is required when reason is other |
-| `ingredient_id` (query) | Integer | Ingredient id must be an integer |
-| `type` (query) | `IN`, `OUT` or `COUNT` | Type must be IN, OUT or COUNT |
-| `reason` (query) | One of the reason codes in Reasons | Invalid reason |
-| `from`, `to` (query) | `YYYY-MM-DD`, valid date, `from` is not after `to` | Invalid date range |
-| `sort` (query) | `created_at` or `ingredient_name` | Invalid sort field |
-| `order` (query) | `asc` or `desc` | Order must be asc or desc |
+| Field                      | Rule                                                                             | Error message                                            |
+| :------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------- |
+| `type`                     | Required on `POST /api/stock-transactions`, `IN` or `OUT`                        | Type must be IN or OUT                                   |
+| `items`                    | Required, array of 1-100                                                         | Items must contain 1 to 100 entries                      |
+| `items[].ingredient_id`    | Required, integer, unique in the array                                           | Ingredient is required / Duplicate ingredient in request |
+| `items[].quantity`         | IN/OUT: required, number `> 0`, max 2 decimals, max `99999999.99`                | Quantity must be greater than 0                          |
+| `items[].counted_quantity` | COUNT: required, number `>= 0`, max 2 decimals                                   | Counted quantity must be 0 or greater                    |
+| `items[].reason`           | Required for IN/OUT, must match the type (see Reasons). `deleted` is not allowed | Invalid reason for this type                             |
+| `items[].note`             | Optional, max 255 characters. Required when `reason` is `other`                  | Note is required when reason is other                    |
+| `ingredient_id` (query)    | Integer                                                                          | Ingredient id must be an integer                         |
+| `type` (query)             | `IN`, `OUT` or `COUNT`                                                           | Type must be IN, OUT or COUNT                            |
+| `reason` (query)           | One of the reason codes in Reasons                                               | Invalid reason                                           |
+| `from`, `to` (query)       | `YYYY-MM-DD`, valid date, `from` is not after `to`                               | Invalid date range                                       |
+| `sort` (query)             | `created_at` or `ingredient_name`                                                | Invalid sort field                                       |
+| `order` (query)            | `asc` or `desc`                                                                  | Order must be asc or desc                                |
 
 Errors use `400` with `errors[]`, e.g. `{ "field": "items[1].quantity", "message": "Quantity must be greater than 0" }`.
 
@@ -328,6 +346,7 @@ Errors use `400` with `errors[]`, e.g. `{ "field": "items[1].quantity", "message
 ## Test cases
 
 Single record (array of 1):
+
 - `IN` 5 on quantity 10, reason `purchase` → quantity 15, row has before 10, after 15.
 - `OUT` 3 on quantity 10, reason `usage` → quantity 7, row has before 10, after 7.
 - `OUT` 10 on quantity 10 → `201`, quantity 0, `status` `out_of_stock`.
@@ -338,6 +357,7 @@ Single record (array of 1):
 - Two parallel `OUT` 6 on quantity 10 → one `201`, one `400`, final quantity 4.
 
 Batch:
+
 - `IN` with 3 items → 3 rows, 3 results in request order, each with its own reason.
 - `OUT` with 3 items, the third too large → `400`, the first two are rolled back.
 - Items with one invalid `quantity` and one invalid `reason` → `400` with both errors in `errors[]`.
@@ -351,6 +371,7 @@ Batch:
 - `GET /api/stock-transactions?type=COUNT` returns only `COUNT` rows. `?reason=spoiled` returns only rows with that reason.
 
 Delete:
+
 - Delete an ingredient with quantity 5 → one `OUT` row, reason `deleted`, before 5, after 0. `ingredients.quantity` is 0.
 - Delete an ingredient with quantity 0 → no row.
 - Delete a category with 2 active ingredients (stock 3 and 0) → one `deleted` row, both ingredients deleted.
@@ -358,6 +379,7 @@ Delete:
 - Restore the ingredient → no new row, quantity still 0.
 
 History query:
+
 - No params → newest first, page 1, 10 rows, all 3 types.
 - `?ingredient_id=3` → only rows of ingredient 3. `?type=COUNT` → only `COUNT` rows. Both together → rows matching both.
 - `?from=2026-12-10&to=2026-12-10` → only rows created on that day (both ends inclusive).
