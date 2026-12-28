@@ -1,6 +1,7 @@
 import { App, Form, Input, Modal, Space, Typography } from 'antd';
 import { useState } from 'react';
 import { createCategory, updateCategory } from '../../../services/categoryService';
+import { ImageUpload } from '../../uploads/components/ImageUpload';
 
 const NAME_MAX_LENGTH = 100;
 const DESCRIPTION_MAX_LENGTH = 255;
@@ -10,6 +11,7 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
   const { message } = App.useApp();
   const [form] = Form.useForm();
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleSubmit = async (values) => {
     setIsSaving(true);
@@ -18,6 +20,11 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
         name: values.name.trim(),
         description: values.description?.trim() || null,
       };
+      // Send image only when it changed: missing keeps the current one, null removes it
+      const initialImage = category?.image ?? null;
+      if ((values.image ?? null) !== initialImage) {
+        payload.image = values.image ?? null;
+      }
       if (isEditing) {
         await updateCategory(category.id, payload);
       } else {
@@ -26,9 +33,14 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
       message.success(isEditing ? 'Category updated' : 'Category added');
       onSuccess();
     } catch (error) {
-      const nameError = error.errors?.find(({ field }) => field === 'name');
-      if (nameError) {
-        form.setFields([{ name: 'name', errors: [nameError.message] }]);
+      // show field errors from the BE under the field (name or image)
+      const fieldErrors = (error.errors ?? []).filter(({ field }) =>
+        ['name', 'image'].includes(field)
+      );
+      if (fieldErrors.length > 0) {
+        form.setFields(
+          fieldErrors.map(({ field, message: text }) => ({ name: field, errors: [text] }))
+        );
       } else {
         message.error(error.message);
       }
@@ -50,6 +62,7 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
       open={isOpen}
       okText={isEditing ? 'Save changes' : 'Add Category'}
       confirmLoading={isSaving}
+      okButtonProps={{ disabled: isUploading }}
       onOk={form.submit}
       onCancel={onClose}
       destroyOnHidden
@@ -58,7 +71,11 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
         form={form}
         layout="vertical"
         preserve={false}
-        initialValues={{ name: category?.name, description: category?.description }}
+        initialValues={{
+          name: category?.name,
+          description: category?.description,
+          image: category?.image ?? null,
+        }}
         onFinish={handleSubmit}
       >
         <Form.Item
@@ -74,6 +91,13 @@ export function CategoryFormModal({ isOpen, category, onClose, onSuccess }) {
             maxLength={DESCRIPTION_MAX_LENGTH}
             showCount
             placeholder="What belongs in this category?"
+          />
+        </Form.Item>
+        <Form.Item name="image" label="Image">
+          <ImageUpload
+            purpose="category"
+            label="category image"
+            onUploadingChange={setIsUploading}
           />
         </Form.Item>
       </Form>

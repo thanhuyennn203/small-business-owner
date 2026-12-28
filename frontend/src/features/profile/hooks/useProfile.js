@@ -57,6 +57,7 @@ export function useProfile() {
         const result = await updateProfile({
           name: values.name,
           phone: values.phone,
+          image: values.image,
         });
 
         const savedProfile = result.data;
@@ -79,7 +80,13 @@ export function useProfile() {
               errors: [item.message],
             }))
           );
-        } else {
+        }
+
+        // The photo has no form field, so its error (e.g. "Invalid image") is shown in the alert
+        const imageError = err?.errors?.find((item) => item?.field === 'image');
+        if (imageError) {
+          setSubmitError(imageError.message);
+        } else if (fieldErrors.length === 0 || !form) {
           setSubmitError(err?.message || 'Unable to update your profile. Please try again.');
         }
 

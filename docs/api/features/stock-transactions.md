@@ -35,11 +35,12 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 All write endpoints accept **many records in one request** (`items[]`). One record is an array of 1.
 
-| Endpoint                       | Body / Query                                                             | Notes                                                  |
-| :----------------------------- | :----------------------------------------------------------------------- | :----------------------------------------------------- |
-| `POST /api/stock-transactions` | `{ type, items: [{ ingredient_id, quantity, reason, note, image? }] }`   | `type`: `IN` or `OUT` only. `COUNT` here returns `400` |
-| `POST /api/stock-counts`       | `{ items: [{ ingredient_id, counted_quantity, reason, note, image? }] }` | Daily count. One `COUNT` row per item                  |
-| `GET /api/stock-transactions`  | `ingredient_id, type, reason, from, to, sort, order, page, limit`        | History of all 3 types. See History filters and sort   |
+| Endpoint                             | Body / Query                                                             | Notes                                                                                                                           |
+| :----------------------------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/stock-transactions`       | `{ type, items: [{ ingredient_id, quantity, reason, note, image? }] }`   | `type`: `IN` or `OUT` only. `COUNT` here returns `400`                                                                          |
+| `POST /api/stock-counts`             | `{ items: [{ ingredient_id, counted_quantity, reason, note, image? }] }` | Daily count. One `COUNT` row per item                                                                                           |
+| `GET /api/stock-transactions`        | `ingredient_id, type, reason, from, to, sort, order, page, limit`        | History of all 3 types. See History filters and sort                                                                            |
+| `GET /api/stock-transactions/export` | `ingredient_id, type, reason, from, to, sort, order`                     | Downloads all matching history rows as `.xlsx`; ignores `page` and `limit`; 5,000-row maximum. Rules: [Excel export](export.md) |
 
 Request example (OUT, 2 records):
 
@@ -83,7 +84,7 @@ Request example (OUT, 2 records):
 4. `user_id` comes from the JWT, never from the body.
 5. `stock_transactions` is append-only. To fix a mistake, add a new transaction or a new count.
 6. The ingredient must exist and not be soft-deleted.
-7. 7. The image URL must be returned by `POST /api/uploads` with purpose `transaction`, and the corresponding file must exist.
+7. The image URL must be returned by `POST /api/uploads` with purpose `transaction`, and the corresponding file must exist.
 8. Omitting `image` or sending `null` stores `NULL`.
 9. Invalid URLs, external URLs, mismatched purposes, and missing files return `400` with the corresponding field path, e.g. `items[1].image`.
 10. Images are saved only when stock transaction records are created. If any item fails, all database changes in the request are rolled back.
@@ -361,7 +362,6 @@ Errors use `400` with `errors[]`, e.g. `{ "field": "items[1].quantity", "message
 - `from` / `to` filters on history are inclusive (conventions §4). `from` after `to`, a bad date, or an unknown `sort` / `order` value → `400`.
 - An invalid image in any item returns `400` with the corresponding field path. No stock transactions or quantity changes are saved.
 - Stock transactions without an image return `image: null`.
--
 
 ## Test cases
 

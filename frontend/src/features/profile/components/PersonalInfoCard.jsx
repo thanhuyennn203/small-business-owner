@@ -1,5 +1,5 @@
 import { Alert, Button, Form, Input } from 'antd';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import {
   formatMemberSince,
   normalizePhone,
@@ -28,6 +28,8 @@ export function PersonalInfoCard({ profile, isSaving, submitError, onClearSubmit
   const [form] = Form.useForm();
   const watchedName = Form.useWatch('name', form);
   const watchedPhone = Form.useWatch('phone', form);
+  const [imageDraft, setImageDraft] = useState(undefined);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     if (!profile) return;
@@ -42,16 +44,22 @@ export function PersonalInfoCard({ profile, isSaving, submitError, onClearSubmit
   const currentName = typeof watchedName === 'string' ? watchedName : (profile?.name ?? '');
   const currentPhone = typeof watchedPhone === 'string' ? watchedPhone : (profile?.phone ?? '');
 
-  const isDirty = currentName.trim() !== savedName || normalizePhone(currentPhone) !== savedPhone;
+  const savedImage = profile?.image ?? null;
+  const currentImage = imageDraft === undefined ? savedImage : imageDraft;
+  const isImageDirty = imageDraft !== undefined && imageDraft !== savedImage;
+
+  const isDirty =
+    currentName.trim() !== savedName || normalizePhone(currentPhone) !== savedPhone || isImageDirty;
   const validationErrors = validateProfileValues({ name: currentName, phone: currentPhone });
   const isInputValid = Object.keys(validationErrors).length === 0;
-  const isSaveDisabled = !isDirty || !isInputValid || isSaving;
+  const isSaveDisabled = !isDirty || !isInputValid || isSaving || isUploading;
 
   const memberSince = formatMemberSince(profile?.created_at);
 
   const handleFinish = async (values) => {
-    const saved = await onSave(values, form);
+    const saved = await onSave(isImageDirty ? { ...values, image: imageDraft } : values, form);
     if (saved) {
+      setImageDraft(undefined);
       form.setFieldsValue({
         name: saved.name ?? '',
         phone: saved.phone ?? '',
@@ -67,7 +75,13 @@ export function PersonalInfoCard({ profile, isSaving, submitError, onClearSubmit
             Personal information
           </h2>
 
-          <ProfilePhotoField name={profile?.name} image={profile?.image} disabled={isSaving} />
+          <ProfilePhotoField
+            name={profile?.name}
+            value={currentImage}
+            onChange={setImageDraft}
+            onUploadingChange={setIsUploading}
+            disabled={isSaving}
+          />
         </div>
 
         <div className={styles.rightColumn}>

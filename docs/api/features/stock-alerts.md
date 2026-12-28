@@ -6,9 +6,10 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 All endpoints need `Authorization: Bearer <jwt>` (`401` if missing, invalid, or expired).
 
-| Endpoint | Query | Notes |
-| :---- | :---- | :---- |
-| `GET /api/stock-alerts` | `page` (default `1`), `limit` (default `10`, max `100`) | Paginated list of active `out_of_stock` and `low_stock` ingredients, plus global counts (`total`, `out_of_stock`, `low_stock`) across all pages |
+| Endpoint                       | Query                                                   | Notes                                                                                                                                                  |
+| :----------------------------- | :------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/stock-alerts`        | `page` (default `1`), `limit` (default `10`, max `100`) | Paginated list of active `out_of_stock` and `low_stock` ingredients, plus global counts (`total`, `out_of_stock`, `low_stock`) across all pages        |
+| `GET /api/stock-alerts/export` | None; ignores `page` and `limit` if supplied            | Downloads every active `out_of_stock` and `low_stock` ingredient as `.xlsx`, in stock-alert order; 5,000-row maximum. Rules: [Excel export](export.md) |
 
 ## Business rules
 
@@ -117,10 +118,10 @@ Missing or invalid token → `401`
 
 ## Validation
 
-| Field | Rule | Error message |
-| :---- | :---- | :---- |
-| `page` (query) | Optional, positive integer (default `1`) | `Page must be a positive integer` / `Page is too large` |
-| `limit` (query) | Optional, integer `1` to `100` (default `10`) | `Limit must be an integer between 1 and 100` |
+| Field           | Rule                                          | Error message                                           |
+| :-------------- | :-------------------------------------------- | :------------------------------------------------------ |
+| `page` (query)  | Optional, positive integer (default `1`)      | `Page must be a positive integer` / `Page is too large` |
+| `limit` (query) | Optional, integer `1` to `100` (default `10`) | `Limit must be an integer between 1 and 100`            |
 
 Validation errors return `400` with `errors[]` (conventions §2).
 

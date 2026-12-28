@@ -8,6 +8,7 @@ import {
 import { Button, Input, Table, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { StockStatusTag } from '../../../components/common/StockStatusTag';
+import { Thumbnail } from '../../../components/common/Thumbnail';
 import { STOCK_STATUS_OPTIONS } from '../../../constants/stockStatus';
 import { formatInventoryDate, formatQuantity } from '../../../utils/stockHelpers';
 import { useDebounce } from '../../../hooks/useDebounce';
@@ -63,6 +64,13 @@ export function InventoryTable({
 
   const columns = [
     {
+      title: 'Code',
+      dataIndex: 'code',
+      key: 'code',
+      width: 150,
+      render: (code) => <span className={styles.code}>{code}</span>,
+    },
+    {
       title: (
         <ColumnFilter
           label="Ingredient"
@@ -79,11 +87,9 @@ export function InventoryTable({
       dataIndex: 'name',
       key: 'name',
       render: (_, item) => (
-        <div className={styles.ingredientCell}>
+        <div className={styles.ingredientWithThumb}>
+          <Thumbnail src={item.image} />
           <Typography.Text className={styles.ingredientName}>{item.name}</Typography.Text>
-          <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>
-            {item.code}
-          </Typography.Text>
         </div>
       ),
     },
@@ -214,7 +220,7 @@ export function InventoryTable({
           dataSource={ingredients}
           loading={isLoading}
           pagination={false}
-          scroll={{ x: 900 }}
+          scroll={{ x: 1050 }}
           locale={{
             emptyText: (
               <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>

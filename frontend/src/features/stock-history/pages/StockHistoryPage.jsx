@@ -1,4 +1,9 @@
-import { ArrowLeftOutlined, DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
+import {
+  ArrowLeftOutlined,
+  ClearOutlined,
+  DeleteOutlined,
+  ExclamationCircleOutlined,
+} from '@ant-design/icons';
 import { Button, Card, Tag } from 'antd';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -6,10 +11,10 @@ import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { PageHeader } from '../../../components/layout/PageHeader';
+import { getReasonLabel, HISTORY_SORT, SORT_ORDER } from '../../../constants/stockTransaction';
 import { formatQuantity } from '../../../utils/formatNumber';
 import { validateDateRange } from '../../../utils/stockHistoryFilters';
 import styles from '../components/StockHistory.module.css';
-import { StockHistoryFilters } from '../components/StockHistoryFilters';
 import { StockTransactionModal } from '../components/StockTransactionModal';
 import { TransactionTable } from '../components/TransactionTable';
 import { useStockIngredientDetail } from '../hooks/useStockIngredientDetail';
@@ -26,6 +31,16 @@ function parseIngredientId(rawValue) {
     return Number(rawValue);
   }
   return rawValue;
+}
+
+function getSortBadgeLabel(sort, order) {
+  if (sort === HISTORY_SORT.INGREDIENT_NAME) {
+    return order === SORT_ORDER.DESC ? 'Name Z → A' : 'Name A → Z';
+  }
+  if (sort === HISTORY_SORT.CREATED_AT && order === SORT_ORDER.ASC) {
+    return 'Oldest first';
+  }
+  return null;
 }
 
 /**
@@ -82,23 +97,63 @@ export function StockHistoryPage() {
     }
   };
 
+  const activeIngredientLabel =
+    selectedIngredient?.name ||
+    ingredients.find((item) => item.id === numericIngredientId)?.name ||
+    (numericIngredientId ? `Ingredient #${numericIngredientId}` : null);
+  const sortBadgeLabel = getSortBadgeLabel(filters.sort, filters.order);
+
+  const activeChips = [];
+  if (numericIngredientId && activeIngredientLabel) {
+    activeChips.push({
+      key: 'ingredientId',
+      label: `Ingredient: ${activeIngredientLabel}`,
+      onRemove: handleClearIngredient,
+    });
+  }
+  if (filters.type) {
+    activeChips.push({
+      key: 'type',
+      label: `Type: ${filters.type}`,
+      onRemove: () => handleFiltersChange({ ...filters, type: undefined }),
+    });
+  }
+  if (filters.reason) {
+    activeChips.push({
+      key: 'reason',
+      label: `Reason: ${getReasonLabel(filters.reason)}`,
+      onRemove: () => handleFiltersChange({ ...filters, reason: undefined }),
+    });
+  }
+  if (filters.from || filters.to) {
+    const dateLabel =
+      filters.from && filters.to
+        ? `${filters.from} → ${filters.to}`
+        : filters.from
+          ? `From ${filters.from}`
+          : `To ${filters.to}`;
+    activeChips.push({
+      key: 'date',
+      label: `Date: ${dateLabel}`,
+      onRemove: () => handleFiltersChange({ ...filters, from: undefined, to: undefined }),
+    });
+  }
+  if (sortBadgeLabel) {
+    activeChips.push({
+      key: 'sort',
+      label: `Sort: ${sortBadgeLabel}`,
+      onRemove: () => handleFiltersChange({ ...filters, sort: undefined, order: undefined }),
+    });
+  }
+
   const renderContent = () => {
-    if (dateRangeError) {
-      return (
-        <EmptyState
-          description="Fix the date range to see stock history."
-          actionText="Clear filters"
-          onAction={handleClearFilters}
-        />
-      );
-    }
-    if (error) {
+    if (error && !dateRangeError) {
       return <ErrorState title="Failed to load stock history" error={error} onRetry={refetch} />;
     }
-    if (isLoading && transactions.length === 0 && !hasFilters) {
+    if (isLoading && transactions.length === 0 && !hasFilters && !dateRangeError) {
       return <PageLoader />;
     }
-    if (!isLoading && meta.total === 0 && !hasFilters) {
+    if (!isLoading && meta.total === 0 && !hasFilters && !dateRangeError) {
       return (
         <EmptyState
           description="No stock transactions recorded yet."
@@ -112,10 +167,15 @@ export function StockHistoryPage() {
         transactions={transactions}
         meta={meta}
         isLoading={isLoading}
+        ingredients={ingredients}
+        selectedIngredient={selectedIngredient}
+        isLoadingIngredient={isLoadingIngredient}
         filters={filters}
         hasFilters={hasFilters}
+        dateRangeError={dateRangeError}
         onFiltersChange={handleFiltersChange}
         onClearFilters={handleClearFilters}
+        onRefresh={refetch}
         onPageChange={handlePageChange}
       />
     );
@@ -129,15 +189,6 @@ export function StockHistoryPage() {
         actions={
           <>
             {IS_MOCK_MODE && <Tag color="gold">Mock Mode</Tag>}
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={refetch}
-              loading={isLoading}
-              disabled={Boolean(dateRangeError)}
-              aria-label="Refresh stock history"
-            >
-              Refresh
-            </Button>
             <Button type="primary" onClick={() => setIsModalOpen(true)}>
               Update stock
             </Button>
@@ -192,16 +243,38 @@ export function StockHistoryPage() {
       )}
 
       <Card className={styles.card}>
-        <StockHistoryFilters
-          ingredients={ingredients}
-          selectedIngredient={selectedIngredient}
-          isLoadingIngredient={isLoadingIngredient}
-          filters={filters}
-          hasFilters={hasFilters}
-          dateRangeError={dateRangeError}
-          onFiltersChange={handleFiltersChange}
-          onClearFilters={handleClearFilters}
-        />
+        {(hasFilters || dateRangeError) && (
+          <section
+            className={styles.activeFiltersSection}
+            aria-label="Active stock history filters"
+          >
+            <div className={styles.activeFiltersRow}>
+              {activeChips.map((chip) => (
+                <Tag
+                  key={chip.key}
+                  closable
+                  onClose={(event) => {
+                    event.preventDefault();
+                    chip.onRemove();
+                  }}
+                  className={styles.activeFilterTag}
+                >
+                  {chip.label}
+                </Tag>
+              ))}
+              <Button size="small" icon={<ClearOutlined />} onClick={handleClearFilters}>
+                Clear filters
+              </Button>
+            </div>
+
+            {dateRangeError && (
+              <div className={styles.filterError} role="alert">
+                <ExclamationCircleOutlined aria-hidden="true" />
+                <span>{dateRangeError}</span>
+              </div>
+            )}
+          </section>
+        )}
 
         {renderContent()}
       </Card>

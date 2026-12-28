@@ -112,7 +112,7 @@ export async function getMockCategories({ page = 1, limit = 10, isDeleted = fals
   };
 }
 
-export async function createMockCategory({ name, description }) {
+export async function createMockCategory({ name, description, image }) {
   await wait();
 
   const id = Math.max(0, ...MOCK_CATEGORIES.map((category) => category.id)) + 1;
@@ -121,6 +121,7 @@ export async function createMockCategory({ name, description }) {
     code: makeCode(name, id),
     name,
     description,
+    image: image ?? null,
     is_deleted: false,
     ingredient_count: 0,
     created_at: new Date().toISOString(),
@@ -130,12 +131,15 @@ export async function createMockCategory({ name, description }) {
   return { success: true, message: 'Category created', data: category };
 }
 
-export async function updateMockCategory(id, { name, description }) {
+export async function updateMockCategory(id, { name, description, image }) {
   await wait();
 
   const category = findActive(id);
   category.name = name;
   category.description = description;
+  if (image !== undefined) {
+    category.image = image;
+  }
 
   return { success: true, message: 'Category updated', data: category };
 }

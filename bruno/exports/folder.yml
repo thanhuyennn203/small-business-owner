@@ -1,0 +1,6 @@
+info:
+  name: exports
+  type: folder
+
+request:
+  auth: inherit

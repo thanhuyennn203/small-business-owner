@@ -13,48 +13,28 @@
   box-shadow: var(--shadow-card);
 }
 
-.toolbar {
+.activeFiltersSection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
-.filterRow {
+.activeFiltersRow {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-}
-
-.filterIngredient {
-  min-width: 220px;
-  flex: 1 1 220px;
-  max-width: 280px;
-}
-
-.filterType {
-  width: 130px;
-}
-
-.filterReason {
-  width: 155px;
-}
-
-.filterDate {
-  width: 150px;
-}
-
-.selectOption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
 }
 
-.selectOptionCode {
-  color: var(--color-text-secondary);
-  font-size: 12px;
+.activeFilterTag {
+  margin-inline-end: 0;
+  padding: 2px 8px;
+  border-color: var(--color-border-field);
+  border-radius: 6px;
+  background: var(--color-surface-accent);
+  color: var(--color-text-default);
+  font-size: 12.5px;
 }
 
 .filterError {
@@ -68,6 +48,25 @@
   color: var(--color-error);
   font-size: 13px;
   font-weight: 500;
+}
+
+.recordedByHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.reloadButton {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  color: var(--color-text-secondary);
+}
+
+.reloadButton:hover {
+  color: var(--color-primary);
 }
 
 .ingredientBanner {
