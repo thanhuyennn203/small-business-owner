@@ -8,7 +8,7 @@ CREATE TABLE `users` (
   `name` varchar(100) NOT NULL COMMENT 'Display name, e.g. Sarah',
   `email` varchar(255) UNIQUE NOT NULL COMMENT 'Login identifier. Must be unique (no duplicate registration)',
   `phone` varchar(15) DEFAULT NULL COMMENT 'Optional 10-digit phone number starting with 0, stored without spaces',
-  `image` varchar(255) DEFAULT NULL COMMENT 'Optional path/URL of the user profile image, e.g. /uploads/users/<uuid>.jpg',
+  `image` varchar(255) DEFAULT NULL COMMENT 'Optional path/URL of the user profile image, e.g. /uploads/user/<uuid>.jpg',
   `password` varchar(255) NOT NULL COMMENT 'bcrypt hash. NEVER store the plain-text password',
   `role` varchar(20) NOT NULL DEFAULT 'owner' COMMENT 'Allowed values: owner | staff. First registered user receives "owner"; subsequent users receive "staff". FE v1 does not gate screens or actions by role',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'Account creation time'
@@ -18,7 +18,7 @@ CREATE TABLE `categories` (
   `id` int PRIMARY KEY AUTO_INCREMENT COMMENT 'Unique category ID',
   `name` varchar(100) UNIQUE NOT NULL COMMENT 'Category name, e.g. Coffee, Dairy, Tea & Powder',
   `description` varchar(255) COMMENT 'Optional short description of the category, e.g. "Beans and ground coffee"',
-  `image` varchar(255) COMMENT 'Optional path/URL of the category image, e.g. /uploads/categories/coffee.jpg'
+  `image` varchar(255) COMMENT 'Optional path/URL of the category image, e.g. /uploads/category/<uuid>.jpg'
 );
 
 CREATE TABLE `ingredients` (
@@ -28,7 +28,7 @@ CREATE TABLE `ingredients` (
   `quantity` decimal(10,2) NOT NULL DEFAULT 0 COMMENT 'CURRENT amount in stock (in the unit below). Changes on every IN/OUT. Decimal allows values like 2.5 kg',
   `unit` varchar(20) NOT NULL COMMENT 'Unit of measure, e.g. kg, liters, bottles, pcs',
   `minimum_stock` decimal(10,2) NOT NULL DEFAULT 0 COMMENT 'Alert threshold set by the owner. If quantity <= minimum_stock, the item is Low Stock. Rarely changes',
-  `image` varchar(255) COMMENT 'Optional path/URL of the ingredient image, e.g. /uploads/ingredients/coffee-beans.jpg',
+  `image` varchar(255) COMMENT 'Optional path/URL of the ingredient image, e.g. /uploads/ingredient/<uuid>.jpg',
   `is_deleted` boolean NOT NULL DEFAULT false COMMENT 'Soft delete flag. false = active, true = deleted (hidden from the app but the row and its history are kept). Set back to false to restore',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'When the ingredient was added',
   `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Last time the ingredient was modified (auto-update on change)'
@@ -44,7 +44,7 @@ CREATE TABLE `stock_transactions` (
   `quantity_after` decimal(10,2) NOT NULL COMMENT 'Ingredient stock just AFTER this transaction. Set by the server. Equals ingredients.quantity for the latest row of an ingredient',
   `reason` varchar(30) NOT NULL COMMENT 'Fixed reason code. IN: purchase | other. OUT: usage | spoiled | other. COUNT: daily_count | correction',
   `note` varchar(255) COMMENT 'Optional free-text detail, e.g. "Delivery from Supplier A", "Bottle damaged". Required when reason = other. The reason code itself is in the reason column',
-  `image` varchar(255) COMMENT 'Optional path/URL of a proof image, e.g. delivery receipt or photo of spoiled goods: /uploads/transactions/receipt-001.jpg',
+  `image` varchar(255) COMMENT 'Optional path/URL of a proof image, e.g. delivery receipt or photo of spoiled goods: /uploads/transaction/<uuid>.jpg',
   `created_at` timestamp DEFAULT (CURRENT_TIMESTAMP) COMMENT 'When the change happened'
 );
 

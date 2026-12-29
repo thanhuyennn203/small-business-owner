@@ -1,0 +1,42 @@
+info:
+  name: SBO81 - Create Category With Image
+  type: http
+  seq: 8102
+
+http:
+  method: POST
+  url: "{{baseUrl}}/categories"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "SBO81 Category Fixture",
+        "description": "Category image test",
+        "image": "{{sbo81CategoryImage}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        if (res.getStatus() === 201 && body.data?.id) {
+          bru.setVar("sbo81CategoryId", body.data.id);
+        }
+    - type: tests
+      code: |-
+        test("Creates category with image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(201);
+          expect(body.success).to.equal(true);
+          expect(body.data.image).to.equal(bru.getVar("sbo81CategoryImage"));
+          expect(body.data.ingredient_count).to.equal(0);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

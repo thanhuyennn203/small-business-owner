@@ -5,10 +5,10 @@
 
 USE `small_business_owner`;
 
-INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `created_at`) VALUES
-  (1, 'Linh Tran', 'linh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'owner', '2026-12-01 07:00:00'),
-  (2, 'Minh Nguyen', 'minh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'staff', '2026-12-01 07:00:00'),
-  (3, 'An Le', 'an@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'staff', '2026-12-01 07:00:00');
+INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `created_at`, `phone`, `image`) VALUES
+  (1, 'Linh Tran', 'linh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'owner', '2026-12-01 07:00:00', NULL, NULL),
+  (2, 'Minh Nguyen', 'minh@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'staff', '2026-12-01 07:00:00', NULL, NULL),
+  (3, 'An Le', 'an@example.com', '$2b$10$n27pnex4L09ZRDeiZUDFIeihbR3sP8GVTUw061HvHUUOUN6irHisO', 'staff', '2026-12-01 07:00:00', NULL, NULL);
 
 INSERT INTO `categories` (`id`, `name`, `description`) VALUES
   (1, 'Coffee', 'Beans and ground coffee'),

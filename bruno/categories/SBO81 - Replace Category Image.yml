@@ -1,0 +1,30 @@
+info:
+  name: SBO81 - Replace Category Image
+  type: http
+  seq: 8109
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/categories/{{sbo81CategoryId}}"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO81 Category Updated","description":"Updated category","image":"{{sbo81CategoryNewImage}}"}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Replaces category image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(200);
+          expect(body.data.image).to.equal(bru.getVar("sbo81CategoryNewImage"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

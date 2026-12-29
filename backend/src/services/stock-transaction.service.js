@@ -1,6 +1,7 @@
 import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
 import { paginateMeta } from '../utils/response.js';
+import { getImageValidationError } from './upload.service.js';
 
 const TYPES = ['IN', 'OUT', 'COUNT'];
 const REASONS = {
@@ -21,7 +22,7 @@ const isQuantity = (value, allowZero) =>
   value <= MAX_QUANTITY &&
   /^\d+(\.\d{1,2})?$/.test(String(value));
 
-const validateItems = (items, type, quantityField) => {
+const validateItems = async (items, type, quantityField) => {
   if (!Array.isArray(items) || items.length < 1 || items.length > 100) {
     invalid([
       { field: 'items', message: 'Items must contain 1 to 100 entries' },
@@ -101,9 +102,24 @@ const validateItems = (items, type, quantityField) => {
       ingredient_id: ingredientId,
       quantity,
       reason,
-      note: note?.trim() || null,
+      note: typeof note === 'string' ? note.trim() || null : null,
+      image: item.image ?? null,
     };
   });
+
+  for (const [index, item] of normalized.entries()) {
+    if (!item) continue;
+
+    const imageError = await getImageValidationError(
+      item.image,
+      'transaction',
+      `items[${index}].image`,
+    );
+
+    if (imageError) {
+      errors.push(imageError);
+    }
+  }
 
   if (errors.length) invalid(errors);
   return normalized;
@@ -119,7 +135,7 @@ const saveBatch = async (type, items, userId) => {
   if (!Number.isSafeInteger(userId) || userId < 1)
     throw new AppError('Unauthorized', 401);
   const quantityField = type === 'COUNT' ? 'counted_quantity' : 'quantity';
-  const normalized = validateItems(items, type, quantityField);
+  const normalized = await validateItems(items, type, quantityField);
   const connection = await pool.getConnection();
 
   try {
@@ -197,8 +213,8 @@ const saveBatch = async (type, items, userId) => {
       );
       const [insert] = await connection.query(
         `INSERT INTO stock_transactions
-          (ingredient_id, user_id, type, quantity, quantity_before, quantity_after, reason, note)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          (ingredient_id, user_id, type, quantity, quantity_before, quantity_after, reason, note, image)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           item.ingredient_id,
           userId,
@@ -208,6 +224,7 @@ const saveBatch = async (type, items, userId) => {
           after,
           item.reason,
           item.note,
+          item.image,
         ],
       );
       const [createdRows] = await connection.query(
@@ -215,7 +232,7 @@ const saveBatch = async (type, items, userId) => {
                 i.code AS ingredient_code, i.name AS ingredient_name, i.unit,
                 st.type, st.quantity, st.quantity_before, st.quantity_after,
                 st.quantity_after - st.quantity_before AS difference,
-                st.reason, st.note, st.created_at
+                st.reason, st.note, st.image, st.created_at
          FROM stock_transactions st JOIN ingredients i ON i.id = st.ingredient_id
          WHERE st.id = ?`,
         [insert.insertId],
@@ -281,9 +298,7 @@ export const getAll = async (query = {}) => {
     });
 
   const ingredientId =
-    query.ingredient_id === undefined
-      ? null
-      : parseIntParam('ingredient_id');
+    query.ingredient_id === undefined ? null : parseIntParam('ingredient_id');
   if (
     ingredientId !== null &&
     (!Number.isSafeInteger(ingredientId) ||
@@ -332,7 +347,10 @@ export const getAll = async (query = {}) => {
     isValidDate(query.to) &&
     query.from > query.to
   ) {
-    errors.push({ field: 'from', message: 'From date cannot be after to date' });
+    errors.push({
+      field: 'from',
+      message: 'From date cannot be after to date',
+    });
   }
 
   const sort = query.sort ?? 'created_at';
@@ -369,8 +387,7 @@ export const getAll = async (query = {}) => {
     params.push(query.to);
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const sortColumn =
-    sort === 'ingredient_name' ? 'i.name' : 'st.created_at';
+  const sortColumn = sort === 'ingredient_name' ? 'i.name' : 'st.created_at';
   const direction = order === 'asc' ? 'ASC' : 'DESC';
 
   const [countRows] = await pool.query(
@@ -390,7 +407,7 @@ export const getAll = async (query = {}) => {
             i.code AS ingredient_code, i.name AS ingredient_name, i.unit,
             st.type, st.quantity, st.quantity_before, st.quantity_after,
             st.quantity_after - st.quantity_before AS difference,
-            st.reason, st.note, st.created_at, u.name AS user_name,
+            st.reason, st.note, st.image, st.created_at, u.name AS user_name,
               CASE WHEN st.quantity_after <= 0 THEN 'out_of_stock'
                    WHEN st.quantity_after <= i.minimum_stock THEN 'low_stock'
                  ELSE 'in_stock' END AS status

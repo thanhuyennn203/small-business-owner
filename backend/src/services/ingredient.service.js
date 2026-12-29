@@ -5,6 +5,7 @@ import {
   generateTemporaryIngredientCode,
   generateIngredientCode,
 } from '../utils/ingredientCode.js';
+import { deleteOldImage, validateImageUrl } from './upload.service.js';
 
 const parsePositiveInteger = (value, defaultValue) => {
   if (value === undefined) {
@@ -32,6 +33,7 @@ const ingredientFields = `
   i.id,
   i.code,
   i.name,
+  i.image,
   i.category_id,
   c.name AS category_name,
   i.quantity,
@@ -436,9 +438,10 @@ const createOne = async (connection, ingredient, userId, category) => {
         category_id,
         quantity,
         unit,
-        minimum_stock
+        minimum_stock,
+        image
       )
-      VALUES (?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `,
     [
       temporaryCode,
@@ -447,6 +450,7 @@ const createOne = async (connection, ingredient, userId, category) => {
       ingredient.quantity,
       ingredient.unit,
       ingredient.minimum_stock,
+      ingredient.image ?? null,
     ],
   );
 
@@ -502,6 +506,9 @@ export const create = async (body, userId) => {
   validateUserId(userId);
 
   const ingredient = validateIngredientInput(body);
+
+  await validateImageUrl(body.image, 'ingredient');
+  ingredient.image = body.image ?? null;
 
   return runIngredientTransaction(userId, async (connection) => {
     const category = await getActiveCategory(
@@ -688,7 +695,7 @@ const validateIngredientId = (ingredientId) => {
 const getLockedIngredient = async (connection, id) => {
   const [rows] = await connection.query(
     `
-      SELECT id, category_id, quantity, is_deleted
+      SELECT id, category_id, quantity, is_deleted, image
       FROM ingredients
       WHERE id = ?
       FOR UPDATE
@@ -709,42 +716,57 @@ export const update = async (ingredientId, body, userId) => {
 
   const id = validateIngredientId(ingredientId);
   const ingredient = validateUpdateInput(body);
+  const image = body.image;
 
-  return runIngredientTransaction(userId, async (connection) => {
-    // Lock and validate the target category first
-    await getActiveCategory(connection, ingredient.category_id);
+  await validateImageUrl(image, 'ingredient');
 
-    // Lock and validate the ingredient
-    const current = await getLockedIngredient(connection, id);
+  let oldImage;
 
-    if (current.is_deleted) {
-      throw new AppError('Ingredient is deleted', 400);
-    }
+  const updatedIngredient = await runIngredientTransaction(
+    userId,
+    async (connection) => {
+      // Lock and validate the target category first
+      await getActiveCategory(connection, ingredient.category_id);
 
-    // Update allowed fields only
-    await connection.query(
-      `
-        UPDATE ingredients
-        SET
-          name = ?,
-          category_id = ?,
-          unit = ?,
-          minimum_stock = ?,
-          updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `,
-      [
-        ingredient.name,
-        ingredient.category_id,
-        ingredient.unit,
-        ingredient.minimum_stock,
-        id,
-      ],
-    );
+      // Lock and validate the ingredient
+      const current = await getLockedIngredient(connection, id);
 
-    // Return updated ingredient
-    return getById(String(id), connection);
-  });
+      if (current.is_deleted) {
+        throw new AppError('Ingredient is deleted', 400);
+      }
+
+      oldImage = current.image;
+
+      // Update allowed fields only
+      await connection.query(
+        `
+          UPDATE ingredients
+          SET
+            name = ?,
+            category_id = ?,
+            unit = ?,
+            minimum_stock = ?,
+            image = ?,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `,
+        [
+          ingredient.name,
+          ingredient.category_id,
+          ingredient.unit,
+          ingredient.minimum_stock,
+          image === undefined ? current.image : image,
+          id,
+        ],
+      );
+
+      return getById(String(id), connection);
+    },
+  );
+
+  await deleteOldImage(oldImage, image, 'ingredient');
+
+  return updatedIngredient;
 };
 // Soft delete an ingredient
 export const remove = async (ingredientId, userId) => {

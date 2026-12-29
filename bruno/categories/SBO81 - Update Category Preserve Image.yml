@@ -1,0 +1,30 @@
+info:
+  name: SBO81 - Update Category Preserve Image
+  type: http
+  seq: 8105
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/categories/{{sbo81CategoryId}}"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO81 Category Updated","description":"Updated category"}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Omitting image preserves current image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(200);
+          expect(body.data.image).to.equal(bru.getVar("sbo81CategoryImage"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

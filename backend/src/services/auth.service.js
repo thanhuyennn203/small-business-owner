@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
 import { signToken } from '../utils/jwt.js';
+import { deleteOldImage, validateImageUrl } from './upload.service.js';
 
 const SALT_ROUNDS = 10;
 const LOCK_NAME = 'create_account';
@@ -97,8 +98,8 @@ export const login = async ({ email, password }) => {
   };
 };
 
-export const getProfile = async (userId) => {
-  const [rows] = await pool.query(
+export const getProfile = async (userId, connection = pool) => {
+  const [rows] = await connection.query(
     'SELECT id, name, email, phone, image, created_at FROM users WHERE id = ?',
     [userId],
   );
@@ -111,22 +112,52 @@ export const getProfile = async (userId) => {
 };
 
 export const updateProfile = async (userId, { name, phone, image }) => {
-  if (image === undefined) {
-    await pool.query('UPDATE users SET name = ?, phone = ? WHERE id = ?', [
-      name,
-      phone,
-      userId,
-    ]);
-  } else {
-    // Validate image URL
+  await validateImageUrl(image, 'user');
 
-    await pool.query(
-      'UPDATE users SET name = ?, phone = ?, image = ? WHERE id = ?',
-      [name, phone, image, userId],
+  const conn = await pool.getConnection();
+  let oldImage;
+  let updatedProfile;
+
+  try {
+    await conn.beginTransaction();
+
+    const [rows] = await conn.query(
+      'SELECT image FROM users WHERE id = ? FOR UPDATE',
+      [userId],
     );
+
+    if (!rows[0]) {
+      throw new AppError('Unauthorized', 401);
+    }
+
+    oldImage = rows[0].image;
+
+    if (image === undefined) {
+      await conn.query('UPDATE users SET name = ?, phone = ? WHERE id = ?', [
+        name,
+        phone,
+        userId,
+      ]);
+    } else {
+      await conn.query(
+        'UPDATE users SET name = ?, phone = ?, image = ? WHERE id = ?',
+        [name, phone, image, userId],
+      );
+    }
+
+    updatedProfile = await getProfile(userId, conn);
+
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
   }
 
-  return getProfile(userId);
+  await deleteOldImage(oldImage, image, 'user');
+
+  return updatedProfile;
 };
 
 export const changePassword = async (

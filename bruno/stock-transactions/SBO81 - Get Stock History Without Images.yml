@@ -1,0 +1,29 @@
+info:
+  name: SBO81 - Get Stock History Without Images
+  type: http
+  seq: 8113
+
+http:
+  method: GET
+  url: "{{baseUrl}}/stock-transactions?ingredient_id={{sbo81StockIngredientB}}&limit=100"
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Stock history returns null when no image exists", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(200);
+          expect(body.data.length).to.equal(3);
+          expect(body.data.every((row) => row.image === null)).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

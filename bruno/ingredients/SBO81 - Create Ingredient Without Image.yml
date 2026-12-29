@@ -1,0 +1,32 @@
+info:
+  name: SBO81 - Create Ingredient Without Image
+  type: http
+  seq: 8111
+
+http:
+  method: POST
+  url: "{{baseUrl}}/ingredients"
+  body:
+    type: json
+    data: |-
+      {"name":"SBO81 No Image Fixture","category_id":1,"quantity":0,"unit":"kg","minimum_stock":2}
+  auth:
+    type: bearer
+    token: "{{sbo36Token}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Creates ingredient without image", function () {
+          const body = res.getBody();
+          expect(res.getStatus()).to.equal(201);
+          expect(body.data.image).to.equal(null);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -6,16 +6,16 @@ Shared rules (envelope, status codes, naming) are in [conventions.md](../convent
 
 All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 
-| Endpoint                            | Body / Query                                                                            | Notes                                                                                                                                                                                                   |
-| :---------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/categories`               | `is_deleted` (default `false`), `page` (default `1`), `limit` (default `6`, max `100`)  | Paginated list. `is_deleted=true` returns only deleted categories (Trash screen)                                                                                                                        |
-| `GET /api/categories/:id`           | —                                                                                       | Category details with its active ingredients (`id`, `code`, `name`, `quantity`, `unit`, `minimum_stock`), sorted by name. Works for a deleted category too (`ingredients` is empty). `404` if not found |
-| `POST /api/categories`              | `{ name, description }`                                                                 | `201`. The server generates `code`                                                                                                                                                                      |
-| `PUT /api/categories/:id`           | `{ name, description }`                                                                 | Full update. `404` if not found, `400` if deleted. `code` is ignored                                                                                                                                    |
-| `DELETE /api/categories/:id`        | —                                                                                       | Soft delete, also soft-deletes its active ingredients. `404` if not found or already deleted                                                                                                            |
-| `PATCH /api/categories/:id/restore` | —                                                                                       | Restores the category only. `404` if not found, `400` if not deleted                                                                                                                                    |
+| Endpoint                            | Body / Query                                                                           | Notes                                                                                                                                                                                                   |
+| :---------------------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /api/categories`               | `is_deleted` (default `false`), `page` (default `1`), `limit` (default `6`, max `100`) | Paginated list. `is_deleted=true` returns only deleted categories (Trash screen)                                                                                                                        |
+| `GET /api/categories/:id`           | —                                                                                      | Category details with its active ingredients (`id`, `code`, `name`, `quantity`, `unit`, `minimum_stock`), sorted by name. Works for a deleted category too (`ingredients` is empty). `404` if not found |
+| `POST /api/categories`              | `{ name, description, image? }`                                                        | `201`. The server generates `code`                                                                                                                                                                      |
+| `PUT /api/categories/:id`           | `{ name, description, image? }`                                                        | Full update. `404` if not found, `400` if deleted. `code` is ignored                                                                                                                                    |
+| `DELETE /api/categories/:id`        | —                                                                                      | Soft delete, also soft-deletes its active ingredients. `404` if not found or already deleted                                                                                                            |
+| `PATCH /api/categories/:id/restore` | —                                                                                      | Restores the category only. `404` if not found, `400` if not deleted                                                                                                                                    |
 
-`image` (column in `schema.sql`) is not part of v1: no endpoint accepts it.
+`POST /api/categories` and `PUT /api/categories/:id` accept an optional `image` field. Category list and detail endpoints return `image`.
 
 ## Business rules
 
@@ -35,11 +35,21 @@ All endpoints need `Authorization: Bearer <jwt>` (`401` if missing or invalid).
 14. Lock order is category first, then ingredients, in every request that touches both (conventions §6).
 15. `created_at` is set when the category is created. `updated_at` equals `created_at` for a new category and updates automatically whenever the category is edited, deleted, or restored.
 
+### Category images
+
+- The image URL must be returned by `POST /api/uploads` with purpose `category`, and the corresponding file must exist.
+- On creation, omitting `image` or sending `null` stores `NULL`.
+- On update, omitting `image` preserves the current image, sending `null` removes it, and sending a valid upload URL replaces it.
+- Invalid URLs, external URLs, mismatched purposes, and missing files return `400` with an `image` field error.
+- When an image is replaced or removed, the old file is deleted only after the database update succeeds and no other record references it. Failed requests preserve the old file.
+- Sending the same image URL preserves the existing file.
+- Category list and detail endpoints return `image`, or `null` if no image is attached.
+
 FE note: every delete needs a confirmation dialog. For a category it must say that its ingredients will be deleted too and their stock cleared.
 
 ## Responses
 
-Category object: `id`, `code`, `name`, `description`, `is_deleted`, `created_at`, `updated_at`, `ingredient_count`.
+Category object: `id`, `code`, `name`, `description`, `image`, `is_deleted`, `created_at`, `updated_at`, `ingredient_count`.
 
 `GET /api/categories` → `200`
 
@@ -53,6 +63,7 @@ Category object: `id`, `code`, `name`, `description`, `is_deleted`, `created_at`
       "code": "BAK-006",
       "name": "Bakery Updated",
       "description": "Updated description",
+      "image": null,
       "is_deleted": false,
       "created_at": "2026-12-21T07:24:15.000Z",
       "updated_at": "2026-12-21T10:52:07.000Z",
@@ -172,14 +183,15 @@ Unknown or already deleted (`DELETE`) → `404`
 
 ## Validation
 
-| Field                | Rule                                             | Error message                                                            |
-| :------------------- | :----------------------------------------------- | :----------------------------------------------------------------------- |
-| `name`               | Required, string, 1 to 100 characters after trim | Category name is required / Category name must be at most 100 characters |
-| `description`        | Optional, string, max 255 characters             | Description must be at most 255 characters                               |
-| `:id`                | Positive integer                                 | Id must be a positive integer                                            |
-| `is_deleted` (query) | `true` or `false`                                | is_deleted must be true or false                                         |
-| `page` (query)       | Optional, positive integer                       | page must be a positive integer                                          |
-| `limit` (query)      | Optional, integer 1 to 100                       | limit must be an integer between 1 and 100                               |
+| Field                | Rule                                                                                         | Error message                                                            |
+| :------------------- | :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| `name`               | Required, string, 1 to 100 characters after trim                                             | Category name is required / Category name must be at most 100 characters |
+| `description`        | Optional, string, max 255 characters                                                         | Description must be at most 255 characters                               |
+| `:id`                | Positive integer                                                                             | Id must be a positive integer                                            |
+| `is_deleted` (query) | `true` or `false`                                                                            | is_deleted must be true or false                                         |
+| `page` (query)       | Optional, positive integer                                                                   | page must be a positive integer                                          |
+| `limit` (query)      | Optional, integer 1 to 100                                                                   | limit must be an integer between 1 and 100                               |
+| `image`              | Optional; `null` or a valid existing upload URL with purpose `category` (max 255 characters) | `Invalid image`                                                          |
 
 Validation errors use `400` with `errors[]` (conventions §2).
 
@@ -215,3 +227,14 @@ Validation errors use `400` with `errors[]` (conventions §2).
 - `PUT`, `DELETE`, `PATCH restore` on an unknown `id` → `404`. Non-numeric `:id` → `400`.
 - Missing or invalid token on any endpoint → `401`.
 - Two parallel `DELETE` on the same category → one `200`, one `404`. No deadlock when a category delete runs with an ingredient create, update or restore in it.
+
+### SBO-81 additional test cases
+
+- Create a category with a valid uploaded image or without an image.
+- Verify category list and detail responses include `image`.
+- Update a category with a valid image URL.
+- Preserve the current image when `image` is omitted.
+- Remove the current image by sending `image: null`.
+- Reject external URLs, mismatched purposes, and missing files with `400`.
+- Delete the old image file only after a successful database update and when no other record references it.
+- Preserve the old image file when an update fails or the same URL is submitted.
