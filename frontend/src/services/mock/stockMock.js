@@ -59,7 +59,7 @@ let mockTransactions = [];
 let nextTransactionId = 1;
 
 /** Applies one item the way the backend does: set before/after and update the ingredient. */
-function applyItem(ingredient, type, quantity, reason, note, createdAt) {
+function applyItem(ingredient, type, quantity, reason, note, createdAt, image) {
   const before = ingredient.quantity;
   const after = calcNewQuantity(type, before, quantity);
   ingredient.quantity = after;
@@ -76,6 +76,7 @@ function applyItem(ingredient, type, quantity, reason, note, createdAt) {
     difference: Math.round((after - before) * 100) / 100,
     reason,
     note: note?.trim() || null,
+    image: image || null,
     status: getStockStatus(after, ingredient.minimum_stock).key,
     created_at: createdAt,
     user_name: MOCK_USER_NAME,
@@ -319,13 +320,14 @@ async function saveBatch(type, items, quantityField) {
       item[quantityField],
       reason,
       item.note,
-      createdAt
+      createdAt,
+      item.image
     );
     return result;
   });
 }
 
-/** POST /api/stock-transactions  { type: 'IN' | 'OUT', items: [{ ingredient_id, quantity, reason, note }] } */
+/** POST /api/stock-transactions  { type: 'IN' | 'OUT', items: [{ ingredient_id, quantity, reason, note, image?}] } */
 export async function createMockStockTransactions({ type, items }) {
   if (type === TRANSACTION_TYPES.COUNT) {
     await delay();
@@ -343,7 +345,7 @@ export async function createMockStockTransactions({ type, items }) {
   return { success: true, message: `Stock ${type} saved`, data };
 }
 
-/** POST /api/stock-counts  { items: [{ ingredient_id, counted_quantity, reason, note }] } */
+/** POST /api/stock-counts  { items: [{ ingredient_id, counted_quantity, reason, note, image? }] } */
 export async function createMockStockCounts({ items }) {
   const data = await saveBatch(TRANSACTION_TYPES.COUNT, items, 'counted_quantity');
   return { success: true, message: 'Stock count saved', data };

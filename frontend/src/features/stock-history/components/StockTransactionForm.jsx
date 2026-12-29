@@ -26,6 +26,9 @@ function createRow(type, ingredientId) {
     ingredientId,
     quantity: null,
     reason: REASONS_BY_TYPE[type][0].value,
+    image: null,
+    photoError: '',
+    isUploading: false,
   };
 }
 
@@ -70,6 +73,7 @@ export function StockTransactionForm({
     ])
   );
   const remainingSlots = MAX_ITEMS_PER_REQUEST - rows.length;
+  const isUploading = rows.some((row) => row.isUploading);
 
   const setRows = (updater) => setRowsByType((prev) => ({ ...prev, [type]: updater(prev[type]) }));
 
@@ -104,7 +108,7 @@ export function StockTransactionForm({
     setIsSubmitted(true);
     setApiError(null);
     setServerErrors({});
-    if (rows.length === 0 || hasErrors) return;
+    if (rows.length === 0 || hasErrors || isUploading) return;
 
     setIsSaving(true);
     try {
@@ -144,7 +148,9 @@ export function StockTransactionForm({
         items={TYPES.map((item) => ({ key: item, label: TRANSACTION_TYPE_META[item].tabLabel }))}
       />
 
-      <p className={styles.description}>{meta.description}</p>
+      <p className={styles.description}>
+        {meta.description} Photos are optional: JPG, PNG or WebP, up to 5 MB.
+      </p>
 
       {apiError && (
         <Alert
@@ -201,6 +207,7 @@ export function StockTransactionForm({
       />
 
       <div className={styles.footer}>
+        {isUploading && <span className={styles.footerStatus}>Uploading photos…</span>}
         <Button size="large" onClick={onCancel} disabled={isSaving}>
           Cancel
         </Button>
@@ -208,7 +215,7 @@ export function StockTransactionForm({
           size="large"
           type="primary"
           loading={isSaving}
-          disabled={itemCount === 0}
+          disabled={itemCount === 0 || isUploading}
           onClick={handleConfirm}
         >
           Confirm {itemCount} {itemCount === 1 ? 'item' : 'items'}

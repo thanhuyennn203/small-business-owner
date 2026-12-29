@@ -28,6 +28,7 @@ export function ImageUpload({
   onUploadingChange,
   onErrorChange,
   variant = 'default',
+  emptyLabel,
 }) {
   const [fileInfo, setFileInfo] = useState(null);
   const [error, setError] = useState('');
@@ -90,6 +91,15 @@ export function ImageUpload({
   );
 
   if (variant === 'compact') {
+    if (emptyLabel && !value) {
+      return (
+        <label className={`${styles.picker} ${styles.addButton} ${error ? styles.tileError : ''}`}>
+          {isUploading ? <LoadingOutlined /> : <PictureOutlined />}
+          <span>{isUploading ? 'Uploading…' : emptyLabel}</span>
+          {fileInput}
+        </label>
+      );
+    }
     return (
       <div className={styles.compact}>
         <label
