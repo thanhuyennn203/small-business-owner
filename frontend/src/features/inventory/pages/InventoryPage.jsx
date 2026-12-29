@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
+import { ExportButton } from '../../../components/common/ExportButton';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { getCategories } from '../../../services/categoryService';
 import {
@@ -17,6 +18,7 @@ import { DeletedIngredientsTable } from '../components/DeletedIngredientsTable';
 import { EditIngredientModal } from '../components/EditIngredientModal';
 import { ImportIngredientsModal } from '../components/ImportIngredientsModal';
 import { InventoryTable } from '../components/InventoryTable';
+import { useIngredientExport } from '../hooks/useIngredientExport';
 import { useInventory } from '../hooks/useInventory';
 import styles from './InventoryPage.module.css';
 
@@ -59,6 +61,7 @@ export function InventoryPage() {
     setPage,
     refetch,
   } = useInventory();
+  const { isExporting, startExport } = useIngredientExport();
 
   useEffect(() => {
     let isCancelled = false;
@@ -156,6 +159,14 @@ export function InventoryPage() {
     changeTab('active');
     refetch();
   };
+
+  // Same filters as the list request in useInventory: the Deleted tab can only be searched
+  const handleExport = () =>
+    startExport(
+      selectedTab === 'deleted'
+        ? { isDeleted: true, search }
+        : { isDeleted: false, search, categoryId, status }
+    );
 
   const openEditForm = (ingredient) => {
     setEditingIngredient(ingredient);
@@ -315,6 +326,7 @@ export function InventoryPage() {
           <Button icon={<ImportOutlined />} onClick={() => setIsImportOpen(true)}>
             Import
           </Button>
+          <ExportButton isExporting={isExporting} onExport={handleExport} />
           <Button type="primary" icon={<PlusOutlined />} onClick={openAddForm}>
             Add ingredient
           </Button>

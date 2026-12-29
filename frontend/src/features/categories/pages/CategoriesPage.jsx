@@ -2,11 +2,13 @@ import { PlusOutlined } from '@ant-design/icons';
 import { Button, Card, Space, Tabs } from 'antd';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
+import { ExportButton } from '../../../components/common/ExportButton';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { CategoryTable } from '../components/CategoryTable';
 import { DeletedCategoryTable } from '../components/DeletedCategoryTable';
 import { useCategories } from '../hooks/useCategories';
+import { useCategoryExport } from '../hooks/useCategoryExport';
 import { useDeleteCategory } from '../hooks/useDeleteCategory';
 import { useRestoreCategory } from '../hooks/useRestoreCategory';
 import { useEffect, useState } from 'react';
@@ -34,6 +36,7 @@ export function CategoriesPage() {
 
   const deleted = useCategories({ isDeleted: true }); //  data for the Deleted tab
   const [tab, setTab] = useState('active'); //  'active' or 'deleted'
+  const { isExporting, startExport } = useCategoryExport();
   const [highlightId, setHighlightId] = useState(null); //id of the row to highlight
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
@@ -161,14 +164,21 @@ export function CategoriesPage() {
         title="Categories"
         description="Group ingredients so they are easier to filter and report on."
         actions={
-          <Button
-            type="primary"
-            className={styles.addButton}
-            icon={<PlusOutlined />}
-            onClick={handleAdd}
-          >
-            Add Category
-          </Button>
+          <>
+            <ExportButton
+              className={styles.headerButton}
+              isExporting={isExporting}
+              onExport={() => startExport({ isDeleted: tab === 'deleted' })}
+            />
+            <Button
+              type="primary"
+              className={styles.headerButton}
+              icon={<PlusOutlined />}
+              onClick={handleAdd}
+            >
+              Add Category
+            </Button>
+          </>
         }
       />
 
