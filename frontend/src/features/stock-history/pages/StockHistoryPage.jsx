@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
+import { ExportButton } from '../../../components/common/ExportButton';
 import { PageLoader } from '../../../components/common/PageLoader';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { getReasonLabel, HISTORY_SORT, SORT_ORDER } from '../../../constants/stockTransaction';
@@ -19,6 +20,7 @@ import { StockTransactionModal } from '../components/StockTransactionModal';
 import { TransactionTable } from '../components/TransactionTable';
 import { useStockIngredientDetail } from '../hooks/useStockIngredientDetail';
 import { useStockIngredients } from '../hooks/useStockIngredients';
+import { useStockTransactionExport } from '../hooks/useStockTransactionExport';
 import { useStockTransactions } from '../hooks/useStockTransactions';
 
 const IS_MOCK_MODE = import.meta.env.VITE_USE_MOCK === 'true';
@@ -65,6 +67,7 @@ export function StockHistoryPage() {
     filters,
     { isEnabled: !dateRangeError }
   );
+  const { isExporting, startExport } = useStockTransactionExport();
   const { ingredients, refetch: refetchIngredients } = useStockIngredients();
   const {
     ingredient: selectedIngredient,
@@ -189,6 +192,11 @@ export function StockHistoryPage() {
         actions={
           <>
             {IS_MOCK_MODE && <Tag color="gold">Mock Mode</Tag>}
+            <ExportButton
+              isExporting={isExporting}
+              disabled={Boolean(dateRangeError)}
+              onExport={() => startExport(filters)}
+            />
             <Button type="primary" onClick={() => setIsModalOpen(true)}>
               Update stock
             </Button>

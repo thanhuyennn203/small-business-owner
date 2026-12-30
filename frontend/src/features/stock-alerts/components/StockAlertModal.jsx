@@ -1,7 +1,9 @@
 import { Alert, Button, Modal } from 'antd';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ErrorState } from '../../../components/common/ErrorState';
+import { ExportButton } from '../../../components/common/ExportButton';
 import { PageLoader } from '../../../components/common/PageLoader';
+import { useRestockExport } from '../hooks/useRestockExport';
 import { StockAlertItem } from './StockAlertItem';
 import styles from './StockAlerts.module.css';
 
@@ -9,6 +11,7 @@ import styles from './StockAlerts.module.css';
 export function StockAlertModal({ open, alertList, onClose }) {
   const { total, items, hasMore, isLoading, error, isLoadingMore, loadMoreError, retry, loadMore } =
     alertList;
+  const { isExporting, startExport } = useRestockExport();
 
   const renderContent = () => {
     if (isLoading) return <PageLoader />;
@@ -19,9 +22,12 @@ export function StockAlertModal({ open, alertList, onClose }) {
 
     return (
       <>
-        <p className={styles.summary}>
-          Showing {items.length} of {total}
-        </p>
+        <div className={styles.toolbar}>
+          <p className={styles.summary}>
+            Showing {items.length} of {total}
+          </p>
+          <ExportButton isExporting={isExporting} onExport={startExport} />
+        </div>
         <ul className={styles.list}>
           {items.map((item) => (
             <StockAlertItem key={item.ingredientId} item={item} />

@@ -50,6 +50,16 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+/** A failed file download still carries the JSON error body, but as a Blob. */
+async function readErrorBody(data) {
+  if (!(data instanceof Blob)) return data;
+  try {
+    return JSON.parse(await data.text());
+  } catch {
+    return null;
+  }
+}
+
 // Unwrap response body & normalize all API/network errors into ApiError
 apiClient.interceptors.response.use(
   (response) => {
@@ -61,11 +71,13 @@ apiClient.interceptors.response.use(
         errors: body.errors ?? [],
       });
     }
-    return body;
+    // File downloads also need the headers, to read the file name
+    return response.config.isFullResponse ? response : body;
   },
-  (error) => {
+  async (error) => {
     if (error.response) {
-      const { status, data } = error.response;
+      const { status } = error.response;
+      const data = await readErrorBody(error.response.data);
       const apiError = new ApiError({
         status,
         message: data?.message || error.message || 'Request failed',
