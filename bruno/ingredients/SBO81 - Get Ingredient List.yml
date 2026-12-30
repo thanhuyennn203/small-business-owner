@@ -6,9 +6,7 @@ info:
 http:
   method: GET
   url: "{{baseUrl}}/ingredients?search=SBO81&limit=100"
-  auth:
-    type: bearer
-    token: "{{sbo36Token}}"
+  auth: inherit
 
 runtime:
   scripts:

@@ -10,9 +10,7 @@ http:
     type: json
     data: |-
       {"name":"SBO81 Image Fixture Updated","category_id":1,"unit":"kg","minimum_stock":2,"image":null}
-  auth:
-    type: bearer
-    token: "{{sbo36Token}}"
+  auth: inherit
 
 runtime:
   scripts:
