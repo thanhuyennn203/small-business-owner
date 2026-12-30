@@ -195,3 +195,24 @@ test('TC07 - Cleanup can run repeatedly without errors', async (t) => {
   assert.equal(second.deleted, 0);
   assert.equal(second.failed, 0);
 });
+
+test('TC08 - Cleanup uses the default 7-day minimum age', async (t) => {
+  const { options, addImage } = await createFixture(t);
+
+  const recent = await addImage('ingredient', 6 * 24 * HOUR);
+  const old = await addImage('ingredient', 8 * 24 * HOUR);
+
+  const result = await cleanupUnusedUploadedImages({
+    uploadRoot: options.uploadRoot,
+    now: options.now,
+    db: mockDb(),
+  });
+
+  assert.equal(result.deleted, 1);
+
+  await access(recent.filePath);
+
+  await assert.rejects(access(old.filePath), {
+    code: 'ENOENT',
+  });
+});

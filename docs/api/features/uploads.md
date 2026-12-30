@@ -117,8 +117,8 @@ No additional API endpoint is required.
 
 | Setting                     | Default value | Description                         |
 | --------------------------- | ------------- | ----------------------------------- |
-| `IMAGE_CLEANUP_MIN_AGE_MS`  | 24 hours      | Minimum file age before cleanup     |
-| `IMAGE_CLEANUP_INTERVAL_MS` | 1 hour        | Interval between cleanup executions |
+| `IMAGE_CLEANUP_MIN_AGE_MS`  | 7 days        | Minimum file age before cleanup     |
+| `IMAGE_CLEANUP_INTERVAL_MS` | 24 hours      | Interval between cleanup executions |
 
 Both settings are defined in `backend/src/config/upload.config.js`.
 
@@ -127,7 +127,7 @@ Both settings are defined in `backend/src/config/upload.config.js`.
 1. The scheduler starts automatically when the backend server starts.
 2. Images are checked across all supported upload purposes:
    `user`, `category`, `ingredient` and `transaction`.
-3. Only unreferenced images that are at least 24 hours old,
+3. Only unreferenced images that are at least 7 days old,
    based on the file modification time, are eligible for deletion.
 4. Images referenced by the following tables are preserved:
    - `users`
@@ -163,6 +163,8 @@ instances use the same upload storage.
 - Verify scheduler recovery after a cleanup failure.
 - Verify scheduler stop and restart.
 - Reject invalid cleanup intervals.
+- Verify the default 7-day minimum image age.
+- Verify the default 24-hour cleanup interval.
 
 ### How to test
 
@@ -172,7 +174,7 @@ Run the following command from the `backend/` directory:
 node --test tests/image-cleanup.local.test.js tests/image-cleanup.scheduler.local.test.js
 ```
 
-Expected result: 14 tests passed.
+Expected result: 16 tests passed.
 
 The tests use temporary directories, mock database queries
 and mock timers without deleting actual uploaded images.

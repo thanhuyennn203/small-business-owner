@@ -213,3 +213,33 @@ test('TC07 - Restart scheduler after stopping', async (t) => {
 
   assert.equal(calls, 2);
 });
+
+test('TC08 - Scheduler uses the default 24-hour interval', async (t) => {
+  setup(t);
+
+  const DAY = 24 * 60 * 60 * 1000;
+  let calls = 0;
+
+  startImageCleanupScheduler({
+    cleanup: async () => {
+      calls += 1;
+    },
+  });
+
+  assert.equal(calls, 0);
+
+  t.mock.timers.tick(DAY - 1);
+  await Promise.resolve();
+
+  assert.equal(calls, 0);
+
+  t.mock.timers.tick(1);
+  await Promise.resolve();
+
+  assert.equal(calls, 1);
+
+  t.mock.timers.tick(DAY);
+  await Promise.resolve();
+
+  assert.equal(calls, 2);
+});

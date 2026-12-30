@@ -14,5 +14,5 @@ export const MAX_UPLOAD_SIZE = Math.max(...Object.values(UPLOAD_LIMITS));
 export const UPLOAD_ROOT = fileURLToPath(
   new URL('../../uploads/', import.meta.url),
 );
-export const IMAGE_CLEANUP_MIN_AGE_MS = 24 * 60 * 60 * 1000;
-export const IMAGE_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+export const IMAGE_CLEANUP_MIN_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const IMAGE_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
