@@ -36,7 +36,11 @@ export function DashboardPage() {
   const { user } = useAuth();
   const { openStockAlerts } = useStockAlerts();
   const [dismissedBanner, setDismissedBanner] = useState(null);
-  const [prevAlertCounts, setPrevAlertCounts] = useState({ total: 0, outOfStock: 0 });
+  const [prevAlertCounts, setPrevAlertCounts] = useState({
+    total: 0,
+    outOfStock: 0,
+    itemIdsKey: '',
+  });
   const [stockModalState, setStockModalState] = useState(CLOSED_STOCK_MODAL);
 
   const { kpis, restock, recentActivities, isLoading, hasLoadedOnce, error, refetch } =
@@ -45,18 +49,30 @@ export function DashboardPage() {
 
   const currentRestockTotal = Number(restock?.total ?? 0);
   const currentOutOfStock = Number(kpis?.out_of_stock ?? 0);
+  const currentItemIds = (restock?.items ?? []).map((item) => item.ingredient_id);
+  const currentItemIdsKey = currentItemIds.join(',');
 
   if (
     hasLoadedOnce &&
     (prevAlertCounts.total !== currentRestockTotal ||
-      prevAlertCounts.outOfStock !== currentOutOfStock)
+      prevAlertCounts.outOfStock !== currentOutOfStock ||
+      prevAlertCounts.itemIdsKey !== currentItemIdsKey)
   ) {
-    setPrevAlertCounts({ total: currentRestockTotal, outOfStock: currentOutOfStock });
+    setPrevAlertCounts({
+      total: currentRestockTotal,
+      outOfStock: currentOutOfStock,
+      itemIdsKey: currentItemIdsKey,
+    });
     if (dismissedBanner !== null) {
+      const hasNewTopAlert =
+        currentRestockTotal === dismissedBanner.total &&
+        currentItemIds.some((id) => !dismissedBanner.itemIds.includes(id));
+
       if (
         currentRestockTotal === 0 ||
         currentRestockTotal > dismissedBanner.total ||
-        currentOutOfStock > dismissedBanner.outOfStock
+        currentOutOfStock > dismissedBanner.outOfStock ||
+        hasNewTopAlert
       ) {
         setDismissedBanner(null);
       } else if (
@@ -66,6 +82,7 @@ export function DashboardPage() {
         setDismissedBanner({
           total: Math.min(dismissedBanner.total, currentRestockTotal),
           outOfStock: Math.min(dismissedBanner.outOfStock, currentOutOfStock),
+          itemIds: currentItemIds,
         });
       }
     }
@@ -140,6 +157,7 @@ export function DashboardPage() {
             setDismissedBanner({
               total: currentRestockTotal,
               outOfStock: currentOutOfStock,
+              itemIds: currentItemIds,
             })
           }
         />

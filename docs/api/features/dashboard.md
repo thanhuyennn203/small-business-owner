@@ -33,7 +33,7 @@ All need `Authorization: Bearer <jwt>`. Base URL: `http://localhost:5000/api`.
 | Total Active Items | `kpis.total_active`, `kpis.category_count` |
 | Low Stock | `kpis.low_stock` |
 | Out of Stock | `kpis.out_of_stock` |
-| Transactions This Week | `kpis.transactions_7d`, `kpis.in_7d`, `kpis.out_7d` |
+| Transactions Last 7 Days | `kpis.transactions_7d`, `kpis.in_7d`, `kpis.out_7d` |
 | Stock IN vs OUT | `data` of `stock-movement` |
 | Stock status donut | `kpis.in_stock`, `kpis.low_stock`, `kpis.out_of_stock` |
 | Low Stock Priority | `restock.items` |
@@ -43,7 +43,7 @@ All need `Authorization: Bearer <jwt>`. Base URL: `http://localhost:5000/api`.
 
 1. Only active (not deleted) ingredients are counted. Status follows conventions §5.
 2. `category_count` is the number of distinct categories that have at least one active ingredient.
-3. "Last 7 days" and "This Week" mean today plus the 6 previous days, in Vietnam time (UTC+7). `created_at` is stored and returned in UTC.
+3. "Last 7 days" ("Transactions Last 7 Days") means today plus the 6 previous days, in Vietnam time (UTC+7). `created_at` is stored and returned in UTC.
 4. Transaction KPIs and the chart count **rows**, not quantities, because units differ.
 5. They include `IN` and `OUT` only. `COUNT` rows and `reason = deleted` rows are excluded.
 6. `stock-movement` always returns 7 items, oldest first. Days without transactions have `0`.
