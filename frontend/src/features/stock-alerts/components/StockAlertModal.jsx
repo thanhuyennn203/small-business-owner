@@ -8,7 +8,7 @@ import { StockAlertItem } from './StockAlertItem';
 import styles from './StockAlerts.module.css';
 
 /** Pop-up with the low and out-of-stock ingredients. alertList comes from useStockAlertList. */
-export function StockAlertModal({ open, alertList, onClose }) {
+export function StockAlertModal({ open, alertList, onClose, onStockIn }) {
   const { total, items, hasMore, isLoading, error, isLoadingMore, loadMoreError, retry, loadMore } =
     alertList;
   const { isExporting, startExport } = useRestockExport();
@@ -30,7 +30,7 @@ export function StockAlertModal({ open, alertList, onClose }) {
         </div>
         <ul className={styles.list}>
           {items.map((item) => (
-            <StockAlertItem key={item.ingredientId} item={item} />
+            <StockAlertItem key={item.ingredientId} item={item} onStockIn={onStockIn} />
           ))}
         </ul>
         {loadMoreError && <Alert type="error" showIcon title={loadMoreError.message} />}
@@ -44,7 +44,14 @@ export function StockAlertModal({ open, alertList, onClose }) {
   };
 
   return (
-    <Modal open={open} title="Stock alerts" footer={null} destroyOnHidden onCancel={onClose}>
+    <Modal
+      open={open}
+      title="Stock alerts"
+      width="min(680px, calc(100vw - 2rem))"
+      footer={null}
+      destroyOnHidden
+      onCancel={onClose}
+    >
       <div className={styles.content}>{renderContent()}</div>
     </Modal>
   );

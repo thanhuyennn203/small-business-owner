@@ -35,12 +35,41 @@ export function DashboardPage() {
   const { message } = App.useApp();
   const { user } = useAuth();
   const { openStockAlerts } = useStockAlerts();
-  const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+  const [dismissedBanner, setDismissedBanner] = useState(null);
+  const [prevAlertCounts, setPrevAlertCounts] = useState({ total: 0, outOfStock: 0 });
   const [stockModalState, setStockModalState] = useState(CLOSED_STOCK_MODAL);
 
   const { kpis, restock, recentActivities, isLoading, hasLoadedOnce, error, refetch } =
     useDashboardSummary();
   const stockMovement = useStockMovement();
+
+  const currentRestockTotal = Number(restock?.total ?? 0);
+  const currentOutOfStock = Number(kpis?.out_of_stock ?? 0);
+
+  if (
+    hasLoadedOnce &&
+    (prevAlertCounts.total !== currentRestockTotal ||
+      prevAlertCounts.outOfStock !== currentOutOfStock)
+  ) {
+    setPrevAlertCounts({ total: currentRestockTotal, outOfStock: currentOutOfStock });
+    if (dismissedBanner !== null) {
+      if (
+        currentRestockTotal === 0 ||
+        currentRestockTotal > dismissedBanner.total ||
+        currentOutOfStock > dismissedBanner.outOfStock
+      ) {
+        setDismissedBanner(null);
+      } else if (
+        currentRestockTotal < dismissedBanner.total ||
+        currentOutOfStock < dismissedBanner.outOfStock
+      ) {
+        setDismissedBanner({
+          total: Math.min(dismissedBanner.total, currentRestockTotal),
+          outOfStock: Math.min(dismissedBanner.outOfStock, currentOutOfStock),
+        });
+      }
+    }
+  }
 
   useEffect(() => {
     if (error && hasLoadedOnce) {
@@ -106,8 +135,13 @@ export function DashboardPage() {
       <>
         <DashboardAlertBanner
           restock={restock}
-          isDismissed={isBannerDismissed}
-          onDismiss={() => setIsBannerDismissed(true)}
+          isDismissed={Boolean(dismissedBanner)}
+          onDismiss={() =>
+            setDismissedBanner({
+              total: currentRestockTotal,
+              outOfStock: currentOutOfStock,
+            })
+          }
         />
 
         <DashboardKpiCards kpis={kpis} />
