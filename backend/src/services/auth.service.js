@@ -3,6 +3,7 @@ import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
 import { signToken } from '../utils/jwt.js';
 import { deleteOldImage, validateImageUrl } from './upload.service.js';
+import { withImageMutation } from '../utils/image-cleanup-lock.js';
 
 const SALT_ROUNDS = 10;
 const LOCK_NAME = 'create_account';
@@ -111,7 +112,7 @@ export const getProfile = async (userId, connection = pool) => {
   return rows[0];
 };
 
-export const updateProfile = async (userId, { name, phone, image }) => {
+const updateProfileInternal = async (userId, { name, phone, image }) => {
   await validateImageUrl(image, 'user');
 
   const conn = await pool.getConnection();
@@ -202,3 +203,4 @@ export const changePassword = async (
     conn.release();
   }
 };
+export const updateProfile = withImageMutation(updateProfileInternal);

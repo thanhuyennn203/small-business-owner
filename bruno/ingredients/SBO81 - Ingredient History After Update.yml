@@ -6,9 +6,7 @@ info:
 http:
   method: GET
   url: "{{baseUrl}}/ingredients/{{sbo81IngredientId}}/transactions"
-  auth:
-    type: bearer
-    token: "{{sbo36Token}}"
+  auth: inherit
 
 runtime:
   scripts:

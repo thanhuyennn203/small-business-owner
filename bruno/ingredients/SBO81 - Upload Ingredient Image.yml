@@ -18,9 +18,7 @@ http:
         value:
           - uploads/fixtures/valid.png
         contentType: File
-  auth:
-    type: bearer
-    token: "{{sbo36Token}}"
+  auth: inherit
 
 runtime:
   scripts:

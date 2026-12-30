@@ -17,9 +17,7 @@ http:
         "minimum_stock": 2,
         "image": "{{sbo81IngredientImage}}"
       }
-  auth:
-    type: bearer
-    token: "{{sbo36Token}}"
+  auth: inherit
 
 runtime:
   scripts:
