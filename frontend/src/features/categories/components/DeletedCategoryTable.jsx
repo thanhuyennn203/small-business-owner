@@ -1,5 +1,6 @@
 import { PictureOutlined, UndoOutlined } from '@ant-design/icons';
 import { Button, Pagination, Table, Typography } from 'antd';
+import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import styles from './DeletedCategoryTable.module.css';
 
 // Deleted tab: same look as the list, only a Restore action. The API sorts it A–Z.
@@ -65,7 +66,8 @@ export function DeletedCategoryTable({ categories, meta, isLoading, onPageChange
           current={meta.page}
           pageSize={meta.limit}
           total={meta.total}
-          showSizeChanger={false}
+          showSizeChanger
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
           onChange={onPageChange}
         />
       </div>
