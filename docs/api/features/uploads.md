@@ -105,3 +105,74 @@ Missing, invalid or expired tokens return `401`.
 - Verify unique file names.
 - Verify uploaded images are accessible via their URLs.
 - Verify failed validation does not save files.
+
+## Automatic cleanup of unused images
+
+Unused uploaded images are automatically removed by a background
+scheduler to prevent unnecessary storage usage.
+
+No additional API endpoint is required.
+
+### Configuration
+
+| Setting                     | Default value | Description                         |
+| --------------------------- | ------------- | ----------------------------------- |
+| `IMAGE_CLEANUP_MIN_AGE_MS`  | 24 hours      | Minimum file age before cleanup     |
+| `IMAGE_CLEANUP_INTERVAL_MS` | 1 hour        | Interval between cleanup executions |
+
+Both settings are defined in `backend/src/config/upload.config.js`.
+
+### Cleanup rules
+
+1. The scheduler starts automatically when the backend server starts.
+2. Images are checked across all supported upload purposes:
+   `user`, `category`, `ingredient` and `transaction`.
+3. Only unreferenced images that are at least 24 hours old,
+   based on the file modification time, are eligible for deletion.
+4. Images referenced by the following tables are preserved:
+   - `users`
+   - `categories`
+   - `ingredients`
+   - `stock_transactions`
+5. Images referenced by soft-deleted records are also preserved.
+6. File existence, age and database references are checked again
+   before deletion.
+7. Files with invalid names or unsupported paths are ignored.
+8. Cleanup uses an in-process lock to prevent conflicts with
+   operations that attach or update images.
+9. Overlapping cleanup executions are skipped.
+10. Cleanup errors are logged without stopping the scheduler.
+
+### Limitations
+
+The cleanup lock operates within a single Node.js process.
+A shared locking mechanism is required if multiple backend
+instances use the same upload storage.
+
+### Test cases
+
+- Delete old unused images from all supported purposes.
+- Preserve recently uploaded images.
+- Preserve images referenced in the database.
+- Ignore files with invalid names.
+- Preserve files when the initial database query fails.
+- Preserve images referenced after the initial scan.
+- Run cleanup repeatedly without errors.
+- Verify automatic scheduler execution.
+- Prevent duplicate schedulers and overlapping cleanup executions.
+- Verify scheduler recovery after a cleanup failure.
+- Verify scheduler stop and restart.
+- Reject invalid cleanup intervals.
+
+### How to test
+
+Run the following command from the `backend/` directory:
+
+```sh
+node --test tests/image-cleanup.local.test.js tests/image-cleanup.scheduler.local.test.js
+```
+
+Expected result: 14 tests passed.
+
+The tests use temporary directories, mock database queries
+and mock timers without deleting actual uploaded images.
