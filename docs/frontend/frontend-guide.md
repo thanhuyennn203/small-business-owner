@@ -100,7 +100,7 @@ flowchart LR
 | :---- | :---- | :---- | :---- |
 | `/login` | Login | Email, password; redirect to `/dashboard` | Sprint 1 (flag `VITE_ENABLE_AUTH`) |
 | `/register` | Register | Name, email, password, confirm; handle `409` | Sprint 1 |
-| `/dashboard` | Dashboard | Alert banner, 4 KPI cards (Total Active Items, Low Stock, Out of Stock, Transactions This Week), charts, low-stock table, recent activities | Sprint 1 |
+| `/dashboard` | Dashboard | Alert banner, 4 KPI cards (Total Active Items, Low Stock, Out of Stock, Transactions Last 7 Days), charts, low-stock table, recent activities | Sprint 1 |
 | `/inventory` | Inventory | Toolbar, table, row actions (Stock IN/OUT, Edit, Delete/Restore); Excel in Sprint 2 | Sprint 1 |
 | `/categories` | Categories | Table with ingredient count, add/edit/delete | Sprint 1 |
 | `/history` | Stock History | Filters, `+ Record Stock IN/OUT`, audit table; export in Sprint 2 | Sprint 1 |

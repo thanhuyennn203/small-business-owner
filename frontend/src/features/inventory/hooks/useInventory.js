@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../../../constants/pagination';
 import { STOCK_STATUS } from '../../../constants/stockStatus';
 import { getIngredients } from '../../../services/ingredientService';
+import { INVENTORY_CHANGED_EVENT } from '../../../services/inventoryEvents';
 
 function parsePositiveInteger(value, fallback) {
   const parsed = Number(value);
@@ -20,9 +21,7 @@ export function useInventory() {
   const search = searchParams.get('search')?.trim() || '';
   const requestedCategoryId = parsePositiveInteger(searchParams.get('category_id'), null);
   const categoryId =
-    requestedCategoryId !== null && requestedCategoryId <= 2147483647
-      ? requestedCategoryId
-      : null;
+    requestedCategoryId !== null && requestedCategoryId <= 2147483647 ? requestedCategoryId : null;
   const rawStatus = searchParams.get('status');
   const status = Object.values(STOCK_STATUS).includes(rawStatus) ? rawStatus : null;
 
@@ -49,33 +48,27 @@ export function useInventory() {
 
   const updateParams = useCallback(
     (updates, options) => {
-      setSearchParams(
-        (currentParams) => {
-          const nextParams = new URLSearchParams(currentParams);
-          Object.entries(updates).forEach(([key, value]) => {
-            const isDefault =
-              (key === 'page' && Number(value) === DEFAULT_PAGE) ||
-              (key === 'limit' && Number(value) === DEFAULT_LIMIT) ||
-              (key === 'tab' && value === 'active');
+      setSearchParams((currentParams) => {
+        const nextParams = new URLSearchParams(currentParams);
+        Object.entries(updates).forEach(([key, value]) => {
+          const isDefault =
+            (key === 'page' && Number(value) === DEFAULT_PAGE) ||
+            (key === 'limit' && Number(value) === DEFAULT_LIMIT) ||
+            (key === 'tab' && value === 'active');
 
-            if (value === undefined || value === null || value === '' || isDefault) {
-              nextParams.delete(key);
-            } else {
-              nextParams.set(key, String(value));
-            }
-          });
-          return nextParams;
-        },
-        options
-      );
+          if (value === undefined || value === null || value === '' || isDefault) {
+            nextParams.delete(key);
+          } else {
+            nextParams.set(key, String(value));
+          }
+        });
+        return nextParams;
+      }, options);
     },
     [setSearchParams]
   );
 
-  const setPage = useCallback(
-    (nextPage) => updateParams({ page: nextPage }),
-    [updateParams]
-  );
+  const setPage = useCallback((nextPage) => updateParams({ page: nextPage }), [updateParams]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -123,6 +116,11 @@ export function useInventory() {
     setError(null);
     setRefreshTick((current) => current + 1);
   }, [setError, setRefreshTick]);
+
+  useEffect(() => {
+    window.addEventListener(INVENTORY_CHANGED_EVENT, refetch);
+    return () => window.removeEventListener(INVENTORY_CHANGED_EVENT, refetch);
+  }, [refetch]);
 
   const changeSearch = useCallback(
     (nextSearch) => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getCategory } from '../../../services/categoryService';
+import { INVENTORY_CHANGED_EVENT } from '../../../services/inventoryEvents';
 
 // Loads one category together with its active ingredients (GET /api/categories/:id)
 export function useCategoryDetail(id) {
@@ -36,6 +37,11 @@ export function useCategoryDetail(id) {
     setIsLoading(true);
     setRefreshTick((prev) => prev + 1);
   }, []);
+
+  useEffect(() => {
+    window.addEventListener(INVENTORY_CHANGED_EVENT, refetch);
+    return () => window.removeEventListener(INVENTORY_CHANGED_EVENT, refetch);
+  }, [refetch]);
 
   return { category, isLoading, error, refetch };
 }
