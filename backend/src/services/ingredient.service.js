@@ -6,6 +6,7 @@ import {
   generateIngredientCode,
 } from '../utils/ingredientCode.js';
 import { deleteOldImage, validateImageUrl } from './upload.service.js';
+import { withImageMutation } from '../utils/image-cleanup-lock.js';
 
 const parsePositiveInteger = (value, defaultValue) => {
   if (value === undefined) {
@@ -502,7 +503,7 @@ const createOne = async (connection, ingredient, userId, category) => {
 };
 
 // Create a single ingredient
-export const create = async (body, userId) => {
+const createInternal = async (body, userId) => {
   validateUserId(userId);
 
   const ingredient = validateIngredientInput(body);
@@ -540,7 +541,7 @@ const addErrorIndex = (error, index) => {
 };
 
 // Create multiple ingredients in one transaction
-export const createBulk = async (body, userId) => {
+const createBulkInternal = async (body, userId) => {
   validateUserId(userId);
 
   // Validate bulk request body
@@ -711,7 +712,7 @@ const getLockedIngredient = async (connection, id) => {
 };
 
 // Update ingredient information
-export const update = async (ingredientId, body, userId) => {
+const updateInternal = async (ingredientId, body, userId) => {
   validateUserId(userId);
 
   const id = validateIngredientId(ingredientId);
@@ -926,3 +927,6 @@ export const restore = async (ingredientId, userId) => {
 
   throw new AppError('Ingredient category changed. Please retry', 409);
 };
+export const create = withImageMutation(createInternal);
+export const createBulk = withImageMutation(createBulkInternal);
+export const update = withImageMutation(updateInternal);
