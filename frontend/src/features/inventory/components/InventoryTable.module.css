@@ -56,7 +56,7 @@
 .table :global(.ant-table-thead > tr > th) {
   box-sizing: border-box;
   height: 2.8125rem;
-  padding-block: 0.625rem;
+  padding: 0.625rem 0.625rem;
   vertical-align: middle;
   background: var(--color-table-head);
   color: var(--color-text-secondary);
@@ -115,6 +115,7 @@
 }
 
 .table :global(.ant-table-tbody > tr > td) {
+  padding-inline: 0.625rem;
   border-bottom-color: var(--color-border);
 }
 

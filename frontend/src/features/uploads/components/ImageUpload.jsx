@@ -20,6 +20,7 @@ function formatSize(bytes) {
  * but the form only saves the new path when the user clicks Save.
  */
 export function ImageUpload({
+  id,
   value,
   onChange,
   purpose,
@@ -82,6 +83,7 @@ export function ImageUpload({
 
   const fileInput = (
     <input
+      id={id}
       type="file"
       accept={ALLOWED_TYPES.join(',')}
       aria-label={value ? `Replace ${label}` : `Choose ${label}`}

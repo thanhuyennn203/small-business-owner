@@ -10,9 +10,11 @@ import { getCategories } from '../../../services/categoryService';
 import {
   createIngredients,
   deleteIngredient,
+  getIngredients,
   restoreIngredient,
   updateIngredient,
 } from '../../../services/ingredientService';
+import { INVENTORY_CHANGED_EVENT } from '../../../services/inventoryEvents';
 import { AddIngredientsModal } from '../components/AddIngredientsModal';
 import { DeletedIngredientsTable } from '../components/DeletedIngredientsTable';
 import { EditIngredientModal } from '../components/EditIngredientModal';
@@ -30,8 +32,10 @@ export function InventoryPage() {
   const [form] = Form.useForm();
   const [editForm] = Form.useForm();
   const [categories, setCategories] = useState([]);
+  const [allActiveIngredients, setAllActiveIngredients] = useState([]);
   const [categoryError, setCategoryError] = useState(null);
   const [categoryRefreshKey, setCategoryRefreshKey] = useState(0);
+  const [filterRefreshKey, setFilterRefreshKey] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(shouldOpenAddOnMount);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -80,6 +84,28 @@ export function InventoryPage() {
       isCancelled = true;
     };
   }, [categoryRefreshKey]);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadAllActiveIngredients = () => {
+      getIngredients({ page: 1, limit: 100, is_deleted: false })
+        .then((result) => {
+          if (!isCancelled) setAllActiveIngredients(result.data);
+        })
+        .catch(() => {
+          // Keep previous options; the main table handles primary load errors.
+        });
+    };
+
+    loadAllActiveIngredients();
+    window.addEventListener(INVENTORY_CHANGED_EVENT, loadAllActiveIngredients);
+
+    return () => {
+      isCancelled = true;
+      window.removeEventListener(INVENTORY_CHANGED_EVENT, loadAllActiveIngredients);
+    };
+  }, [filterRefreshKey]);
 
   useEffect(() => {
     if (!shouldOpenAddOnMount) return;
@@ -135,14 +161,14 @@ export function InventoryPage() {
 
       const fieldErrors = (requestError?.errors || []).flatMap((item) => {
         const match =
-          /^ingredients\.(\d+)\.(name|category_id|quantity|unit|minimum_stock|image)$/.exec(
+          /^ingredients(?:\[(\d+)\]|\.(\d+))\.(name|category_id|quantity|unit|minimum_stock|image)$/.exec(
             item.field || ''
           );
         if (!match) return [];
-        const sourceIndex = sourceIndexes[Number(match[1])];
+        const sourceIndex = sourceIndexes[Number(match[1] ?? match[2])];
         return sourceIndex === undefined
           ? []
-          : [{ name: ['ingredients', sourceIndex, match[2]], errors: [item.message] }];
+          : [{ name: ['ingredients', sourceIndex, match[3]], errors: [item.message] }];
       });
       if (fieldErrors.length) {
         form.setFields(fieldErrors);
@@ -158,6 +184,12 @@ export function InventoryPage() {
   const handleImported = () => {
     changeTab('active');
     refetch();
+    setFilterRefreshKey((current) => current + 1);
+  };
+
+  const handleRefreshInventory = () => {
+    refetch();
+    setFilterRefreshKey((current) => current + 1);
   };
 
   // Same filters as the list request in useInventory: the Deleted tab can only be searched
@@ -290,6 +322,7 @@ export function InventoryPage() {
     return (
       <InventoryTable
         ingredients={ingredients}
+        filterIngredients={allActiveIngredients}
         meta={meta}
         page={page}
         limit={limit}
@@ -302,7 +335,7 @@ export function InventoryPage() {
         onCategoryChange={changeCategory}
         onStatusChange={changeStatus}
         onClearFilters={clearFilters}
-        onRefresh={refetch}
+        onRefresh={handleRefreshInventory}
         categories={categories}
         onEdit={openEditForm}
         onDelete={confirmDelete}
