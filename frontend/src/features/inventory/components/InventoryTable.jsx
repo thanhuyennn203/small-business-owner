@@ -75,8 +75,13 @@ export function InventoryTable({
       title: 'Code',
       dataIndex: 'code',
       key: 'code',
-      width: 132,
-      render: (code) => <span className={styles.code}>{code}</span>,
+      width: 128,
+      ellipsis: true,
+      render: (code) => (
+        <span className={styles.code} title={code}>
+          {code}
+        </span>
+      ),
     },
     {
       title: (
@@ -97,7 +102,9 @@ export function InventoryTable({
       render: (_, item) => (
         <div className={styles.ingredientWithThumb}>
           <Thumbnail src={item.image} />
-          <Typography.Text className={styles.ingredientName}>{item.name}</Typography.Text>
+          <Typography.Text className={styles.ingredientName} ellipsis={{ tooltip: item.name }}>
+            {item.name}
+          </Typography.Text>
         </div>
       ),
     },
@@ -113,14 +120,16 @@ export function InventoryTable({
       ),
       dataIndex: 'category_name',
       key: 'category',
-      width: 120,
+      width: 118,
+      ellipsis: true,
     },
     {
       title: 'Current stock',
       key: 'quantity',
-      width: 112,
+      width: 114,
+      ellipsis: true,
       render: (_, item) => (
-        <span className={styles.quantity}>
+        <span className={styles.quantity} title={`${formatQuantity(item.quantity)} ${item.unit}`}>
           {formatQuantity(item.quantity)} <span>{item.unit}</span>
         </span>
       ),
@@ -128,8 +137,16 @@ export function InventoryTable({
     {
       title: 'Min.stock',
       key: 'minimum_stock',
-      width: 102,
-      render: (_, item) => `${formatQuantity(item.minimum_stock)} ${item.unit}`,
+      width: 96,
+      ellipsis: true,
+      render: (_, item) => {
+        const text = `${formatQuantity(item.minimum_stock)} ${item.unit}`;
+        return (
+          <span className={styles.cellNoWrap} title={text}>
+            {text}
+          </span>
+        );
+      },
     },
     {
       title: (
@@ -142,7 +159,7 @@ export function InventoryTable({
         />
       ),
       key: 'status',
-      width: 110,
+      width: 112,
       render: (_, item) => (
         <StockStatusTag quantity={item.quantity} minimumStock={item.minimum_stock} />
       ),
@@ -151,8 +168,16 @@ export function InventoryTable({
       title: 'Updated',
       dataIndex: 'updated_at',
       key: 'updated_at',
-      width: 96,
-      render: formatInventoryDate,
+      width: 106,
+      ellipsis: true,
+      render: (value) => {
+        const formatted = formatInventoryDate(value);
+        return (
+          <span className={styles.updatedDate} title={formatted}>
+            {formatted}
+          </span>
+        );
+      },
     },
     {
       title: (
@@ -231,6 +256,7 @@ export function InventoryTable({
       <div className={styles.activeTableShell}>
         <Table
           size="middle"
+          tableLayout="fixed"
           className={styles.table}
           rowKey="id"
           columns={columns}
