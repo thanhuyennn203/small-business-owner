@@ -2,6 +2,7 @@ import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
 import { paginateMeta } from '../utils/response.js';
 import { getImageValidationError } from './upload.service.js';
+import { withImageMutation } from '../utils/image-cleanup-lock.js';
 
 const TYPES = ['IN', 'OUT', 'COUNT'];
 const REASONS = {
@@ -131,7 +132,7 @@ const statusFor = (quantity, minimumStock) => {
   return 'in_stock';
 };
 
-const saveBatch = async (type, items, userId) => {
+const saveBatchInternal = async (type, items, userId) => {
   if (!Number.isSafeInteger(userId) || userId < 1)
     throw new AppError('Unauthorized', 401);
   const quantityField = type === 'COUNT' ? 'counted_quantity' : 'quantity';
@@ -253,6 +254,7 @@ const saveBatch = async (type, items, userId) => {
     connection.release();
   }
 };
+const saveBatch = withImageMutation(saveBatchInternal);
 
 export const createTransactions = async (body, userId) => {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {

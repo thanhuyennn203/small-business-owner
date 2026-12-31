@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_LIMIT, DEFAULT_PAGE } from '../../../constants/pagination';
+import { INVENTORY_CHANGED_EVENT } from '../../../services/inventoryEvents';
 import { getStockTransactions } from '../../../services/stockTransactionService';
 
 /**
@@ -67,6 +68,11 @@ export function useStockTransactions(filters = {}, { isEnabled = true } = {}) {
     setError(null);
     setRefreshTick((prev) => prev + 1);
   }, []);
+
+  useEffect(() => {
+    window.addEventListener(INVENTORY_CHANGED_EVENT, refetch);
+    return () => window.removeEventListener(INVENTORY_CHANGED_EVENT, refetch);
+  }, [refetch]);
 
   const isLoading = Boolean(requestKey && loadedKey !== requestKey);
 

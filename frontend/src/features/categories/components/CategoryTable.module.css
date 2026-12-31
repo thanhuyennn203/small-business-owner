@@ -31,7 +31,7 @@
 
 /* The opened row sits on the page color; the preview card is indented under the name */
 .table :global(.ant-table-tbody > tr.ant-table-expanded-row > td) {
-  padding: 0 1rem 1rem 2.75rem;
+  padding: 0.75rem 1rem 1rem 2.75rem;
   background: var(--color-surface-page);
 }
 

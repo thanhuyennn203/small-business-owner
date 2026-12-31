@@ -16,6 +16,7 @@ import { ImageUpload } from '../../uploads/components/ImageUpload';
 import styles from './AddIngredientsModal.module.css';
 
 const NAME_MAX_LENGTH = 150;
+const MAX_DECIMAL_VALUE = 99999999.99;
 
 function isBlankIngredientRow(form, index) {
   const row = form.getFieldValue(['ingredients', index]) || {};
@@ -67,6 +68,7 @@ export function AddIngredientsModal({
       className={styles.modal}
       title="Add ingredients"
       open={open}
+      mask={{ closable: false }}
       onCancel={onCancel}
       afterOpenChange={(isOpen) => {
         if (!isOpen) {
@@ -222,6 +224,11 @@ export function AddIngredientsModal({
                               if (quantity < 0) {
                                 return Promise.reject(new Error('Quantity must be 0 or greater'));
                               }
+                              if (quantity > MAX_DECIMAL_VALUE) {
+                                return Promise.reject(
+                                  new Error('Quantity must not exceed 99,999,999.99.')
+                                );
+                              }
                               if (!hasAtMostTwoDecimals) {
                                 return Promise.reject(
                                   new Error('Quantity must have at most 2 decimal places.')
@@ -278,11 +285,15 @@ export function AddIngredientsModal({
                                     ? Promise.reject(
                                         new Error('Minimum stock must be 0 or greater')
                                       )
-                                    : Math.abs(value * 100 - Math.round(value * 100)) < 1e-8
-                                      ? Promise.resolve()
-                                      : Promise.reject(
-                                          new Error('Minimum stock must use at most 2 decimals.')
-                                        ),
+                                    : Number(value) > MAX_DECIMAL_VALUE
+                                      ? Promise.reject(
+                                          new Error('Minimum stock must not exceed 99,999,999.99.')
+                                        )
+                                      : Math.abs(value * 100 - Math.round(value * 100)) < 1e-8
+                                        ? Promise.resolve()
+                                        : Promise.reject(
+                                            new Error('Minimum stock must use at most 2 decimals.')
+                                          ),
                           },
                         ]}
                       >

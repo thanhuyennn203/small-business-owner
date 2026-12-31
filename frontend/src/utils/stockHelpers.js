@@ -21,7 +21,7 @@ export function getStockStatus(quantity, minimumStock) {
 }
 
 export function formatQuantity(value) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value) || 0);
+  return formatQuantityWithUnit(Number(value) || 0);
 }
 
 export function formatInventoryDate(value) {

@@ -2,4 +2,5 @@ info:
   name: ingredients
   type: folder
 
-request: {}
+request:
+  auth: inherit

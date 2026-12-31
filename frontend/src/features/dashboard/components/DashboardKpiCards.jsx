@@ -74,11 +74,11 @@ export function DashboardKpiCards({ kpis }) {
     },
     {
       key: 'transactions-week',
-      title: 'Transactions This Week',
+      title: 'Transactions Last 7 Days',
       value: transactions7d,
       subtitle: `${in7d} IN · ${out7d} OUT`,
       percent: calcSharePercent(in7d, transactions7d),
-      ringLabel: 'Stock IN share of weekly transactions',
+      ringLabel: 'Stock IN share of transactions in the last 7 days',
       toneClass: styles.toneTransactions,
       icon: <SwapOutlined aria-hidden="true" />,
     },

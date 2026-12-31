@@ -2,6 +2,7 @@ import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
 import { randomBytes } from 'node:crypto';
 import { deleteOldImage, validateImageUrl } from './upload.service.js';
+import { withImageMutation } from '../utils/image-cleanup-lock.js';
 
 // ingredient_count counts ACTIVE ingredients only (doc rule 8)
 const LIST_SQL = `
@@ -68,7 +69,7 @@ export const getById = async (id, db = pool) => {
   if (!found[0]) throw new AppError('Category not found', 404);
 
   const [ingredients] = await db.query(
-    `SELECT id, code, name, quantity, unit, minimum_stock
+    `SELECT id, code, name, quantity, unit, minimum_stock, image
      FROM ingredients
      WHERE category_id = ? AND is_deleted = false
      ORDER BY name ASC`,
@@ -77,7 +78,7 @@ export const getById = async (id, db = pool) => {
   return { ...toCategory(found[0]), ingredients };
 };
 
-export const create = async ({ name, description, image }) => {
+const createInternal = async ({ name, description, image }) => {
   await validateImageUrl(image, 'category');
   const conn = await pool.getConnection();
   try {
@@ -125,7 +126,7 @@ export const create = async ({ name, description, image }) => {
   }
 };
 
-export const update = async (id, { name, description, image }) => {
+const updateInternal = async (id, { name, description, image }) => {
   await validateImageUrl(image, 'category');
 
   const conn = await pool.getConnection();
@@ -277,3 +278,5 @@ export const restore = async (id) => {
     conn.release();
   }
 };
+export const create = withImageMutation(createInternal);
+export const update = withImageMutation(updateInternal);

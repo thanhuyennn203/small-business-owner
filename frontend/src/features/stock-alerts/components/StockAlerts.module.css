@@ -100,3 +100,51 @@
   flex-shrink: 0;
   text-align: right;
 }
+
+.action {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.stockInButton {
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stockInButton:hover {
+  color: var(--color-accent);
+}
+
+.stockInButton:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (max-width: 540px) {
+  .item {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .ingredient {
+    flex: 1 1 100%;
+  }
+
+  .stock {
+    text-align: left;
+    margin-right: auto;
+  }
+
+  .status {
+    width: auto;
+  }
+}

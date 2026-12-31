@@ -89,35 +89,37 @@ export async function createIngredients(ingredients) {
     return result;
   }
 
-  const createdIngredients = [];
-  for (const [index, ingredient] of ingredients.entries()) {
+  if (ingredients.length === 1) {
     try {
-      const payload = await createIngredient(ingredient);
-      createdIngredients.push(payload?.data);
+      const payload = await createIngredient(ingredients[0]);
+      return {
+        success: true,
+        message: payload?.message || 'Ingredient created',
+        data: payload?.data ? [payload.data] : [],
+      };
     } catch (error) {
-      const requestError =
-        Array.isArray(error?.errors) && error.errors.length
-          ? new ApiError({
-              status: error.status,
-              message: error.message,
-              errors: error.errors.map((item) => ({
-                field: `ingredients.${index}.${item.field}`,
-                message: item.message,
-              })),
-            })
-          : error;
-
-      requestError.partialData = createdIngredients;
-      requestError.failedIndex = index;
-      if (createdIngredients.length > 0) notifyInventoryChanged();
-      throw requestError;
+      if (Array.isArray(error?.errors) && error.errors.length) {
+        throw new ApiError({
+          status: error.status,
+          message: error.message,
+          errors: error.errors.map((item) => ({
+            field: `ingredients[0].${item.field}`,
+            message: item.message,
+          })),
+        });
+      }
+      throw error;
     }
   }
 
-  if (createdIngredients.length > 0) notifyInventoryChanged();
+  // Atomic all-or-nothing bulk endpoint so a failing row never saves earlier rows.
+  const payload = await apiClient.post(API_ENDPOINTS.INGREDIENTS_BULK, { ingredients });
+  notifyInventoryChanged();
+  const created = Array.isArray(payload?.data) ? payload.data : [];
   return {
     success: true,
-    message: createdIngredients.length === 1 ? 'Ingredient created' : 'Ingredients created',
-    data: createdIngredients,
+    message:
+      payload?.message || (created.length === 1 ? 'Ingredient created' : 'Ingredients created'),
+    data: created,
   };
 }

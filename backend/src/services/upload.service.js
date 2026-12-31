@@ -6,10 +6,11 @@ import AppError from '../utils/AppError.js';
 import { UPLOAD_ROOT, UPLOAD_LIMITS } from '../config/upload.config.js';
 import pool from '../config/db.js';
 
-const IMAGE_TABLES = Object.freeze({
+export const IMAGE_TABLES = Object.freeze({
   user: 'users',
   category: 'categories',
   ingredient: 'ingredients',
+  transaction: 'stock_transactions',
 });
 
 const ALLOWED_TYPES = new Map([
@@ -91,7 +92,7 @@ export const upload = async ({ file, purpose }) => {
     url: `/uploads/${purpose}/${filename}`,
   };
 };
-const getImageFilePath = (image, purpose) => {
+export const getImageFilePath = (image, purpose, uploadRoot = UPLOAD_ROOT) => {
   if (
     typeof image !== 'string' ||
     image.length > 255 ||
@@ -112,7 +113,7 @@ const getImageFilePath = (image, purpose) => {
     return null;
   }
 
-  return join(UPLOAD_ROOT, purpose, filename);
+  return join(uploadRoot, purpose, filename);
 };
 
 export const getImageValidationError = async (

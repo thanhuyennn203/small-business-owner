@@ -35,12 +35,58 @@ export function DashboardPage() {
   const { message } = App.useApp();
   const { user } = useAuth();
   const { openStockAlerts } = useStockAlerts();
-  const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+  const [dismissedBanner, setDismissedBanner] = useState(null);
+  const [prevAlertCounts, setPrevAlertCounts] = useState({
+    total: 0,
+    outOfStock: 0,
+    itemIdsKey: '',
+  });
   const [stockModalState, setStockModalState] = useState(CLOSED_STOCK_MODAL);
 
   const { kpis, restock, recentActivities, isLoading, hasLoadedOnce, error, refetch } =
     useDashboardSummary();
   const stockMovement = useStockMovement();
+
+  const currentRestockTotal = Number(restock?.total ?? 0);
+  const currentOutOfStock = Number(kpis?.out_of_stock ?? 0);
+  const currentItemIds = (restock?.items ?? []).map((item) => item.ingredient_id);
+  const currentItemIdsKey = currentItemIds.join(',');
+
+  if (
+    hasLoadedOnce &&
+    (prevAlertCounts.total !== currentRestockTotal ||
+      prevAlertCounts.outOfStock !== currentOutOfStock ||
+      prevAlertCounts.itemIdsKey !== currentItemIdsKey)
+  ) {
+    setPrevAlertCounts({
+      total: currentRestockTotal,
+      outOfStock: currentOutOfStock,
+      itemIdsKey: currentItemIdsKey,
+    });
+    if (dismissedBanner !== null) {
+      const hasNewTopAlert =
+        currentRestockTotal === dismissedBanner.total &&
+        currentItemIds.some((id) => !dismissedBanner.itemIds.includes(id));
+
+      if (
+        currentRestockTotal === 0 ||
+        currentRestockTotal > dismissedBanner.total ||
+        currentOutOfStock > dismissedBanner.outOfStock ||
+        hasNewTopAlert
+      ) {
+        setDismissedBanner(null);
+      } else if (
+        currentRestockTotal < dismissedBanner.total ||
+        currentOutOfStock < dismissedBanner.outOfStock
+      ) {
+        setDismissedBanner({
+          total: Math.min(dismissedBanner.total, currentRestockTotal),
+          outOfStock: Math.min(dismissedBanner.outOfStock, currentOutOfStock),
+          itemIds: currentItemIds,
+        });
+      }
+    }
+  }
 
   useEffect(() => {
     if (error && hasLoadedOnce) {
@@ -106,8 +152,14 @@ export function DashboardPage() {
       <>
         <DashboardAlertBanner
           restock={restock}
-          isDismissed={isBannerDismissed}
-          onDismiss={() => setIsBannerDismissed(true)}
+          isDismissed={Boolean(dismissedBanner)}
+          onDismiss={() =>
+            setDismissedBanner({
+              total: currentRestockTotal,
+              outOfStock: currentOutOfStock,
+              itemIds: currentItemIds,
+            })
+          }
         />
 
         <DashboardKpiCards kpis={kpis} />

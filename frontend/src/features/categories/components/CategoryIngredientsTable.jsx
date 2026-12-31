@@ -2,11 +2,12 @@ import { DeleteOutlined } from '@ant-design/icons';
 import { Button, Pagination, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { Thumbnail } from '../../../components/common/Thumbnail';
+import { PAGE_SIZE_OPTIONS } from '../../../constants/pagination';
 import { STOCK_STATUS } from '../../../constants/stockStatus';
 import { formatQuantity, getStockStatus } from '../../../utils/stockHelpers';
 import styles from './CategoryIngredientsTable.module.css';
 
-const INGREDIENT_PAGE_SIZE = 10;
+const DEFAULT_INGREDIENT_PAGE_SIZE = 10;
 
 const STATUS_TAG_CLASSES = {
   [STOCK_STATUS.OUT_OF_STOCK]: styles.statusOutOfStock,
@@ -16,7 +17,17 @@ const STATUS_TAG_CLASSES = {
 // With onDelete: the detail page table (actions, paging). Without: the read-only preview in the list
 export function CategoryIngredientsTable({ ingredients, onDelete }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_INGREDIENT_PAGE_SIZE);
   const isPreview = !onDelete;
+
+  const handlePageChange = (nextPage, nextPageSize) => {
+    if (nextPageSize !== pageSize) {
+      setPageSize(nextPageSize);
+      setPage(1);
+      return;
+    }
+    setPage(nextPage);
+  };
   const columns = [
     {
       title: 'Ingredient',
@@ -81,10 +92,10 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
   // The API returns every ingredient at once, so the page is cut here.
   // After a delete the list can shrink, so the page never goes past the last one.
   const total = ingredients.length;
-  const lastPage = Math.max(1, Math.ceil(total / INGREDIENT_PAGE_SIZE));
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, lastPage);
-  const startIndex = (current - 1) * INGREDIENT_PAGE_SIZE;
-  const pageItems = ingredients.slice(startIndex, startIndex + INGREDIENT_PAGE_SIZE);
+  const startIndex = (current - 1) * pageSize;
+  const pageItems = ingredients.slice(startIndex, startIndex + pageSize);
   const start = total === 0 ? 0 : startIndex + 1;
   const end = startIndex + pageItems.length;
 
@@ -118,10 +129,11 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
         </Typography.Text>
         <Pagination
           current={current}
-          pageSize={INGREDIENT_PAGE_SIZE}
+          pageSize={pageSize}
           total={total}
-          showSizeChanger={false}
-          onChange={setPage}
+          showSizeChanger
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+          onChange={handlePageChange}
         />
       </div>
     </>

@@ -43,12 +43,15 @@ export function useCategories({ isDeleted = false } = {}) {
     };
   }, [page, limit, isDeleted, refreshTick]);
 
-  const handlePageChange = useCallback((nextPage, nextLimit) => {
-    setIsLoading(true);
-    setError(null);
-    setPage(nextPage);
-    setLimit(nextLimit);
-  }, []);
+  const handlePageChange = useCallback(
+    (nextPage, nextLimit) => {
+      setIsLoading(true);
+      setError(null);
+      setPage(nextLimit !== limit ? DEFAULT_PAGE : nextPage);
+      setLimit(nextLimit);
+    },
+    [limit]
+  );
 
   const refetch = useCallback(() => {
     setIsLoading(true);
