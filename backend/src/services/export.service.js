@@ -7,6 +7,35 @@ import { createExcelExport, MAX_EXPORT_ROWS } from './excel-export.service.js';
 
 const EXPORT_PAGE_SIZE = 100;
 const IGNORED_PAGINATION_PARAMS = new Set(['page', 'limit']);
+const STATUS_LABELS = {
+  in_stock: 'In Stock',
+  low_stock: 'Low Stock',
+  out_of_stock: 'Out of Stock',
+};
+const TRANSACTION_TYPE_LABELS = {
+  IN: 'Stock In',
+  OUT: 'Stock Out',
+  COUNT: 'Stock Count',
+};
+const REASON_LABELS = {
+  purchase: 'Purchase',
+  usage: 'Usage',
+  spoiled: 'Spoiled',
+  other: 'Other',
+  daily_count: 'Daily Count',
+  correction: 'Correction',
+  deleted: 'Deleted',
+};
+
+const mapExportValues = (rows, mappings) =>
+  rows.map((row) =>
+    Object.fromEntries(
+      Object.entries(row).map(([key, value]) => [
+        key,
+        mappings[key]?.[value] ?? value,
+      ]),
+    ),
+  );
 
 const rejectUnsupportedQuery = (query, allowedParams) => {
   const unsupported = Object.keys(query).find(
@@ -130,7 +159,10 @@ export const exportIngredients = async (query = {}) => {
     query,
     new Set(['search', 'category_id', 'status', 'is_deleted']),
   );
-  const rows = await getIngredientRows(query);
+  const rows = mapExportValues(await getIngredientRows(query), {
+    status: STATUS_LABELS,
+    is_deleted: { true: 'Yes', false: 'No' },
+  });
 
   return createExcelExport({
     reportName: 'ingredients',
@@ -199,7 +231,10 @@ export const exportCategories = async (query = {}) => {
     ]);
   }
 
-  const rows = await getCategoryRows(query.is_deleted === 'true');
+  const rows = mapExportValues(
+    await getCategoryRows(query.is_deleted === 'true'),
+    { is_deleted: { true: 'Yes', false: 'No' } },
+  );
   return createExcelExport({
     reportName: 'categories',
     worksheetName: 'Categories',
@@ -240,7 +275,10 @@ export const exportStockTransactions = async (query = {}) => {
     query,
     new Set(['ingredient_id', 'type', 'reason', 'from', 'to', 'sort', 'order']),
   );
-  const rows = await getStockTransactionRows(query);
+  const rows = mapExportValues(await getStockTransactionRows(query), {
+    type: TRANSACTION_TYPE_LABELS,
+    reason: REASON_LABELS,
+  });
 
   return createExcelExport({
     reportName: 'stock-transactions',
@@ -313,7 +351,9 @@ export const exportStockTransactions = async (query = {}) => {
 
 export const exportRestock = async (query = {}) => {
   rejectUnsupportedQuery(query, new Set());
-  const rows = await getRestockRows();
+  const rows = mapExportValues(await getRestockRows(), {
+    status: STATUS_LABELS,
+  });
 
   return createExcelExport({
     reportName: 'restock',
@@ -337,6 +377,7 @@ export const exportRestock = async (query = {}) => {
         format: '0.00',
       },
       { header: 'Unit', key: 'unit', width: 14 },
+      { header: 'Quantity to Buy', key: 'quantity_to_buy', width: 18 },
     ],
     rows,
   });

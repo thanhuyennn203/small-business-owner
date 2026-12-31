@@ -55,12 +55,16 @@ The export endpoints do not accept `page` or `limit`; if supplied, these two par
 
 Each download contains one worksheet, with a readable header row, one record per row, and no UI-only action columns. Counts are integers with integer number format. Quantities are numeric with two decimal places. Date cells are Excel date/time values converted from UTC to UTC+7 and formatted `yyyy-mm-dd hh:mm:ss`. Empty optional values are blank cells. The first version does not include formulas or summary charts.
 
+Exported status, transaction type, and reason values use readable English labels (for example, `low_stock` becomes `Low Stock`, `OUT` becomes `Stock Out`, and `usage` becomes `Usage`). These labels affect workbook display only; API values and filtering continue to use the existing codes.
+
 | Export | Worksheet | Proposed columns |
 | :-- | :-- | :-- |
 | Ingredients | `Ingredients` | Code, Name, Category, Quantity, Unit, Minimum Stock, Status, Deleted, Created At, Updated At |
 | Categories | `Categories` | Code, Name, Description, Active Ingredient Count, Deleted, Created At, Updated At |
 | Stock transactions | `Stock Transactions` | Transaction ID, Ingredient Code, Ingredient Name, Type, Quantity, Unit, Quantity Before, Quantity After, Difference, Reason, Note, User, Created At |
-| Restock list | `Restock` | Ingredient Code, Ingredient Name, Status, Quantity, Minimum Stock, Unit |
+| Restock list | `Restock` | Ingredient Code, Ingredient Name, Status, Quantity, Minimum Stock, Unit, Quantity to Buy |
+
+`Quantity to Buy` is intentionally blank on every restock row so users can fill it in while preparing a shopping list.
 
 ## Validation
 
