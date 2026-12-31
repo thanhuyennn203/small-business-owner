@@ -3,7 +3,20 @@ import pool from '../config/db.js';
 import AppError from '../utils/AppError.js';
 import { createBulk } from './ingredient.service.js';
 
-const headers = ['name', 'category_code', 'quantity', 'unit', 'minimum_stock'];
+const headers = [
+  'Ingredient Name',
+  'Category Code',
+  'Initial Quantity',
+  'Unit',
+  'Minimum Stock',
+];
+const legacyHeaders = [
+  'name',
+  'category_code',
+  'quantity',
+  'unit',
+  'minimum_stock',
+];
 const templateExampleRow = ['Example ingredient', 'COF-001', 0, 'kg', 0];
 const worksheetName = 'Ingredients';
 const maxFileSize = 5 * 1024 * 1024;
@@ -78,12 +91,15 @@ const parseWorkbookRows = async (buffer) => {
     .slice(headers.length + 1)
     .some((value) => value !== null && value !== undefined && value !== '');
 
+  const matchesHeaders = (expected) =>
+    actualHeaders.every((header, index) => header === expected[index]);
+
   if (
     hasExtraHeaders ||
-    actualHeaders.some((header, index) => header !== headers[index])
+    (!matchesHeaders(headers) && !matchesHeaders(legacyHeaders))
   ) {
     throw new AppError(
-      `Spreadsheet headers must be: ${headers.join(', ')}`,
+      `Spreadsheet headers must be: ${headers.join(', ')} (legacy headers are also supported)`,
       400,
     );
   }

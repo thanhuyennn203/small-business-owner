@@ -13,7 +13,11 @@ const LIST_SQL = `
   LEFT JOIN ingredients i ON i.category_id = c.id AND i.is_deleted = false
   WHERE c.is_deleted = ?`;
 
-const toCategory = (row) => ({ ...row, is_deleted: Boolean(row.is_deleted) });
+const toCategory = (row) => ({
+  ...row,
+  ingredient_count: Number(row.ingredient_count),
+  is_deleted: Boolean(row.is_deleted),
+});
 
 // Code prefix: first 3 letters of the name (accents removed), or CAT
 const buildPrefix = (name) => {

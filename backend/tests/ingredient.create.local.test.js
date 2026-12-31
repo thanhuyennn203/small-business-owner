@@ -592,11 +592,11 @@ test('Build the import template with headers and an example row', async () => {
 
   const worksheet = workbook.getWorksheet('Ingredients');
   assert.deepEqual(worksheet.getRow(1).values.slice(1), [
-    'name',
-    'category_code',
-    'quantity',
-    'unit',
-    'minimum_stock',
+    'Ingredient Name',
+    'Category Code',
+    'Initial Quantity',
+    'Unit',
+    'Minimum Stock',
   ]);
   assert.equal(worksheet.getRow(2).getCell(1).value, 'Example ingredient');
 });
@@ -651,6 +651,12 @@ test('Import ingredients using category codes and bulk creation rules', async ()
   const buffer = await makeWorkbook([
     [name, categories[0].code, 4.5, 'kg', 2],
     [name, categories[0].code, 0, 'kg', 2],
+  ], [
+    'Ingredient Name',
+    'Category Code',
+    'Initial Quantity',
+    'Unit',
+    'Minimum Stock',
   ]);
   const ingredients = await importIngredientsFromWorkbook(buffer, userId);
 
