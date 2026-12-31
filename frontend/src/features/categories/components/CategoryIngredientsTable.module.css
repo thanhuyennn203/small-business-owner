@@ -45,12 +45,28 @@
   height: auto;
 }
 
+.code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-text-default);
   font-weight: 500;
 }
 
 .quantity {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-text-default);
   font-weight: 500;
   white-space: nowrap;
@@ -62,6 +78,9 @@
 }
 
 .secondary {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
@@ -116,7 +135,8 @@
 }
 
 .nameWithThumb {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.625rem;
+  min-width: 0;
 }

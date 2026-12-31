@@ -219,11 +219,12 @@ require authentication.
 
 - The template is an `.xlsx` workbook with one worksheet named `Ingredients`,
   a header row, and one example row.
-- The exact required headers are `name`, `category_code`, `quantity`, `unit`,
-  and `minimum_stock`, in that order.
+- The template headers are `Ingredient Name`, `Category Code`, `Initial Quantity`,
+  `Unit`, and `Minimum Stock`, in that order. Legacy snake_case headers are
+  also accepted for existing workbooks.
 - Import accepts a multipart form field named `file` containing an `.xlsx`
-  workbook. It reads the first worksheet; row 1 must contain the exact headers
-  above and at least one ingredient row must follow.
+  workbook. It reads the first worksheet; row 1 must contain one supported
+  header set in the documented order and at least one ingredient row must follow.
 - Each data row is converted to the existing bulk-create shape. `category_code`
   is resolved to an active category ID. Unknown or deleted category codes are
   reported against that row and column.

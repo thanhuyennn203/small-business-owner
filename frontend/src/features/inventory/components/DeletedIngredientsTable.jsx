@@ -53,8 +53,13 @@ export function DeletedIngredientsTable({
       title: 'Code',
       dataIndex: 'code',
       key: 'code',
-      width: 150,
-      render: (code) => <span className={styles.code}>{code}</span>,
+      width: 128,
+      ellipsis: true,
+      render: (code) => (
+        <span className={styles.code} title={code}>
+          {code}
+        </span>
+      ),
     },
     {
       title: 'Ingredient',
@@ -63,7 +68,10 @@ export function DeletedIngredientsTable({
       render: (_, ingredient) => (
         <div className={styles.ingredientWithThumb}>
           <Thumbnail src={ingredient.image} />
-          <Typography.Text className={styles.deletedIngredientName}>
+          <Typography.Text
+            className={styles.deletedIngredientName}
+            ellipsis={{ tooltip: ingredient.name }}
+          >
             {ingredient.name}
           </Typography.Text>
         </div>
@@ -73,17 +81,23 @@ export function DeletedIngredientsTable({
       title: 'Category',
       dataIndex: 'category_name',
       key: 'category_name',
+      width: 118,
+      ellipsis: true,
     },
     {
       title: 'Last quantity',
       key: 'deleted_quantity',
+      width: 114,
+      ellipsis: true,
       render: (_, ingredient) => {
         const quantity =
           ingredient.deleted_quantity ?? ingredient.last_quantity ?? ingredient.quantity;
+        const hasQuantity = quantity !== undefined && quantity !== null;
+        const title = hasQuantity ? `${formatQuantity(quantity)} ${ingredient.unit}` : '—';
         return (
-          <span className={styles.quantity}>
-            {quantity === undefined || quantity === null ? '—' : formatQuantity(quantity)}{' '}
-            {quantity === undefined || quantity === null ? null : <span>{ingredient.unit}</span>}
+          <span className={styles.quantity} title={title}>
+            {hasQuantity ? formatQuantity(quantity) : '—'}{' '}
+            {hasQuantity ? <span>{ingredient.unit}</span> : null}
           </span>
         );
       },
@@ -91,11 +105,22 @@ export function DeletedIngredientsTable({
     {
       title: 'Deleted on',
       key: 'deleted_at',
-      render: (_, ingredient) => formatDeletedDate(ingredient.deleted_at || ingredient.updated_at),
+      width: 112,
+      ellipsis: true,
+      render: (_, ingredient) => {
+        const formatted = formatDeletedDate(ingredient.deleted_at || ingredient.updated_at);
+        return (
+          <span className={styles.updatedDate} title={formatted}>
+            {formatted}
+          </span>
+        );
+      },
     },
     {
       title: 'Deleted by',
       key: 'deleted_by_name',
+      width: 136,
+      ellipsis: true,
       render: (_, ingredient) => {
         const deletedBy = ingredient.deleted_by;
         return (
@@ -108,6 +133,8 @@ export function DeletedIngredientsTable({
     {
       title: 'Actions',
       key: 'actions',
+      width: 100,
+      fixed: 'right',
       align: 'left',
       render: (_, ingredient) => (
         <div className={styles.rowActions}>
@@ -154,13 +181,14 @@ export function DeletedIngredientsTable({
       <div className={styles.deletedTableShell}>
         <Table
           size="middle"
+          tableLayout="fixed"
           className={`${styles.table} ${styles.deletedTable}`}
           rowKey="id"
           columns={columns}
           dataSource={ingredients}
           loading={isLoading}
           pagination={false}
-          scroll={{ x: 760 }}
+          scroll={{ x: 880 }}
           rowClassName={() => styles.deletedRow}
           locale={{
             emptyText: (

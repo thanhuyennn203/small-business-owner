@@ -256,6 +256,19 @@ const isValidDecimal = (value) => {
     /^\d+(\.\d{1,2})?$/.test(String(value))
   );
 };
+
+const getDecimalValidationMessage = (value, label) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return `${label} must be a number`;
+  }
+
+  if (value < 0) {
+    return `${label} must be 0 or greater`;
+  }
+
+  return `${label} must not exceed 99999999.99 and must have at most 2 decimal places`;
+};
+
 const validateIngredientInput = (body, { validateQuantity = true } = {}) => {
   const errors = [];
 
@@ -304,12 +317,7 @@ const validateIngredientInput = (body, { validateQuantity = true } = {}) => {
   if (validateQuantity && !isValidDecimal(quantity)) {
     errors.push({
       field: 'quantity',
-      message:
-        typeof quantity !== 'number' ||
-        !Number.isFinite(quantity) ||
-        quantity < 0
-          ? 'Quantity must be 0 or greater'
-          : 'Quantity must not exceed 99999999.99 and must have at most 2 decimal places',
+      message: getDecimalValidationMessage(quantity, 'Quantity'),
     });
   }
 
@@ -330,12 +338,7 @@ const validateIngredientInput = (body, { validateQuantity = true } = {}) => {
   if (!isValidDecimal(minimum_stock)) {
     errors.push({
       field: 'minimum_stock',
-      message:
-        typeof minimum_stock !== 'number' ||
-        !Number.isFinite(minimum_stock) ||
-        minimum_stock < 0
-          ? 'Minimum stock must be 0 or greater'
-          : 'Minimum stock must not exceed 99999999.99 and must have at most 2 decimal places',
+      message: getDecimalValidationMessage(minimum_stock, 'Minimum stock'),
     });
   }
 

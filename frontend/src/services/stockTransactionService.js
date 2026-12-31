@@ -156,7 +156,7 @@ const UI_FIELD = {
   quantity: 'quantity',
   counted_quantity: 'quantity',
   reason: 'reason',
-  note: 'reason',
+  note: 'note',
 };
 
 /**

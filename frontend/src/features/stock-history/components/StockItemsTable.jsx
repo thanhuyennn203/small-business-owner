@@ -1,6 +1,7 @@
 import { CloseOutlined } from '@ant-design/icons';
-import { Button, InputNumber, Select } from 'antd';
+import { Button, Input, InputNumber, Select } from 'antd';
 import {
+  NOTE_MAX_LENGTH,
   REASONS,
   REASONS_BY_TYPE,
   TRANSACTION_TYPES,
@@ -45,8 +46,10 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
         <span>
           Reason<span className={styles.required}>*</span>
         </span>
+
         <span>Difference</span>
         <span>New stock</span>
+        <span>Note</span>
         <span>Photo</span>
         <span />
       </div>
@@ -74,14 +77,22 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
                 value={row.ingredientId}
                 status={rowErrors.ingredientId ? 'error' : undefined}
                 showSearch={{ optionFilterProp: ['label', 'code'] }}
+                popupMatchSelectWidth={320}
                 options={ingredients.map((item) => ({
                   value: item.id,
                   label: item.name,
                   code: item.code,
                   disabled: selectedIds.has(item.id) && item.id !== row.ingredientId,
                 }))}
+                optionRender={({ data }) => (
+                  <div>
+                    <div>{data.label}</div>
+                    <div className={styles.ingredientCode}>{data.code}</div>
+                  </div>
+                )}
                 onChange={(value) => onChangeRow(row.key, { ingredientId: value })}
               />
+              {ingredient && <div className={styles.ingredientCode}>{ingredient.code}</div>}
               <FieldError message={rowErrors.ingredientId} />
               {photoTip && <div className={styles.photoTip}>{photoTip}</div>}
             </div>
@@ -119,20 +130,35 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
             </div>
 
             <div className={styles.cellText}>
-              {hasPreview ? (
+              {hasPreview && newQuantity >= 0 ? (
                 <SignedQuantity
                   value={roundQuantity(newQuantity - ingredient.quantity)}
                   unit={ingredient.unit}
                 />
               ) : (
-                '—'
+                '--'
               )}
             </div>
 
             <div className={styles.newStock}>
-              {hasPreview ? formatQuantity(newQuantity, ingredient.unit) : '—'}
+              {hasPreview && newQuantity >= 0
+                ? formatQuantity(newQuantity, ingredient.unit)
+                : '--'}
             </div>
 
+            <div>
+              <Input.TextArea
+                size="large"
+                autoSize={{ minRows: 1, maxRows: 3 }}
+                placeholder="Note (optional)"
+                aria-label={`Note, row ${index + 1}`}
+                maxLength={NOTE_MAX_LENGTH}
+                value={row.note}
+                status={rowErrors.note ? 'error' : undefined}
+                onChange={(event) => onChangeRow(row.key, { note: event.target.value })}
+              />
+              <FieldError message={rowErrors.note} />
+            </div>
             {/* Photo: optional, a problem here never blocks saving */}
             <div className={styles.photoCell}>
               <ImageUpload
