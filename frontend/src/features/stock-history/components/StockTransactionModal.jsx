@@ -18,6 +18,7 @@ export function StockTransactionModal({
       open={open}
       title="Update stock"
       width="min(1100px, calc(100vw - 2rem))"
+      centered
       footer={null}
       mask={{ closable: false }}
       destroyOnHidden
