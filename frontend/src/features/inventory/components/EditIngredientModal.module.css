@@ -28,6 +28,10 @@
   width: 100%;
 }
 
+.unitWarning {
+  margin-bottom: 0.625rem;
+}
+
 .note {
   margin: -0.375rem 0 0.5rem;
   border-radius: 0.5rem;

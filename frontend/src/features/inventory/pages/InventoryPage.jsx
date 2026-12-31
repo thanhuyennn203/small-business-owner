@@ -20,8 +20,10 @@ import { DeletedIngredientsTable } from '../components/DeletedIngredientsTable';
 import { EditIngredientModal } from '../components/EditIngredientModal';
 import { ImportIngredientsModal } from '../components/ImportIngredientsModal';
 import { InventoryTable } from '../components/InventoryTable';
+import { StockTransactionModal } from '../../stock-history/components/StockTransactionModal';
 import { useIngredientExport } from '../hooks/useIngredientExport';
 import { useInventory } from '../hooks/useInventory';
+import { formatQuantity } from '../../../utils/stockHelpers';
 import styles from './InventoryPage.module.css';
 
 export function InventoryPage() {
@@ -38,6 +40,7 @@ export function InventoryPage() {
   const [filterRefreshKey, setFilterRefreshKey] = useState(0);
   const [isAddOpen, setIsAddOpen] = useState(shouldOpenAddOnMount);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  const [isStockModalOpen, setIsStockModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [editingIngredient, setEditingIngredient] = useState(null);
@@ -119,6 +122,15 @@ export function InventoryPage() {
     form.setFieldsValue({ ingredients: [{ minimum_stock: 0 }] });
     setSubmitError(null);
     setIsAddOpen(true);
+  };
+
+  const handleAddValuesChange = (_, values) => {
+    const hasIngredientName = values.ingredients?.some(
+      (row) => typeof row?.name === 'string' && row.name.trim()
+    );
+    if (submitError === 'Enter at least one ingredient before saving.' && hasIngredientName) {
+      setSubmitError(null);
+    }
   };
 
   const handleAddIngredient = async (values) => {
@@ -245,9 +257,13 @@ export function InventoryPage() {
   };
 
   const confirmDelete = (ingredient) => {
+    const hasStock = Number(ingredient.quantity) > 0;
+    const stockDetails = hasStock
+      ? `There are currently ${formatQuantity(ingredient.quantity)} ${ingredient.unit} in stock. Deleting this ingredient will set its stock to 0. `
+      : '';
     modal.confirm({
       title: `Delete ${ingredient.name}?`,
-      content: `It will be hidden from the inventory list. You can restore it later from the Deleted tab.`,
+      content: `${stockDetails}It will be hidden from the inventory list. You can restore it later from the Deleted tab.`,
       closable: true,
       okText: 'Delete',
       okButtonProps: { danger: true },
@@ -360,6 +376,7 @@ export function InventoryPage() {
             Import
           </Button>
           <ExportButton isExporting={isExporting} onExport={handleExport} />
+          <Button onClick={() => setIsStockModalOpen(true)}>Update stock</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openAddForm}>
             Add ingredient
           </Button>
@@ -397,7 +414,9 @@ export function InventoryPage() {
         isSubmitting={isSubmitting}
         form={form}
         categories={categories}
+        existingIngredients={allActiveIngredients}
         error={submitError}
+        onValuesChange={handleAddValuesChange}
       />
 
       <ImportIngredientsModal
@@ -415,6 +434,12 @@ export function InventoryPage() {
         isSubmitting={isEditing}
         onCancel={closeEditForm}
         onFinish={handleEditIngredient}
+      />
+
+      <StockTransactionModal
+        open={isStockModalOpen}
+        onClose={() => setIsStockModalOpen(false)}
+        onSuccess={() => setIsStockModalOpen(false)}
       />
     </main>
   );

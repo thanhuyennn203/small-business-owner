@@ -1,6 +1,6 @@
 import { ClearOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Input, Table, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatQuantity } from '../../../utils/stockHelpers';
 import { useDebounce } from '../../../hooks/useDebounce';
 import { Thumbnail } from '../../../components/common/Thumbnail';
@@ -32,10 +32,17 @@ export function DeletedIngredientsTable({
   actionIngredientId,
 }) {
   const [query, setQuery] = useState(search);
+  const previousSearch = useRef(search);
   const debouncedQuery = useDebounce(query, 500);
   const hasFilters = Boolean(search);
 
   useEffect(() => {
+    if (search !== previousSearch.current) {
+      previousSearch.current = search;
+      setQuery(search);
+      return;
+    }
+
     const nextSearch = debouncedQuery.trim();
     if (query.trim() !== nextSearch) return;
     if (nextSearch !== search) onSearch(nextSearch);
@@ -127,7 +134,7 @@ export function DeletedIngredientsTable({
           className={styles.listSearch}
           allowClear
           prefix={<SearchOutlined aria-hidden="true" />}
-          placeholder="Search by ingredient name..."
+          placeholder="Search by ingredient name or code..."
           aria-label="Search deleted ingredients"
           value={query}
           onChange={(event) => setQuery(event.target.value)}

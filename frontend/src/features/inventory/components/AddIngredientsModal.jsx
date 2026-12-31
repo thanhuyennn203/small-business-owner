@@ -33,7 +33,9 @@ export function AddIngredientsModal({
   isSubmitting,
   form,
   categories,
+  existingIngredients,
   error,
+  onValuesChange,
 }) {
   const ingredientRows = Form.useWatch('ingredients', form) ?? [];
   const ingredientCount = ingredientRows.filter((row) => row?.name?.trim()).length;
@@ -107,6 +109,7 @@ export function AddIngredientsModal({
         form={form}
         layout="vertical"
         onFinish={onFinish}
+        onValuesChange={onValuesChange}
         requiredMark={false}
       >
         <Form.List name="ingredients">
@@ -151,9 +154,35 @@ export function AddIngredientsModal({
                         />
                       </Form.Item>
                       <Form.Item
-                        className={styles.cell}
+                        className={`${styles.cell} ${styles.fieldCell}`}
                         name={[field.name, 'name']}
                         rules={[
+                          {
+                            warningOnly: true,
+                            validator: (_, value) => {
+                              const name =
+                                typeof value === 'string' ? value.trim().toLowerCase() : '';
+                              if (!name) return Promise.resolve();
+
+                              const exists = existingIngredients.some(
+                                (ingredient) =>
+                                  ingredient.name?.trim().toLowerCase() === name
+                              );
+                              const repeatsInForm = (form.getFieldValue('ingredients') || []).some(
+                                (row, rowIndex) =>
+                                  rowIndex !== field.name &&
+                                  row?.name?.trim().toLowerCase() === name
+                              );
+
+                              return exists || repeatsInForm
+                                ? Promise.reject(
+                                    new Error(
+                                      'An ingredient with this name already exists. You can still save it.'
+                                    )
+                                  )
+                                : Promise.resolve();
+                            },
+                          },
                           {
                             validator: (_, value) => {
                               if (isBlankIngredientRow(form, field.name)) return Promise.resolve();
@@ -179,7 +208,7 @@ export function AddIngredientsModal({
                         />
                       </Form.Item>
                       <Form.Item
-                        className={styles.cell}
+                        className={`${styles.cell} ${styles.fieldCell}`}
                         name={[field.name, 'category_id']}
                         rules={[
                           {
@@ -200,7 +229,7 @@ export function AddIngredientsModal({
                         />
                       </Form.Item>
                       <Form.Item
-                        className={styles.cell}
+                        className={`${styles.cell} ${styles.fieldCell}`}
                         name={[field.name, 'quantity']}
                         rules={[
                           {
@@ -247,7 +276,7 @@ export function AddIngredientsModal({
                         />
                       </Form.Item>
                       <Form.Item
-                        className={styles.cell}
+                        className={`${styles.cell} ${styles.fieldCell}`}
                         name={[field.name, 'unit']}
                         rules={[
                           {
@@ -272,7 +301,7 @@ export function AddIngredientsModal({
                         />
                       </Form.Item>
                       <Form.Item
-                        className={styles.cell}
+                        className={`${styles.cell} ${styles.fieldCell}`}
                         name={[field.name, 'minimum_stock']}
                         rules={[
                           {

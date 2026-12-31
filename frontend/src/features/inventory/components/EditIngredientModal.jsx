@@ -1,5 +1,6 @@
 import { Alert, AutoComplete, Button, Form, Input, InputNumber, Modal, Select } from 'antd';
 import { useEffect, useState } from 'react';
+import { formatQuantity } from '../../../utils/stockHelpers';
 import { ImageUpload } from '../../uploads/components/ImageUpload';
 import { UNIT_OPTIONS } from '../../../constants/units';
 import styles from './EditIngredientModal.module.css';
@@ -29,6 +30,7 @@ export function EditIngredientModal({
 }) {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadKey, setUploadKey] = useState(0);
+  const selectedUnit = Form.useWatch('unit', form);
 
   useEffect(() => {
     if (!open || !ingredient) return;
@@ -51,6 +53,10 @@ export function EditIngredientModal({
     ingredient?.unit && !UNIT_OPTIONS.some((option) => option.value === ingredient.unit)
       ? [...UNIT_OPTIONS, { value: ingredient.unit, label: ingredient.unit }]
       : UNIT_OPTIONS;
+  const unitChangedWithStock =
+    Number(ingredient?.quantity) > 0 &&
+    typeof selectedUnit === 'string' &&
+    selectedUnit.trim() !== ingredient.unit;
 
   return (
     <Modal
@@ -190,6 +196,16 @@ export function EditIngredientModal({
             <InputNumber className={styles.fullWidth} step={1} />
           </Form.Item>
         </div>
+
+        {unitChangedWithStock && (
+          <Alert
+            className={styles.unitWarning}
+            type="warning"
+            showIcon
+            message="Changing the unit will not convert the quantity."
+            description={`The stock will remain ${formatQuantity(ingredient.quantity)} ${ingredient.unit}, now labeled as ${selectedUnit.trim()}.`}
+          />
+        )}
 
         <Form.Item name="image" label="Image">
           <ImageUpload
