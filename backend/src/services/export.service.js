@@ -159,10 +159,19 @@ export const exportIngredients = async (query = {}) => {
     query,
     new Set(['search', 'category_id', 'status', 'is_deleted']),
   );
-  const rows = mapExportValues(await getIngredientRows(query), {
-    status: STATUS_LABELS,
-    is_deleted: { true: 'Yes', false: 'No' },
-  });
+  const ingredientRows = await getIngredientRows(query);
+  const rows = mapExportValues(
+    ingredientRows.map((ingredient) => ({
+      ...ingredient,
+      quantity: ingredient.is_deleted
+        ? ingredient.last_quantity ?? ingredient.quantity
+        : ingredient.quantity,
+    })),
+    {
+      status: STATUS_LABELS,
+      is_deleted: { true: 'Yes', false: 'No' },
+    },
+  );
 
   return createExcelExport({
     reportName: 'ingredients',
@@ -180,7 +189,7 @@ export const exportIngredients = async (query = {}) => {
       { header: 'Name', key: 'name', width: 30 },
       { header: 'Category', key: 'category_name', width: 24 },
       {
-        header: 'Quantity',
+        header: query.is_deleted === 'true' ? 'Last Quantity' : 'Quantity',
         key: 'quantity',
         width: 14,
         type: 'quantity',
