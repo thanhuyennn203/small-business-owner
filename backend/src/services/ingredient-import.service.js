@@ -10,7 +10,14 @@ const headers = [
   'Unit',
   'Minimum Stock',
 ];
-const legacyHeaders = ['name', 'category_code', 'quantity', 'unit', 'minimum_stock'];
+const legacyHeaders = [
+  'name',
+  'category_code',
+  'quantity',
+  'unit',
+  'minimum_stock',
+];
+const templateExampleRow = ['Example ingredient', 'COF-001', 0, 'kg', 0];
 const worksheetName = 'Ingredients';
 const maxFileSize = 5 * 1024 * 1024;
 
