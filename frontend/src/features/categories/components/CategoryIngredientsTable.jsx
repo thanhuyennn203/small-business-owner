@@ -30,21 +30,38 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
   };
   const columns = [
     {
+      title: 'Code',
+      dataIndex: 'code',
+      key: 'code',
+      width: 150,
+      ellipsis: true,
+      render: (code) => (
+        <span className={styles.code} title={code}>
+          {code}
+        </span>
+      ),
+    },
+    {
       title: 'Ingredient',
       dataIndex: 'name',
       key: 'name',
+      ellipsis: true,
       render: (name, item) => (
         <span className={styles.nameWithThumb}>
           <Thumbnail src={item.image} size={28} />
-          <span className={styles.name}>{name}</span>
+          <span className={styles.name} title={name}>
+            {name}
+          </span>
         </span>
       ),
     },
     {
       title: 'Quantity',
       key: 'quantity',
+      width: 130,
+      ellipsis: true,
       render: (_, item) => (
-        <span className={styles.quantity}>
+        <span className={styles.quantity} title={`${formatQuantity(item.quantity)} ${item.unit}`}>
           {formatQuantity(item.quantity)} <span>{item.unit}</span>
         </span>
       ),
@@ -52,15 +69,21 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
     {
       title: 'Min. stock',
       key: 'minimum_stock',
-      render: (_, item) => (
-        <span className={styles.secondary}>
-          {formatQuantity(item.minimum_stock)} {item.unit}
-        </span>
-      ),
+      width: 130,
+      ellipsis: true,
+      render: (_, item) => {
+        const text = `${formatQuantity(item.minimum_stock)} ${item.unit}`;
+        return (
+          <span className={styles.secondary} title={text}>
+            {text}
+          </span>
+        );
+      },
     },
     {
       title: 'Status',
       key: 'status',
+      width: 130,
       render: (_, item) => {
         const stockStatus = getStockStatus(item.quantity, item.minimum_stock);
         return (
@@ -77,6 +100,7 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
     columns.push({
       title: 'Actions',
       key: 'actions',
+      width: 96,
       render: (_, item) => (
         <Button
           className={styles.deleteButton}
@@ -101,11 +125,13 @@ export function CategoryIngredientsTable({ ingredients, onDelete }) {
 
   const table = (
     <Table
+      tableLayout="fixed"
       className={isPreview ? `${styles.table} ${styles.compact}` : styles.table}
       rowKey="id"
       columns={columns}
       dataSource={isPreview ? ingredients : pageItems}
       pagination={false}
+      scroll={{ x: isPreview ? 660 : 760 }}
       locale={{
         emptyText: (
           <Typography.Text className={styles.empty}>

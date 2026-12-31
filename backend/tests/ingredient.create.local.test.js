@@ -601,6 +601,45 @@ test('Build the import template with headers and an example row', async () => {
   assert.equal(worksheet.getRow(2).getCell(1).value, 'Example ingredient');
 });
 
+test('Reject unmodified import template with no ingredient rows error', async () => {
+  const templateBuffer = Buffer.from(await createIngredientImportTemplate());
+
+  await assert.rejects(
+    () => importIngredientsFromWorkbook(templateBuffer, userId),
+    (error) =>
+      error.statusCode === 400 &&
+      error.message === 'The spreadsheet contains no ingredient rows',
+  );
+});
+
+test('Skip unmodified template example row when importing real ingredient rows', async () => {
+  const [categories] = await pool.query(
+    'SELECT code FROM categories WHERE id = ?',
+    [3],
+  );
+  assert.ok(categories.length > 0, 'Test category not found');
+
+  const firstName = `${prefix}_after_example_1`;
+  const secondName = `${prefix}_after_example_2`;
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(Buffer.from(await createIngredientImportTemplate()));
+  const worksheet = workbook.getWorksheet('Ingredients');
+  worksheet.addRow([firstName, categories[0].code, 2, 'kg', 1]);
+  worksheet.addRow([secondName, categories[0].code, 0, 'pcs', 5]);
+  const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+
+  const ingredients = await importIngredientsFromWorkbook(buffer, userId);
+
+  createdIds.push(...ingredients.map((ingredient) => ingredient.id));
+
+  assert.equal(ingredients.length, 2);
+  assert.deepEqual(
+    ingredients.map((ingredient) => ingredient.name),
+    [firstName, secondName],
+  );
+});
+
 test('Import ingredients using category codes and bulk creation rules', async () => {
   const [categories] = await pool.query(
     'SELECT code FROM categories WHERE id = ?',
@@ -709,7 +748,15 @@ test('Report unknown and deleted category codes by spreadsheet row', async () =>
 });
 
 test('Preserve spreadsheet cell types for bulk field validation', async () => {
-  const buffer = await makeWorkbook([[123, 1, 0, 456, 0]]);
+  const [categories] = await pool.query(
+    'SELECT code FROM categories WHERE is_deleted = false LIMIT 1',
+  );
+  assert.ok(categories.length > 0, 'Active test category not found');
+
+  const buffer = await makeWorkbook([
+    [123, 1, '10', 456, { formula: '5+5', result: 10 }],
+    ['Negative check', categories[0].code, -1, 'kg', -2],
+  ]);
 
   await assert.rejects(
     () => importIngredientsFromWorkbook(buffer, userId),
@@ -720,7 +767,11 @@ test('Preserve spreadsheet cell types for bulk field validation', async () => {
         [
           [2, 'name', 'Ingredient name is required'],
           [2, 'category_code', 'Category code must be text'],
+          [2, 'quantity', 'Quantity must be a number'],
           [2, 'unit', 'Unit is required'],
+          [2, 'minimum_stock', 'Minimum stock must be a number'],
+          [3, 'quantity', 'Quantity must be 0 or greater'],
+          [3, 'minimum_stock', 'Minimum stock must be 0 or greater'],
         ],
       );
       return true;

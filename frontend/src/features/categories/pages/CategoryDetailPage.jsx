@@ -20,8 +20,14 @@ export function CategoryDetailPage() {
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
   const { category, isLoading, error, refetch } = useCategoryDetail(id);
-  // Show the category name as the last breadcrumb level (Home / Categories / Coffee)
-  useBreadcrumb(category && !category.is_deleted ? category.name : null);
+  // Show the category code and name as the last breadcrumb level (Home / Categories / COF-001 · Coffee)
+  const breadcrumbLabel =
+    category && !category.is_deleted
+      ? category.code
+        ? `${category.code} · ${category.name}`
+        : category.name
+      : null;
+  useBreadcrumb(breadcrumbLabel);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   // After deleting, go back to the list

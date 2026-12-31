@@ -1,9 +1,8 @@
-import { Alert, App, Button, Input, Spin, Tabs } from 'antd';
+import { Alert, App, Button, Spin, Tabs } from 'antd';
 import { useState } from 'react';
 import { ErrorState } from '../../../components/common/ErrorState';
 import {
   MAX_ITEMS_PER_REQUEST,
-  NOTE_MAX_LENGTH,
   REASONS_BY_TYPE,
   TRANSACTION_TYPES,
   TRANSACTION_TYPE_META,
@@ -26,6 +25,7 @@ function createRow(type, ingredientId) {
     ingredientId,
     quantity: null,
     reason: REASONS_BY_TYPE[type][0].value,
+    note: '',
     image: null,
     photoError: '',
     isUploading: false,
@@ -44,7 +44,6 @@ export function StockTransactionForm({
   const [rowsByType, setRowsByType] = useState(() =>
     Object.fromEntries(TYPES.map((item) => [item, [createRow(item, initialIngredientId)]]))
   );
-  const [note, setNote] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [apiError, setApiError] = useState(null);
@@ -62,7 +61,7 @@ export function StockTransactionForm({
   const clientErrors = Object.fromEntries(
     rows.map((row) => [
       row.key,
-      validateStockRow({ ...row, type, note, ingredient: ingredientById.get(row.ingredientId) }),
+      validateStockRow({ ...row, type, ingredient: ingredientById.get(row.ingredientId) }),
     ])
   );
   const hasErrors = Object.values(clientErrors).some((item) => Object.keys(item).length > 0);
@@ -92,7 +91,9 @@ export function StockTransactionForm({
   /** Bulk add: drops untouched empty rows first, then fills up to the item limit. */
   const handleAddBulkRows = (ingredientIds) =>
     setRows((prev) => {
-      const kept = prev.filter((row) => row.ingredientId || hasValue(row.quantity));
+      const kept = prev.filter(
+        (row) => row.ingredientId || hasValue(row.quantity) || row.note || row.image
+      );
       const slots = MAX_ITEMS_PER_REQUEST - kept.length;
       return [...kept, ...ingredientIds.slice(0, slots).map((id) => createRow(type, id))];
     });
@@ -112,11 +113,8 @@ export function StockTransactionForm({
 
     setIsSaving(true);
     try {
-      // One request for all rows: the API saves all or nothing.
-      const result = await saveStockItems(
-        type,
-        rows.map((row) => ({ ...row, note }))
-      );
+      // One request for all rows, each with its own note: the API saves all or nothing.
+      const result = await saveStockItems(type, rows);
       message.success(result.message || 'Stock updated');
       onSuccess?.(result.data);
       onCancel();
@@ -148,63 +146,56 @@ export function StockTransactionForm({
         items={TYPES.map((item) => ({ key: item, label: TRANSACTION_TYPE_META[item].tabLabel }))}
       />
 
-      <p className={styles.description}>
-        {meta.description} Photos are optional: JPG, PNG or WebP, up to 5 MB.
-      </p>
+      <div className={styles.scrollArea}>
+        <p className={styles.description}>
+          {meta.description} Photos are optional: JPG, PNG or WebP, up to 5 MB.
+        </p>
 
-      {apiError && (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title={apiError.message}
-          description={
-            Object.keys(serverErrors).length > 0
-              ? 'Nothing was saved. Fix the highlighted rows and try again.'
-              : 'Nothing was saved.'
-          }
+        {apiError && (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title={apiError.message}
+            description={
+              Object.keys(serverErrors).length > 0
+                ? 'Nothing was saved. Fix the highlighted rows and try again.'
+                : 'Nothing was saved.'
+            }
+          />
+        )}
+
+        <StockItemsTable
+          type={type}
+          rows={rows}
+          ingredients={ingredients}
+          errors={visibleErrors}
+          onChangeRow={handleChangeRow}
+          onRemoveRow={handleRemoveRow}
         />
-      )}
 
-      <StockItemsTable
-        type={type}
-        rows={rows}
-        ingredients={ingredients}
-        errors={visibleErrors}
-        onChangeRow={handleChangeRow}
-        onRemoveRow={handleRemoveRow}
-      />
-
-      <div className={styles.addButtons}>
-        <Button type="dashed" disabled={remainingSlots <= 0} onClick={handleAddRow}>
-          + Add item
-        </Button>
-        {type === TRANSACTION_TYPES.IN && toRestock.length > 0 && (
-          <Button type="dashed" onClick={() => handleAddBulkRows(toRestock.map((item) => item.id))}>
-            + Add {toRestock.length} items to restock
+        <div className={styles.addButtons}>
+          <Button type="dashed" disabled={remainingSlots <= 0} onClick={handleAddRow}>
+            + Add item
           </Button>
-        )}
-        {type === TRANSACTION_TYPES.COUNT && unselected.length > 0 && (
-          <Button
-            type="dashed"
-            onClick={() => handleAddBulkRows(unselected.map((item) => item.id))}
-          >
-            + Add all items ({unselected.length})
-          </Button>
-        )}
+          {type === TRANSACTION_TYPES.IN && toRestock.length > 0 && (
+            <Button
+              type="dashed"
+              onClick={() => handleAddBulkRows(toRestock.map((item) => item.id))}
+            >
+              + Add {toRestock.length} items to restock
+            </Button>
+          )}
+          {type === TRANSACTION_TYPES.COUNT && unselected.length > 0 && (
+            <Button
+              type="dashed"
+              onClick={() => handleAddBulkRows(unselected.map((item) => item.id))}
+            >
+              + Add all items ({unselected.length})
+            </Button>
+          )}
+        </div>
       </div>
-
-      <label className={styles.noteLabel} htmlFor="stock-note">
-        Note <span className={styles.noteHint}>(optional, saved for all items above)</span>
-      </label>
-      <Input
-        id="stock-note"
-        size="large"
-        placeholder={meta.notePlaceholder}
-        maxLength={NOTE_MAX_LENGTH}
-        value={note}
-        onChange={(event) => setNote(event.target.value)}
-      />
 
       <div className={styles.footer}>
         {isUploading && <span className={styles.footerStatus}>Uploading photos…</span>}

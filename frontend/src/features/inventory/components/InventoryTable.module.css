@@ -105,6 +105,8 @@
 }
 
 .deletedIngredientName {
+  flex: 1;
+  min-width: 0;
   color: var(--color-text-default);
   font-weight: 500;
 }
@@ -117,9 +119,13 @@
 .table :global(.ant-table-tbody > tr > td) {
   padding-inline: 0.625rem;
   border-bottom-color: var(--color-border);
+  overflow-wrap: break-word;
 }
 
 .quantity {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-text-default);
   font-weight: 500;
   white-space: nowrap;
@@ -130,7 +136,25 @@
   font-weight: 400;
 }
 
+.cellNoWrap {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.updatedDate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
@@ -141,9 +165,12 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
+  min-width: 0;
 }
 
 .ingredientName {
+  flex: 1;
+  min-width: 0;
   color: var(--color-text-default);
   font-weight: 500;
 }

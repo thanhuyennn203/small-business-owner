@@ -14,12 +14,38 @@ const legacyHeaders = ['name', 'category_code', 'quantity', 'unit', 'minimum_sto
 const worksheetName = 'Ingredients';
 const maxFileSize = 5 * 1024 * 1024;
 
+const isEmptyCellValue = (value) =>
+  value === null ||
+  value === undefined ||
+  (typeof value === 'string' && value.trim() === '');
+
+const normalizeCellValue = (value) => {
+  if (value && typeof value === 'object' && Array.isArray(value.richText)) {
+    return value.richText.map((part) => part.text ?? '').join('');
+  }
+  return value;
+};
+
+const isTemplateExampleRow = (row) => {
+  const matchesExampleCells = templateExampleRow.every(
+    (expectedValue, index) =>
+      normalizeCellValue(row.getCell(index + 1).value) === expectedValue,
+  );
+  if (!matchesExampleCells) return false;
+
+  const hasExtraValues = row.values
+    .slice(templateExampleRow.length + 1)
+    .some((value) => !isEmptyCellValue(value));
+
+  return !hasExtraValues;
+};
+
 export const createIngredientImportTemplate = async () => {
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet(worksheetName);
 
   worksheet.addRow(headers);
-  worksheet.addRow(['Example ingredient', 'COF-001', 0, 'kg', 0]);
+  worksheet.addRow(templateExampleRow);
 
   return workbook.xlsx.writeBuffer();
 };
@@ -76,14 +102,9 @@ const parseWorkbookRows = async (buffer) => {
     const row = worksheet.getRow(rowNumber);
     const hasValues = row.values
       .slice(1)
-      .some(
-        (value) =>
-          value !== null &&
-          value !== undefined &&
-          !(typeof value === 'string' && value.trim() === ''),
-      );
+      .some((value) => !isEmptyCellValue(value));
 
-    if (!hasValues) continue;
+    if (!hasValues || isTemplateExampleRow(row)) continue;
 
     rows.push({
       rowNumber,
