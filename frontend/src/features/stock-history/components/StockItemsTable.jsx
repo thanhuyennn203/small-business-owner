@@ -119,18 +119,20 @@ export function StockItemsTable({ type, rows, ingredients, errors, onChangeRow, 
             </div>
 
             <div className={styles.cellText}>
-              {hasPreview ? (
+              {hasPreview && newQuantity >= 0 ? (
                 <SignedQuantity
                   value={roundQuantity(newQuantity - ingredient.quantity)}
                   unit={ingredient.unit}
                 />
               ) : (
-                '—'
+                '--'
               )}
             </div>
 
             <div className={styles.newStock}>
-              {hasPreview ? formatQuantity(newQuantity, ingredient.unit) : '—'}
+              {hasPreview && newQuantity >= 0
+                ? formatQuantity(newQuantity, ingredient.unit)
+                : '--'}
             </div>
 
             {/* Photo: optional, a problem here never blocks saving */}
