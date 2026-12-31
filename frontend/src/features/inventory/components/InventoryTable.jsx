@@ -18,6 +18,7 @@ import { ColumnFilter } from './ColumnFilter';
 
 export function InventoryTable({
   ingredients,
+  filterIngredients,
   meta,
   page,
   limit,
@@ -36,11 +37,18 @@ export function InventoryTable({
   onDelete,
   actionIngredientId,
 }) {
-  const ingredientOptions = ingredients.map((ingredient) => ({
-    key: `ingredient-${ingredient.id}`,
-    value: ingredient.name,
-    label: ingredient.name,
-  }));
+  const ingredientSource = filterIngredients?.length ? filterIngredients : ingredients;
+  const seenNames = new Set();
+  const ingredientOptions = ingredientSource.reduce((options, ingredient) => {
+    if (!ingredient?.name || seenNames.has(ingredient.name)) return options;
+    seenNames.add(ingredient.name);
+    options.push({
+      key: `ingredient-${ingredient.id}`,
+      value: ingredient.name,
+      label: ingredient.name,
+    });
+    return options;
+  }, []);
   const categoryOptions = categories.map((category) => ({
     key: `category-${category.id}`,
     value: category.id,
@@ -67,7 +75,7 @@ export function InventoryTable({
       title: 'Code',
       dataIndex: 'code',
       key: 'code',
-      width: 150,
+      width: 132,
       render: (code) => <span className={styles.code}>{code}</span>,
     },
     {
@@ -105,10 +113,12 @@ export function InventoryTable({
       ),
       dataIndex: 'category_name',
       key: 'category',
+      width: 120,
     },
     {
       title: 'Current stock',
       key: 'quantity',
+      width: 112,
       render: (_, item) => (
         <span className={styles.quantity}>
           {formatQuantity(item.quantity)} <span>{item.unit}</span>
@@ -118,6 +128,7 @@ export function InventoryTable({
     {
       title: 'Min.stock',
       key: 'minimum_stock',
+      width: 102,
       render: (_, item) => `${formatQuantity(item.minimum_stock)} ${item.unit}`,
     },
     {
@@ -131,6 +142,7 @@ export function InventoryTable({
         />
       ),
       key: 'status',
+      width: 110,
       render: (_, item) => (
         <StockStatusTag quantity={item.quantity} minimumStock={item.minimum_stock} />
       ),
@@ -139,6 +151,7 @@ export function InventoryTable({
       title: 'Updated',
       dataIndex: 'updated_at',
       key: 'updated_at',
+      width: 96,
       render: formatInventoryDate,
     },
     {
@@ -157,6 +170,8 @@ export function InventoryTable({
         </div>
       ),
       key: 'actions',
+      width: 100,
+      fixed: 'right',
       align: 'left',
       render: (_, item) => (
         <div className={styles.rowActions}>
@@ -191,6 +206,8 @@ export function InventoryTable({
     <div className={styles.tableRegion}>
       <div className={styles.searchToolbar}>
         <Input
+          id="inventory-search"
+          name="search"
           className={styles.listSearch}
           allowClear
           prefix={<SearchOutlined aria-hidden="true" />}
@@ -220,7 +237,7 @@ export function InventoryTable({
           dataSource={ingredients}
           loading={isLoading}
           pagination={false}
-          scroll={{ x: 1050 }}
+          scroll={{ x: 920 }}
           locale={{
             emptyText: (
               <Typography.Text style={{ color: 'var(--color-text-secondary)' }}>

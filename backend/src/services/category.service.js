@@ -65,7 +65,7 @@ export const getById = async (id, db = pool) => {
   if (!found[0]) throw new AppError('Category not found', 404);
 
   const [ingredients] = await db.query(
-    `SELECT id, code, name, quantity, unit, minimum_stock
+    `SELECT id, code, name, quantity, unit, minimum_stock, image
      FROM ingredients
      WHERE category_id = ? AND is_deleted = false
      ORDER BY name ASC`,

@@ -5,7 +5,11 @@ import {
   generateTemporaryIngredientCode,
   generateIngredientCode,
 } from '../utils/ingredientCode.js';
-import { deleteOldImage, validateImageUrl } from './upload.service.js';
+import {
+  deleteOldImage,
+  getImageValidationError,
+  validateImageUrl,
+} from './upload.service.js';
 import { withImageMutation } from '../utils/image-cleanup-lock.js';
 
 const parsePositiveInteger = (value, defaultValue) => {
@@ -559,20 +563,40 @@ const createBulkInternal = async (body, userId) => {
     ]);
   }
 
-  // Validate all ingredients
+  // Validate all ingredients (including optional image URLs)
   const validationErrors = [];
-  const ingredients = body.ingredients.map((item, index) => {
+  const ingredients = [];
+
+  for (let index = 0; index < body.ingredients.length; index++) {
+    const item = body.ingredients[index];
+    let validated = null;
+
     try {
-      return validateIngredientInput(item);
+      validated = validateIngredientInput(item);
     } catch (error) {
       if (!(error instanceof AppError) || !Array.isArray(error.errors)) {
         throw error;
       }
 
       validationErrors.push(...addErrorIndex(error, index).errors);
-      return null;
     }
-  });
+
+    if (item && typeof item === 'object' && !Array.isArray(item)) {
+      const imageError = await getImageValidationError(
+        item.image,
+        'ingredient',
+        `ingredients[${index}].image`,
+      );
+
+      if (imageError) {
+        validationErrors.push(imageError);
+      } else if (validated) {
+        validated.image = item.image ?? null;
+      }
+    }
+
+    ingredients.push(validated);
+  }
 
   if (validationErrors.length > 0) {
     throw new AppError('Invalid bulk ingredient data', 400, validationErrors);

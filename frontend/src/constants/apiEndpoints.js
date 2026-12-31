@@ -7,6 +7,7 @@ export const API_ENDPOINTS = {
   CATEGORIES: '/categories',
   CATEGORIES_EXPORT: '/categories/export',
   INGREDIENTS: '/ingredients',
+  INGREDIENTS_BULK: '/ingredients/bulk',
   INGREDIENTS_EXPORT: '/ingredients/export',
   INGREDIENTS_IMPORT: '/ingredients/import',
   INGREDIENTS_IMPORT_TEMPLATE: '/ingredients/import/template',
