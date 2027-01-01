@@ -24,6 +24,9 @@ runtime:
           expect(res.getStatus()).to.equal(400);
           expect(body.success).to.equal(false);
           expect(body.message).to.equal("Invalid JSON body");
+          expect(body.errors).to.deep.equal([
+            { field: "body", message: "Invalid JSON body" },
+          ]);
         });
 
 settings:

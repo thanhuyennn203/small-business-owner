@@ -173,7 +173,7 @@ Wrong current password (`400`):
 | `current_password` (change password) | Required string; must match current stored password                                      | `Current password is required` / `Current password is incorrect`                                                       |
 | `new_password` (change password)     | Required string; 8–72 UTF-8 bytes; must differ from `current_password`                   | `New password is required` / `New password must be 8-72 characters` / `New password must differ from current password` |
 
-Validation failures return `400`, `message: "Validation failed"` (or `"Current password is incorrect"`), and `errors[]` with `field` and `message`. A malformed JSON body returns `400` with `message: "Invalid JSON body"`.
+Validation failures return `400`, `message: "Validation failed"` (or `"Current password is incorrect"`), and `errors[]` with `field` and `message`. A malformed JSON body returns `400` with `message: "Invalid JSON body"` and `errors: [{ "field": "body", "message": "Invalid JSON body" }]`.
 
 ## Edge cases
 
