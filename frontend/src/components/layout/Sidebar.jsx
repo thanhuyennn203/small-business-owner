@@ -53,7 +53,9 @@ export function Sidebar() {
         mode="inline"
         selectedKeys={selectedKey ? [selectedKey] : []}
         items={menuItems}
-        onClick={({ key }) => navigate(key)}
+        onClick={({ key }) =>
+          navigate(key === ROUTES.INVENTORY ? { pathname: key, search: '' } : key)
+        }
       />
     </Layout.Sider>
   );

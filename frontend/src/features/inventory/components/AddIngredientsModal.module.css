@@ -29,7 +29,7 @@
 
   display: grid;
   grid-template-columns: var(--ingredient-columns);
-  align-items: center;
+  align-items: start;
   min-width: 50rem;
   column-gap: 0.5rem;
   padding: 0 0.625rem 0.5rem;
@@ -69,6 +69,10 @@
 .cell {
   min-width: 0;
   margin-bottom: 0.5rem;
+}
+
+.fieldCell {
+  padding-top: 0.5rem;
 }
 
 .cell :global(.ant-input),

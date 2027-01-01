@@ -6,7 +6,7 @@ import {
   SearchOutlined,
 } from '@ant-design/icons';
 import { Button, Input, Table, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StockStatusTag } from '../../../components/common/StockStatusTag';
 import { Thumbnail } from '../../../components/common/Thumbnail';
 import { STOCK_STATUS_OPTIONS } from '../../../constants/stockStatus';
@@ -61,13 +61,24 @@ export function InventoryTable({
   }));
 
   const [query, setQuery] = useState(search);
+  const previousSearch = useRef(search);
+  const submittedSearch = useRef(search);
   const debouncedQuery = useDebounce(query, 500);
   const hasFilters = Boolean(search || categoryId != null || status);
 
   useEffect(() => {
+    if (search !== previousSearch.current) {
+      previousSearch.current = search;
+      if (search !== submittedSearch.current) setQuery(search);
+      return;
+    }
+
     const nextSearch = debouncedQuery.trim();
     if (query.trim() !== nextSearch) return;
-    if (nextSearch !== search) onSearch(nextSearch);
+    if (nextSearch !== search) {
+      submittedSearch.current = nextSearch;
+      onSearch(nextSearch);
+    }
   }, [debouncedQuery, query, search, onSearch]);
 
   const columns = [
@@ -93,6 +104,7 @@ export function InventoryTable({
           onChange={(value) => {
             const nextSearch = value || '';
             setQuery(nextSearch);
+            submittedSearch.current = nextSearch;
             onSearch(nextSearch);
           }}
         />
@@ -236,8 +248,8 @@ export function InventoryTable({
           className={styles.listSearch}
           allowClear
           prefix={<SearchOutlined aria-hidden="true" />}
-          placeholder="Search by ingredient name..."
-          aria-label="Search ingredients by name"
+          placeholder="Search by ingredient name or code..."
+          aria-label="Search ingredients by name or code"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -246,6 +258,7 @@ export function InventoryTable({
             icon={<ClearOutlined />}
             onClick={() => {
               setQuery('');
+              submittedSearch.current = '';
               onClearFilters();
             }}
           >
