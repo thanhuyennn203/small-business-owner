@@ -33,19 +33,23 @@ export function DeletedIngredientsTable({
 }) {
   const [query, setQuery] = useState(search);
   const previousSearch = useRef(search);
+  const submittedSearch = useRef(search);
   const debouncedQuery = useDebounce(query, 500);
   const hasFilters = Boolean(search);
 
   useEffect(() => {
     if (search !== previousSearch.current) {
       previousSearch.current = search;
-      setQuery(search);
+      if (search !== submittedSearch.current) setQuery(search);
       return;
     }
 
     const nextSearch = debouncedQuery.trim();
     if (query.trim() !== nextSearch) return;
-    if (nextSearch !== search) onSearch(nextSearch);
+    if (nextSearch !== search) {
+      submittedSearch.current = nextSearch;
+      onSearch(nextSearch);
+    }
   }, [debouncedQuery, query, search, onSearch]);
 
   const columns = [
@@ -171,6 +175,7 @@ export function DeletedIngredientsTable({
             icon={<ClearOutlined />}
             onClick={() => {
               setQuery('');
+              submittedSearch.current = '';
               onClearFilters();
             }}
           >

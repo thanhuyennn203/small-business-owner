@@ -62,19 +62,23 @@ export function InventoryTable({
 
   const [query, setQuery] = useState(search);
   const previousSearch = useRef(search);
+  const submittedSearch = useRef(search);
   const debouncedQuery = useDebounce(query, 500);
   const hasFilters = Boolean(search || categoryId != null || status);
 
   useEffect(() => {
     if (search !== previousSearch.current) {
       previousSearch.current = search;
-      setQuery(search);
+      if (search !== submittedSearch.current) setQuery(search);
       return;
     }
 
     const nextSearch = debouncedQuery.trim();
     if (query.trim() !== nextSearch) return;
-    if (nextSearch !== search) onSearch(nextSearch);
+    if (nextSearch !== search) {
+      submittedSearch.current = nextSearch;
+      onSearch(nextSearch);
+    }
   }, [debouncedQuery, query, search, onSearch]);
 
   const columns = [
@@ -100,6 +104,7 @@ export function InventoryTable({
           onChange={(value) => {
             const nextSearch = value || '';
             setQuery(nextSearch);
+            submittedSearch.current = nextSearch;
             onSearch(nextSearch);
           }}
         />
@@ -253,6 +258,7 @@ export function InventoryTable({
             icon={<ClearOutlined />}
             onClick={() => {
               setQuery('');
+              submittedSearch.current = '';
               onClearFilters();
             }}
           >
